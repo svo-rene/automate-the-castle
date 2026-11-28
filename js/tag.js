@@ -50,6 +50,40 @@ function simuliere(lage, src) {
 
 const hofStand = (id) => (P.hoefe[id] ||= { fertig: false, kurz: false, sparsam: false, versuche: 0, tipps: 0, heute: 0 });
 
+// 📋 Tagespensum (Nutzerwunsch 2026-11-28, Klasse 7: „die Tage sind zu kurz, die Nächte zu lang – die Spiele sollen nur
+// Motivation zwischendurch sein“): Eine Burg kann mehrere Aufgaben pro Tag verlangen (`BURGEN[n].pensum()`), erst dann kommt
+// der Feierabend. Gezählt werden die heute bearbeiteten Höfe (`h.heute === P.tag`, auch misslungene; der 🔁 zweite Versuch
+// zählt nicht extra) – das übersteht auch ein Neuladen. Gibt es heute keinen neuen offenen Hof mehr (z. B. weil einer
+// misslungen ist und der nächste daran hängt), ist trotzdem Feierabend.
+const tagesPensum = () => (ENDLOS ? 1 : BURGEN[BURGNR]?.pensum?.() || 1);
+const heuteBearbeitet = () => Object.values(P.hoefe).filter((s) => s.heute === P.tag).length;
+const heuteNeuOffen = () => burgHoefe().filter((h) => hofOffenId(h.id) && !P.hoefe[h.id]?.fertig && P.hoefe[h.id]?.heute !== P.tag && !fokusSperre(h)).length;
+const tagGehtWeiter = () => !ENDLOS && heuteBearbeitet() < tagesPensum() && heuteNeuOffen() > 0;
+// Ein Hof, der heute schon dran war, wartet bis morgen (außer beim 🔁 zweiten Versuch) – sonst gäbe es am selben Tag beliebig viele Versuche
+// 🔒 Zweiter Versuch ist Pflicht (Nutzerwunsch 2026-11-28): Ist das Pensum noch nicht geschafft und geht es nur deshalb nicht
+// weiter, weil ein Hof heute misslungen ist (der nächste hängt daran), gibt es keinen Feierabend – erst der 🔁 zweite Versuch
+// (½ Lohn). Misslingt auch der, ist Feierabend. Sonst würde ein schwacher Tag mit nur einer Aufgabe enden.
+const heuteMisslungen = () => burgHoefe().find((h) => !h.pruefung && P.hoefe[h.id]?.heute === P.tag && !P.hoefe[h.id]?.fertig);
+const zweitPflicht = () => !ENDLOS && tagesPensum() > 1 && heuteBearbeitet() < tagesPensum() && heuteNeuOffen() === 0
+  && P.zweit?.tag !== P.tag && !!heuteMisslungen();
+function zweitStarten(id = heuteMisslungen()?.id) {
+  if (!id) return;
+  P.zweit = { tag: P.tag, id };
+  speichern();
+  tagStart(id);
+  toast('🔁 Zweiter Versuch – gelingt er, gibt es den halben Lohn.');
+}
+const heuteSchonDran = (h) => (tagesPensum() > 1 && P.hoefe[h.id]?.heute === P.tag && !(P.zweit?.tag === P.tag && P.zweit.id === h.id)
+  && !(zweitPflicht() && heuteMisslungen()?.id === h.id)
+  ? '📋 Diesen Auftrag hattest du heute schon – morgen wieder.' : null);
+const feierabendText = () => (zweitPflicht() ? '🔁 Nochmal (½ 🪙)' : tagGehtWeiter() ? `▶ Nächste Aufgabe (${heuteBearbeitet()}/${tagesPensum()})` : '🌇 Feierabend');
+const nochmalText = () => (zweitPflicht() ? "Bevor Feierabend ist, versuchst du es gleich noch einmal (🔁, halber Lohn)." : "Morgen kannst du es noch einmal versuchen.");
+// Lohn je Aufgabe bei mehreren am Tag: zusammen etwa PENSUM_LOHN-mal so viel wie früher eine Aufgabe (Bot 2026-11-28, 30 Tage: mit vollem
+// Lohn kam 3–5-mal so viel Gold pro Nacht, die Türme waren zu Nacht 10 voll ausgebaut)
+let PENSUM_LOHN = 1.4;   // Bot 30 Tage, 2 Wellen: gut 0, mittel 1, schwach 2 verlorene Nächte (alter Ablauf: 0/2/3); mit 1,7 verlor mittel keine – zu viel Gold
+// (bei `wellen: 1` passt 1,7: gut 0, mittel 1, schwach 3 – mit 1,4 verlor schwach dort 6)
+const pensumLohn = () => (tagesPensum() > 1 && !alleAufgabenGeloest() ? PENSUM_LOHN / tagesPensum() : 1);
+
 // 🔧 Verbessern (wie Zachtronics/Human Resource Machine): ein gelöster Code-Hof darf einmal am Tag nachgebessert werden,
 // ohne dass es den Tag kostet. Grundlohn gibt es nicht noch einmal – nur fehlende ⭐ bringen ihren Bonus,
 // und der Roboter übernimmt den besten Code (weniger Züge = mehr Lohn am Morgen).
@@ -61,8 +95,11 @@ const LAGE_NAME = 'ABCDEFG';
 
 // --- Bildschirm aufbauen ---
 function tagStart(id) {
+  // 🔒 der misslungene Hof wird aus dem Dorf heraus gestartet, solange der zweite Versuch Pflicht ist → das IST der zweite Versuch
+  if (zweitPflicht() && heuteMisslungen()?.id === id) { zweitStarten(id); return; }
   const neu = hofById(id);
-  const sperre = fokusSperre(neu) || (verbesserbar(neu) && heuteVerbessert(neu) ? '🔧 Diesen Hof hast du heute schon verbessert – morgen wieder.' : null);
+  const sperre = fokusSperre(neu) || (verbesserbar(neu) && heuteVerbessert(neu) ? '🔧 Diesen Hof hast du heute schon verbessert – morgen wieder.' : null)
+    || heuteSchonDran(neu);
   if (sperre) {
     toast(sperre, 4500);
     if (P.phase === 'tag') { P.phase = 'morgen'; speichern(); karteStart(); }   // nach dem Neuladen: zur Karte statt leerem Bildschirm
@@ -290,13 +327,13 @@ function vorhersageEnde(ok) {
     <p class="lohn">+${gold} 🪙${!ok && gold ? ' Teillohn' : ''}${lohnHinweis()}</p>
     ${ok && VH.fehler ? `<p class="hinweis">Jeder Fehlversuch kostet ${Math.round(RATE_ABZUG * 100)} % vom Lohn (höchstens bis auf ${Math.round(TEILLOHN * 100)} %).</p>` : ''}
     ${ok && warFertig ? '<p class="hinweis">Schon gelöster Hof: weniger Lohn, neue Sterne zählen voll.</p>' : ''}
-    ${!ok ? '<p class="hinweis">Morgen kannst du es noch einmal versuchen. Lies den Code Zeile für Zeile – und zähl bei Schleifen mit.</p>' : ''}`,
-  [...zweitKnopf(ok), { label: '🌇 Feierabend', fn: feierabend }]);
+    ${!ok ? `<p class="hinweis">${nochmalText()} `+'Lies den Code Zeile für Zeile – und zähl bei Schleifen mit.</p>' : ''}`,
+  [...zweitKnopf(ok), { label: feierabendText(), fn: feierabend }]);
   VH = null;
   FELD.marken = null;
   $('#feldCanvas').onclick = null;
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }
 
@@ -795,11 +832,11 @@ function puzzleEnde(runs, src) {
     <p>Dein Programm klappt ${!runs ? (ohneSaecke(H) ? `in ${H.listen.length === 1 ? 'dem Test' : `allen ${H.listen.length} Tests`}` : `auf ${H.listen.length === 1 ? 'der Testliste' : `allen ${H.listen.length} Testlisten`}`) : runs.length === 1 ? 'auf dem Hof' : `auf allen ${runs.length} Höfen`}.${PZ.fehler ? ` Gebraucht: ${PZ.fehler + 1}-mal prüfen.` : ' Gleich beim ersten Prüfen!'}</p>
     <p class="lohn">+${gold} 🪙 (${Math.round(PZ.lohn * 100)} % Lohn)${lohnHinweis()}</p>
     <p class="hinweis">${runs ? 'Der Hof zählt als gelöst – du kommst weiter. Die ⭐ kannst du dir später holen: mit 🔧 Verbessern, wenn du den Code selbst schreibst.' : 'Der Auftrag zählt als gelöst – du kommst weiter. Die ⭐ gibt es nur für selbst geschriebenen Code.'}</p>`,
-  [{ label: '👀 Ansehen', fn: () => haupt('🌇 Feierabend', feierabend) }, { label: '🌇 Feierabend', fn: feierabend }]);
+  [{ label: '👀 Ansehen', fn: () => haupt(feierabendText(), feierabend) }, { label: feierabendText(), fn: feierabend }]);
   PZ.fertig = true;   // bleibt sichtbar (Zeitleiste markiert die Zeilen), aber nichts mehr verschieben
   puzzleRender();
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }
 
@@ -867,7 +904,7 @@ function wiedergabeEnde() {
   ED.setReadOnly(false);
   zeitleiste(r);
   if (L.fertig) setTimeout(L.fertig, 500);
-  else haupt('🌇 Feierabend', feierabend);
+  else haupt(feierabendText(), feierabend);
 }
 
 // --- 🔍 Zeitleiste (wie CodeCombat): nach dem Lauf Schritt für Schritt vor- und zurückspulen = Debuggen lernen ---
@@ -936,14 +973,14 @@ function ergebnis(e) {
   // Nutzerwunsch 2026-11-14: sichtbar nur Ergebnis, Sterne bzw. Fehler und Lohn – Erklärungen unter „Mehr“
   const mehrText = e.ok
     ? `${why}${e.warFertig ? '<p class="hinweis">Schon gelöster Hof: weniger Lohn, neue Sterne zählen voll.</p>' : ''}${loesung}`
-    : `<p class="hinweis">${e.warFertig ? 'Diesen Hof hast du schon gelöst – Teillohn gibt es nur beim ersten Mal.' : `Für die ganze Aufgabe gibt es ${H.lohn} 🪙, mit ⭐⭐ noch mehr.`} Morgen kannst du es noch einmal versuchen. ${puzzleMoeglich(H) ? 'Wenn es wieder hakt, hilft dir die 🧩 Puzzle-Hilfe.' : 'Wenn du willst, nimm einen 💡 Tipp.'}</p>`;
+    : `<p class="hinweis">${e.warFertig ? 'Diesen Hof hast du schon gelöst – Teillohn gibt es nur beim ersten Mal.' : `Für die ganze Aufgabe gibt es ${H.lohn} 🪙, mit ⭐⭐ noch mehr.`} ${nochmalText()} ${puzzleMoeglich(H) ? 'Wenn es wieder hakt, hilft dir die 🧩 Puzzle-Hilfe.' : 'Wenn du willst, nimm einen 💡 Tipp.'}</p>`;
   karte(`<h2>${e.ok ? 'Geschafft! 🎉' : 'Noch nicht ganz'}</h2>
     ${e.ok ? `<div class="sterne">✅ ${st(e.kurz, 'kurz')}${st(e.sparsam, 'sparsam')}</div>` : why}
     ${!e.ok ? `<div class="teil"><div class="teilbalken"><i style="width:${Math.round(e.anteil * 100)}%"></i></div><span>${Math.round(e.anteil * 100)} % erledigt</span></div>` : ''}
     <p class="lohn">+${e.gold} 🪙${!e.ok && e.gold ? ' Teillohn' : ''}${lohnHinweis()}</p>
-    <details class="mehr"><summary>${e.ok ? 'Mehr: Sterne und Musterlösung' : 'Mehr'}</summary>${mehrText}</details>`, [...zweitKnopf(e.ok), { label: '👀 Ansehen', fn: () => haupt('🌇 Feierabend', feierabend) }, { label: '🌇 Feierabend', fn: feierabend }]);
+    <details class="mehr"><summary>${e.ok ? 'Mehr: Sterne und Musterlösung' : 'Mehr'}</summary>${mehrText}</details>`, [...zweitKnopf(e.ok), { label: '👀 Ansehen', fn: () => haupt(feierabendText(), feierabend) }, { label: feierabendText(), fn: feierabend }]);
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }
 
@@ -976,15 +1013,25 @@ function pruefungErgebnis(e) {
        <p class="hinweis">${e.ersteSpez ? 'Heute Abend wählst du im ✨ Talentbaum deine Spezialisierung: Chaos, Licht, Natur oder Zeit.' : 'Lerne ihn heute Abend im ✨ Talentbaum (⚜️ Spezialisierung).'}</p>
        <details><summary>Musterlösung ansehen</summary><pre class="mono">${esc(H.loesung)}</pre></details>`
     : `<h2>Prüfung nicht bestanden</h2><p>${laeufe}</p><p class="hinweis">Du kannst es an einem anderen Morgen noch einmal versuchen. Dein Code bleibt gespeichert.</p>`,
-  [{ label: '👀 Ansehen', fn: () => haupt('🌇 Feierabend', feierabend) }, { label: '🌇 Feierabend', fn: feierabend }]);
+  [{ label: '👀 Ansehen', fn: () => haupt(feierabendText(), feierabend) }, { label: feierabendText(), fn: feierabend }]);
   if (e.ersteSpez) TTAB = 'spez';
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }
 
 function feierabend() {
   if (LAUF) return;
+  if (zweitPflicht()) { zweitStarten(); return; }   // 🔒 erst der zweite Versuch, dann Feierabend
+  if (tagGehtWeiter()) {   // 📋 Tagespensum noch nicht geschafft: zurück zur Karte, der nächste Hof ist vorgewählt
+    const n = heuteBearbeitet(), q = tagesPensum();
+    P.phase = 'morgen';
+    WAHL = null;
+    speichern();
+    karteStart();
+    toast(`📋 Aufgabe ${n} von ${q} geschafft – noch ${q - n === 1 ? 'eine' : q - n}, dann ist Feierabend.`, 3500);
+    return;
+  }
   P.phase = 'abend';
   speichern();
   karteStart();

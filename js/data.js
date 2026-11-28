@@ -387,6 +387,14 @@ function zweiWellen([a, b, c], chef) {
   const zweite = c.concat(chef ? [{ p: c[0].p, g: chef, n: 1, ab: 1, t: welleDauer(c) + 1.5, mehr: c[0].mehr, chef: true }] : []);
   return [a.concat(b.map((g) => ({ ...g, t: g.t + versatz }))), zweite];
 }
+// 📋 Kurze Nacht (Burg mit `wellen: 1`, Nutzerwunsch 2026-11-28 Klasse 7): nur EINE Welle ohne Pause – Teil 1, dann Teil 3 mit
+// dem Anführer; Teil 2 fällt weg. Die Nacht ist so etwa halb so lang, dafür gibt es tagsüber mehr Aufgaben (Tagespensum).
+function eineWelle([a, , c], chef) {
+  const versatz = welleDauer(a) + 2, cc = c.map((g) => ({ ...g, t: g.t + versatz }));
+  return [a.concat(cc, chef ? [{ p: c[0].p, g: chef, n: 1, ab: 1, t: welleDauer(cc) + 1.5, mehr: c[0].mehr, chef: true }] : [])];
+}
+const kurzeNacht = () => !ENDLOS && typeof BURGEN !== 'undefined' && BURGEN[BURGNR]?.wellen === 1;
+const wellenBauen = (teile, chef) => (kurzeNacht() ? eineWelle(teile, chef) : zweiWellen(teile, chef));
 const NAECHTE_PLAN = [
   null,
   [[G('west', 'ratte', 6, 0.8)], [G('west', 'wolf', 4, 1.3)], [G('west', 'ratte', 10, 0.5), G('west', 'wolf', 3, 1.2, 3)]],
@@ -411,7 +419,8 @@ const NACHT_CHEF = [null, 'ratte', 'schleim', 'wolf', 'ork', 'ork', 'geist', 'wo
 // ⭐ Ruhm jetzt schneller, wenn Mauer bzw. Wache keinen Schaden nehmen (RUHM_MAUER/RUHM_WACHE) – Nutzeridee: gute Spieler machen es sich selbst schwer
 const FRUEH_LEBEN = [1, 0.8, 0.85, 0.94, 0.94, 1.05, 1.05, 1.3, 1.45, 1.55, 1.6];
 const ENDLOS_LEBEN_AB = FRUEH_LEBEN[10];   // Endlosnächte setzen dort an, wo Nacht 10 aufhört (vorher war Nacht 11 leichter als Nacht 10)
-const NAECHTE = NAECHTE_PLAN.map((w, n) => w && zweiWellen(w.map((teil) => teil.map((g) => ({ ...g, mehr: g.mehr * (FRUEH_LEBEN[n] ?? 1) }))), NACHT_CHEF[n]));
+const NAECHTE_TEILE = NAECHTE_PLAN.map((w, n) => w && w.map((teil) => teil.map((g) => ({ ...g, mehr: g.mehr * (FRUEH_LEBEN[n] ?? 1) }))));
+const NAECHTE = NAECHTE_TEILE.map((w, n) => w && zweiWellen(w, NACHT_CHEF[n]));
 const KAMPAGNE = NAECHTE.length - 1;
 // Ab dann: Endlosmodus mit fester Formel (kein Zufall), ebenfalls 2 Wellen; alle 4 Nächte der Drache, sonst ein Anführer
 // Leben je Nacht nach der Kampagne: erst sanft (linear), dann immer schneller (quadratisch) – abgestimmt mit js/balance.js.
@@ -431,7 +440,7 @@ const FUCHS_MAX = 12;   // 🦊 höchstens so viele Füchse je Gruppe (Rest komm
 let TURMSCHILD = 0.65;
 const turmschildJedes = (k) => Math.max(3, 7 - Math.floor(k / 4));
 function wellenFuer(n) {
-  if (n <= KAMPAGNE) return NAECHTE[n];
+  if (n <= KAMPAGNE) return wellenBauen(NAECHTE_TEILE[n], NACHT_CHEF[n]);
   const k = n - KAMPAGNE, offen = PORTALE.filter((p) => p.ab <= n).map((p) => p.id), mehr = WELLEN_LEBEN * ENDLOS_LEBEN_AB * (1 + ENDLOS_LEBEN * k + ENDLOS_QUAD * k * k);
   const arten = ['wolf', 'fledermaus', 'schleim', 'fuchs', 'greif', 'ork', 'geist', 'felsling', 'ratte', 'troll'];
   // Wachstum abgestimmt mit js/balance.js (Gold und Talente über ~50 Tage)
@@ -449,7 +458,7 @@ function wellenFuer(n) {
   };
   const teile = [0, 1, 2].map((w) => offen.flatMap((p, i) => gruppe(p, i, w))
     .concat(w === 2 && k % 4 === 0 ? [{ p: offen[0], g: 'drache', n: 1, ab: 1, t: 3, mehr }] : []));
-  return zweiWellen(teile, k % 4 === 0 ? null : ['ork', 'troll', 'geist'][k % 3]);
+  return wellenBauen(teile, k % 4 === 0 ? null : ['ork', 'troll', 'geist'][k % 3]);
 }
 // 🛡️ Torwache: Soldaten vor dem Tor halten Gegner fest. Stufe 0 gibt es von Anfang an.
 const WACHE = [

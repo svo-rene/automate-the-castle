@@ -139,7 +139,7 @@ function figurWahl(weiter) {
 
 // Zeigt den Bildschirm, der zur gespeicherten Phase gehört
 function phaseZeigen() {
-  if (P.phase === 'tag' && P.hof && hofStand(P.hof).heute === P.tag) P.phase = 'abend';  // heute schon gearbeitet
+  if (P.phase === 'tag' && P.hof && hofStand(P.hof).heute === P.tag) P.phase = tagGehtWeiter() || zweitPflicht() ? 'morgen' : 'abend';  // heute schon gearbeitet (📋 Tagespensum: ggf. weiter zur Karte)
   if (P.phase === 'tag' && P.hof && hofStand(P.hof).besser === P.tag) P.phase = 'morgen';  // 🔧 heute schon verbessert: der Tag ist noch frei
   if (P.phase === 'nacht') P.phase = 'abend';  // abgebrochene Nacht beginnt neu
   // Gold, das in der abgebrochenen Nacht schon gezahlt wurde, zählt nicht (sonst ließe sich Welle 1 immer wieder spielen)

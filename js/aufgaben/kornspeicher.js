@@ -731,9 +731,9 @@ function kornAbrechnen(src) {
     ${ok && warFertig ? '<p class="hinweis">Schon gelöster Auftrag: weniger Lohn, neue Sterne zählen voll.</p>' : ''}
     ${!ok ? `<p class="hinweis">${stilTest(H) ? 'Tipp die Test-Knöpfe an, um jeden Test noch einmal anzusehen.' : 'Tipp die Listen-Knöpfe an, um jede Liste noch einmal ablaufen zu sehen.'} Morgen kannst du es noch einmal versuchen.${puzzleMoeglich(H) ? ' Wenn es wieder hakt, hilft dir die 🧩 Puzzle-Hilfe.' : ''}</p>` : ''}
     ${ok ? `<details><summary>Musterlösung ansehen</summary><pre class="mono">${esc(H.loesung)}</pre></details>` : ''}`,
-  [...zweitKnopf(ok), { label: '👀 Ansehen', fn: () => haupt('🌇 Feierabend', feierabend) }, { label: '🌇 Feierabend', fn: feierabend }]);
+  [...zweitKnopf(ok), { label: '👀 Ansehen', fn: () => haupt(feierabendText(), feierabend) }, { label: feierabendText(), fn: feierabend }]);
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }
 
@@ -932,10 +932,10 @@ function kornVorherAbrechnen(ok) {
     ${ok && KO.raten ? `<p class="hinweis">Jeder Fehlversuch kostet ${Math.round(RATE_ABZUG * 100)} % vom Lohn (höchstens bis auf ${Math.round(TEILLOHN * 100)} %). Lieber einmal mehr nachdenken als raten.</p>` : ''}
     ${ok && warFertig ? '<p class="hinweis">Schon gelöster Auftrag: weniger Lohn, neue Sterne zählen voll.</p>' : ''}
     ${H.merkeNach && H.merke ? merkeKasten(H.merke) : ''}`,
-  [...zweitKnopf(ok), { label: '👀 Ansehen', fn: () => haupt('🌇 Feierabend', feierabend) }, { label: '🌇 Feierabend', fn: feierabend }]);
+  [...zweitKnopf(ok), { label: '👀 Ansehen', fn: () => haupt(feierabendText(), feierabend) }, { label: feierabendText(), fn: feierabend }]);
   if (H.merkeNach && H.merke && !P.gesehen['merke:' + H.id]) { P.gesehen['merke:' + H.id] = true; speichern(); }
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }
 // Merke auf der Ergebniskarte (merkeNach): erst messen und antworten, dann das Merke

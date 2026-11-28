@@ -125,6 +125,7 @@ function botSteine() {
 
 // typ: gut = alle Sterne · mittel = keine Sterne · schwach = jeder zweite Versuch scheitert (Teillohn 50 %)
 // typ 'endlos' = ♾️ Endlos-Modus: kein Tag, nur Kopfgeld (tage = Zahl der Nächte)
+let BOT_ZWEIT = true;   // schwacher Bot nimmt den 🔁 zweiten Versuch (2026-11-28)
 function botLauf(typ = 'gut', tage = 40) {
   const echt = P, zeilen = [], endlosVorher = ENDLOS;
   ENDLOS = typ === 'endlos';
@@ -140,16 +141,25 @@ function botLauf(typ = 'gut', tage = 40) {
     }
     P.gold += robo;
     // Tag
-    const h = ENDLOS ? null : naechsterHof();
-    let lohn = 0;
-    if (ENDLOS) { /* kein Tag */ } else if (h) {
-      const klappt = typ !== 'schwach' || versuch++ % 2 === 1;
-      if (klappt) {
-        lohn = h.lohn * (typ === 'gut' ? 1 + 2 * STERN_BONUS : 1) * tagLohnFaktor();
-        // Sterne (zählen auch für den ⭐ Ruhm): gut holt beide, mittel einen, schwach keinen
-        P.hoefe[h.id] = { fertig: true, kurz: typ !== 'schwach', sparsam: typ === 'gut', versuche: 1, tipps: 0, heute: 0 };
-      } else lohn = h.lohn * TEILLOHN * 0.5 * tagLohnFaktor();
-    } else lohn = burgHoefe().at(-1).lohn * NACHARBEIT * tagLohnFaktor();   // alles gelöst: Nacharbeit
+    // 📋 Tagespensum (tagesPensum in tag.js): mehrere Höfe am Tag; misslingt einer, hängt der nächste daran → Feierabend
+    let h = null, lohn = 0;
+    const pensum = ENDLOS ? 0 : tagesPensum();
+    // schwach: misslingt ein Hof, nimmt der Bot einmal am Tag den 🔁 zweiten Versuch (½ Lohn), wie es ein Spieler tun würde
+    let zweit = typ === 'schwach' && BOT_ZWEIT;
+    for (let a = 0; a < pensum; a++) {
+      h = naechsterHof();
+      if (!h) { if (a === 0) lohn += burgHoefe().at(-1).lohn * NACHARBEIT * tagLohnFaktor() * pensumLohn(); break; }   // alles gelöst: Nacharbeit
+      let klappt = typ !== 'schwach' || versuch++ % 2 === 1, faktor = 1;
+      if (!klappt) {
+        lohn += h.lohn * TEILLOHN * 0.5 * tagLohnFaktor() * pensumLohn();
+        if (!zweit) break;
+        zweit = false; klappt = versuch++ % 2 === 1; faktor = ZWEIT_LOHN;
+        if (!klappt) break;
+      }
+      lohn += faktor * h.lohn * (typ === 'gut' ? 1 + 2 * STERN_BONUS : 1) * tagLohnFaktor() * pensumLohn();
+      // Sterne (zählen auch für den ⭐ Ruhm): gut holt beide, mittel einen, schwach keinen
+      P.hoefe[h.id] = { fertig: true, kurz: typ !== 'schwach', sparsam: typ === 'gut', versuche: 1, tipps: 0, heute: 0 };
+    }
     P.gold += Math.round(lohn);
     // Abend
     botKaufen();

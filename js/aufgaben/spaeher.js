@@ -698,8 +698,8 @@ function kiEnde(ok) {
     <p class="lohn">+${gold} 🪙${!ok && gold ? ' Teillohn' : ''}${lohnHinweis()}</p>
     ${ok && warFertig ? '<p class="hinweis">Schon gelöster Auftrag: weniger Lohn, neue Sterne zählen voll.</p>' : ''}
     ${!ok ? '<p class="hinweis">Morgen kannst du es noch einmal versuchen.</p>' : ''}`,
-  [...zweitKnopf(ok), { label: '🌇 Feierabend', fn: feierabend }]);
+  [...zweitKnopf(ok), { label: feierabendText(), fn: feierabend }]);
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }

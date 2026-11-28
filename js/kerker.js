@@ -330,7 +330,7 @@ function kkEnde(sieg) {
   $('#scr-karte').innerHTML = `<div class="kopf"><h1>🗝️ Der Kerker</h1><span class="sub">${sieg ? 'Sieg!' : 'Festgenommen'} · Für heute ist Schluss.</span></div>
     <div class="kkraumbox"><div class="kkweg">${weg}</div><p>${L.richtig} richtig, ${L.falsch} falsch · +${gold} 🪙 · +${xp} XP</p>
     <p class="hinweis">📓 Deine Fehler stehen im Heft unter „5 Mein Kerker“.</p></div>`;
-  kkInline('🌇 Feierabend', feierabend);
+  kkInline(feierabendText(), feierabend);
   karte(sieg
     ? `<h2>👑 ${esc(E.boss.name)} ist besiegt!</h2><div class="kkweg">${weg}</div>
        <p>${L.richtig} richtig, ${L.falsch} falsch · Ebene ${e + 1} ${E.ico} ${E.name}</p>
@@ -339,8 +339,8 @@ function kkEnde(sieg) {
        <p>Die Wachen bringen dich zurück zum Eingang – Raum ${L.r + 1} von ${KK_REIHEN + 1}${K.best[e] > rekordVorher && rekordVorher ? ' · so weit wie nie!' : ''}.</p>
        <p>${L.richtig} richtig, ${L.falsch} falsch. Die Hälfte der Beute bleibt dir:</p>
        <p class="lohn">+${gold} 🪙 · +${xp} XP</p>${neuLevel}`,
-  [{ label: '📓 Fehlerheft', cls: 'leise', fn: () => { heftZeigen(); } }, { label: '🌇 Feierabend', fn: feierabend }]);
-  haupt('🌇 Feierabend', feierabend);
+  [{ label: '📓 Fehlerheft', cls: 'leise', fn: () => { heftZeigen(); } }, { label: feierabendText(), fn: feierabend }]);
+  haupt(feierabendText(), feierabend);
   neben([]);
 }
 

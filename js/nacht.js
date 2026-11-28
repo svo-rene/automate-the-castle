@@ -268,6 +268,10 @@ function naechsteWelle(N) {
   N.fx = N.fx.filter((f) => f.typ !== 'ansage');   // „Welle gehalten“ aus der Pause nicht unter dem neuen Banner liegen lassen
   const gross = N.welle === N.wellen.length - 1;
   // großes Banner wie bei Kingdom Rush: fährt von links herein
+  if (N.wellen.length === 1) {   // 📋 kurze Nacht (eine Welle): kein „Welle 1 von 1“
+    N.fx.push({ typ: 'ansage', banner: true, t: 2.6, text: `🌙 Nacht ${N.n} beginnt`, unter: N.spawns.some((g) => g.chef) ? 'Am Ende kommt der 👑 Anführer!' : '' });
+    return;
+  }
   N.fx.push({ typ: 'ansage', banner: true, t: 2.6, text: `${gross ? '👑' : '⚔️'} Welle ${N.welle + 1} von ${N.wellen.length}`,
     unter: gross ? 'Der Anführer kommt!' : N.welle === 0 ? `Nacht ${N.n} beginnt` : '' });
 }

@@ -126,6 +126,6 @@ function quizEnde() {
        <p class="hinweis">${erste ? 'Heute Abend wählst du im ✨ Talentblatt deine Spezialisierung: Chaos, Licht, Natur oder Zeit.' : 'Lerne ihn heute Abend im ✨ Talentblatt (⚜️ Spezialisierung).'}</p>`
     : `<h2>Prüfung nicht bestanden</h2><p>${richtig} von ${p.fragen.length} richtig – zum Bestehen brauchst du ${QUIZ_BESTEHEN}.</p>
        <p class="hinweis">Schau dir im 📓 Heft die Merksätze noch einmal an. Morgen kannst du es wieder versuchen.</p>`,
-  [{ label: '🌇 Feierabend', fn: feierabend }]);
+  [{ label: feierabendText(), fn: feierabend }]);
 }
 const pruefungOffen = (p) => p && !p.bald && !pruefungSperre(p);

@@ -13,7 +13,8 @@ function hud() {
   const zeit = ENDLOS ? (P.phase === 'nacht' ? ['🌙', 'Nacht'] : ['🌇', 'Abend vor Nacht'])
     : { morgen: ['☀️', 'Tag'], tag: ['☀️', 'Tag'], abend: ['🌇', 'Abend'], nacht: ['🌙', 'Nacht'] }[P.phase];
   // auf schmalen Bildschirmen nur Symbol und Zahl (.lbl ist dort ausgeblendet)
-  $('#zeitPill').innerHTML = `${zeit[0]}<span class="lbl"> ${zeit[1]}</span> ${ENDLOS || P.phase === 'nacht' || P.phase === 'abend' ? P.nacht : P.tag}`;
+  $('#zeitPill').innerHTML = `${zeit[0]}<span class="lbl"> ${zeit[1]}</span> ${ENDLOS || P.phase === 'nacht' || P.phase === 'abend' ? P.nacht : P.tag}${
+    !ENDLOS && (P.phase === 'morgen' || P.phase === 'tag') && tagesPensum() > 1 ? ` <span class="pensum" title="Aufgaben heute">📋 ${Math.min(heuteBearbeitet(), tagesPensum())}/${tagesPensum()}</span>` : ''}`;
   $('#goldPill').textContent = `🪙 ${P.gold}`;
   // Held-Level erst, wenn es XP gibt
   const L = heldLevel(), hp = $('#heldPill');
@@ -329,10 +330,10 @@ const ruhmKarte = () => abzeichenKarte('kampf');
 // misslungenen Auftrag sofort noch einmal versuchen – dann gibt es nur ZWEIT_LOHN des Lohns (⭐ „auf Anhieb“ ist ohnehin weg)
 const ZWEIT_LOHN = 0.5;
 const zweitAktiv = () => !!(H && P.zweit?.tag === P.tag && P.zweit.id === H.id);
-const lohnFaktor = () => (P.doppel === datumHeute() ? 2 : 1) * (zweitAktiv() ? ZWEIT_LOHN : 1) * tagLohnFaktor();   // tagLohnFaktor: wächst mit Ruhm und Nacht (data.js)
+const lohnFaktor = () => (P.doppel === datumHeute() ? 2 : 1) * (zweitAktiv() ? ZWEIT_LOHN : 1) * tagLohnFaktor() * pensumLohn();   // tagLohnFaktor: wächst mit Ruhm und Nacht (data.js)
 function zweitKnopf(ok) {
-  if (ok || !H || H.pruefung || ENDLOS || P.zweit?.tag === P.tag) return [];
-  return [{ label: '🔁 Nochmal (½ 🪙)', fn: () => { P.zweit = { tag: P.tag, id: H.id }; speichern(); tagStart(H.id); toast('🔁 Zweiter Versuch – gelingt er, gibt es den halben Lohn.'); } }];
+  if (ok || !H || H.pruefung || ENDLOS || P.zweit?.tag === P.tag || zweitPflicht()) return [];   // Pflicht: der Hauptknopf ist schon „🔁 Nochmal“
+  return [{ label: '🔁 Nochmal (½ 🪙)', fn: () => zweitStarten(H.id) }];
 }
 // 🎯 Heute nur ein Kapitel: andere Höfe sperren – außer das Kapitel ist noch zu (erst aufholen) oder schon fertig
 function fokusSperre(h) {

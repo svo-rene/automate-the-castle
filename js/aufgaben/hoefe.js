@@ -48,7 +48,11 @@ KAPITEL[23] = { name: 'Listen', ico: '📋' };   // Burg 8 (Lehrplan Kl. 8: Arra
 
 // 🏰 Eine Burg je Klassenstufe (PLAN.md 7b): eigener Spielstand, eigene Kapitel in fester Reihenfolge
 const BURGEN = {
-  7: { name: 'Burg 7', ico: '🏰', klasse: 7, kapitel: [1, 3, 22, 5, 2], text: 'Mit Blöcken: Befehle, Drehen, die Zählschleife for, Ziegel legen, Variablen. Zum Schluss Python selbst tippen.' },
+  7: { name: 'Burg 7', ico: '🏰', klasse: 7, kapitel: [1, 3, 22, 5, 2], text: 'Mit Blöcken: Befehle, Drehen, die Zählschleife for, Ziegel legen, Variablen. Zum Schluss Python selbst tippen.',
+    // 📋 Nutzerwunsch 2026-11-28: mehr programmieren, das Spiel nur als Motivation zwischendurch – am Anfang (Blöcke) 3 kleine
+    // Aufgaben am Tag, danach 2. Die Nacht bleibt bei 2 Wellen (Bot-Vergleich: das Pensum allein verschiebt den Schwerpunkt genug;
+    // `wellen: 1` = kurze Nacht mit einer Welle wäre möglich, dann PENSUM_LOHN 1,7 statt 1,4)
+    pensum: () => (kapitelFertig(1) ? 2 : 3) },
   8: { name: 'Burg 8', ico: '🏯', klasse: 8, kapitel: [9, 4, 10, 6, 7, 8, 23], text: 'In Python: kurz auffrischen, dann die Schleife while, Zählen mit while, Verzweigungen if, else, elif und Listen.' },
 };
 const burgKapitel = () => BURGEN[BURGNR].kapitel;

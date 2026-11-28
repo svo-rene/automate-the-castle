@@ -750,9 +750,9 @@ function lesenEnde(ok) {
     <p class="lohn">+${gold} 🪙${!ok && gold ? ' Teillohn' : ''}${lohnHinweis()}</p>
     ${ok && warFertig ? '<p class="hinweis">Schon gelöster Auftrag: weniger Lohn, neue Sterne zählen voll.</p>' : ''}
     ${!ok ? '<p class="hinweis">Morgen kannst du es noch einmal versuchen. Lies die Abfrage Teil für Teil.</p>' : ''}`,
-  [...zweitKnopf(ok), { label: '🌇 Feierabend', fn: feierabend }]);
+  [...zweitKnopf(ok), { label: feierabendText(), fn: feierabend }]);
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }
 
@@ -820,8 +820,8 @@ function sqlAbrechnen(runs, hinweis = '') {
     ${ok && warFertig ? '<p class="hinweis">Schon gelöster Auftrag: weniger Lohn, neue Sterne zählen voll.</p>' : ''}
     ${!ok ? `<p class="hinweis">Vergleiche links „Dein Ergebnis“ mit dem Ziel. Morgen kannst du die Abfrage verbessern${H.leiste === 'woerter' || Array.isArray(H.leiste) || H.merke || !H.befehle.some((b) => !/…/.test(b.text) || b.hilfe) ? '' : ' – dann zeigen dir Hilfe-Zeilen unten den Aufbau'}.</p>` : ''}
     ${ok ? `<details><summary>Musterlösung ansehen</summary><pre class="mono">${esc(H.loesung)}</pre></details>` : ''}`,
-  [...zweitKnopf(ok), { label: '👀 Ansehen', fn: () => haupt('🌇 Feierabend', feierabend) }, { label: '🌇 Feierabend', fn: feierabend }]);
+  [...zweitKnopf(ok), { label: '👀 Ansehen', fn: () => haupt(feierabendText(), feierabend) }, { label: feierabendText(), fn: feierabend }]);
   neben([]);
-  haupt('🌇 Feierabend', feierabend);
+  haupt(feierabendText(), feierabend);
   hud();
 }

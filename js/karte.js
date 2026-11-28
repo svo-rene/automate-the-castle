@@ -437,7 +437,7 @@ function renderDorf() {
   // Sterne heißen je nach Aufgabe anders: Vorhersagen und Späherturm zählen Fehler, SQL zählt Versuche und Tipps
   const [s1, s2] = h.vorhersage || h.lesen || h.art === 'ki' || h.fragen ? ['ohne Fehler', 'höchstens 2 Fehler'] : h.art === 'sql' ? ['auf Anhieb', 'ohne Tipp']
     : h.warte ? ['auf Anhieb', 'ohne Tipp'] : h.art === 'sort' ? ['wenige Vergleiche', h.sortArt === 'karten' ? 'wenige Tausche' : 'wenige Schreibzugriffe'] : ['kurz', 'sparsam'];
-  const besser = verbesserbar(h), sperre = fokusSperre(h), heute = (besser && heuteVerbessert(h)) || !!sperre;
+  const besser = verbesserbar(h), sperre = fokusSperre(h) || heuteSchonDran(h), heute = (besser && heuteVerbessert(h)) || !!sperre;
   const meta = s?.fertig
     ? `✅ gelöst${s.kurz ? ` · ⭐ ${s1}` : ''}${s.sparsam ? ` · ⭐ ${s2}` : ''} · ${!besser ? `Nochmal: ${Math.round(h.lohn * NACHARBEIT)} 🪙, neue Sterne zählen voll`
       : heute ? '🔧 Heute schon verbessert – morgen wieder'
