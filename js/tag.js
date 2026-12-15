@@ -583,7 +583,9 @@ function tipp() {
   speichern();
   const liste = tipps.slice(0, h.tipps).map((t, i) => `<p><b>${i + 1}.</b> ${esc(t)}</p>`).join('');
   const mehr = h.tipps < tipps.length ? [{ label: 'Noch ein Tipp', cls: 'leise', fn: tipp }] : [];
-  karte(`<h2>💡 Tipps</h2>${liste}`, [...mehr, { label: 'Danke' }]);
+  // 📖 Die Erklärkarte kommt beim Öffnen nur einmal – hier kann man sie wieder aufschlagen
+  const merke = H.merke && !H.merkeNach ? [{ label: '📖 Erklärung', cls: 'leise', fn: () => lernkarte(H.merke) }] : [];
+  karte(`<h2>💡 Tipps</h2>${liste}`, [...merke, ...mehr, { label: 'Danke' }]);
 }
 
 // --- Ausführen ---
