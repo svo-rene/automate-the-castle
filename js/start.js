@@ -145,27 +145,44 @@ function startAufbauen() {
 
 // 🎓 Name und Klassenstufe (Nutzerwunsch 2026-11-16): immer sichtbar. Die Klasse wählt die Burg dieser Stufe –
 // ohne Code (burgFrei). Andere Klasse antippen = Spielstand sichern und in deren Burg wechseln (jede Burg hat ihren eigenen Stand).
-// Im Leistungskurs nur der Name: dort wählt man das Thema über die Burgwahl im Spiel.
+// 🎓 LK steht als letzte Auswahl daneben (Nutzerwunsch 2026-12-15: ein Link für alle). Der LK hat eigene Spielstände und ein
+// eigenes Profil, deshalb führt der Wechsel über die Adresse (?lk); das Thema wählt man dort über die Burgwahl im Spiel.
 function startWerAufbauen(el) {
   const feld = el.querySelector('#stName');
   feld.value = PROFIL.name || '';
   feld.oninput = () => { PROFIL.name = feld.value.trim(); profilSpeichern(); };
   feld.onkeydown = (e) => { if (e.key === 'Enter') el.querySelector('#stWeiter').focus(); };
-  const box = el.querySelector('#stKlasseBox');
-  if (LK) { box.classList.add('hidden'); return; }
-  const stufen = Object.entries(BURGEN).filter(([b, B]) => burgSichtbar(+b) && typeof B.klasse === 'number')
+  const stufen = Object.entries(BURGEN).filter(([, B]) => typeof B.klasse === 'number')
     .sort((a, b) => a[1].klasse - b[1].klasse);
-  const jetzt = BURGEN[BURGNR]?.klasse;
+  const jetzt = LK ? 'LK' : BURGEN[BURGNR]?.klasse;
   const liste = el.querySelector('#stKlasse');
   liste.innerHTML = stufen.map(([b, B]) => `<button type="button" data-stufe="${b}" class="${B.klasse === jetzt ? 'sel' : ''}"
-    title="${esc(B.name)}: ${esc(B.text)}"><span class="ico">${B.ico}</span>Kl. ${B.klasse}</button>`).join('');
+    title="${esc(B.name)}: ${esc(B.text)}"><span class="ico">${B.ico}</span>Kl. ${B.klasse}</button>`).join('')
+    + `<button type="button" data-lk class="${LK ? 'sel' : ''}" title="Leistungskurs Informatik: eigene Burgen und eigener Spielstand"><span class="ico">🎓</span>LK</button>`;
+  liste.querySelector('[data-lk]').onclick = () => { if (!LK) startModusWechseln(null); };
   for (const k of liste.querySelectorAll('[data-stufe]')) k.onclick = () => {
     const b = +k.dataset.stufe;
+    if (LK) { startModusWechseln(b); return; }
     PROFIL.klasse = BURGEN[b].klasse;
     if (b === BURGNR) { profilSpeichern(); return; }
     for (const x of liste.querySelectorAll('button')) { x.disabled = true; x.classList.toggle('sel', x === k); }
     burgWechseln(b);   // speichert, merkt die Burg im Profil und lädt neu – der Startbildschirm zeigt dann deren Stand
   };
+}
+
+// Zwischen Sek I und LK wechseln: Stand sichern, im Profil des anderen Modus die Burg (und den Namen, falls dort keiner steht)
+// eintragen und die passende Adresse öffnen. burg = Burg der Sek I, null = in den LK
+function startModusWechseln(burg) {
+  speichern();
+  profilSpeichern();
+  const key = burg ? 'atc_profil' : 'atc_lk_profil';
+  try {
+    const profil = JSON.parse(localStorage.getItem(key)) || {};
+    if (!profil.name && PROFIL.name) profil.name = PROFIL.name;
+    if (burg) { profil.klasse = BURGEN[burg].klasse; profil.burg = burg; }
+    localStorage.setItem(key, JSON.stringify(profil));
+  } catch { /* privat */ }
+  location.href = burg ? `index.html?klasse=${burg}` : 'index.html?lk';
 }
 
 function startSchliessen() {
