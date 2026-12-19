@@ -1,21 +1,24 @@
 'use strict';
-// --- 🎄 Weihnachts-Escape „Frostbert greift an“ (index.html?weihnachten, auch lk.html?weihnachten und weihnachten.html) ----------
+// --- 🎄 Weihnachts-Escape „Frostberts Angriff“ (index.html?weihnachten, auch lk.html?weihnachten und weihnachten.html) ----------
 // Escape-Spiel LK 11 (Dezember 2026), Ziel ≈ 10 min für 2 Leute, die das Spiel nicht kennen:
-//   ☀️ EINE Aufgabe (Eislöcher flicken: Schleife + if) → 🌇 Abend mit 330 Gold, 3 Zaubern (2 Plätze: Feuerball + Kettenblitz) und 4 Talentpunkten
-//   → 🌙 EINE Nacht mit 2 Wellen, in Welle 2 kommt ⛄ Frostbert (Anführer, heilt sich, außer er brennt).
-//   Nur wer Frostbert besiegt, bekommt „Eure Zahl für die Zahlenwand: 4“. Verloren → sofort nochmal (Aufbau vom Abend bleibt).
-// Schwierigkeit (Lehrkraft: 9 von 10): durchdacht bauen + Feuer gegen Frostbert gewinnt knapp, sorglos bauen verliert.
+//   ☀️ DREI kurze Tage mit je einer Mini-Aufgabe (≈ 1 min): Schleife → Zählen → Schleife + if, jede bringt Gold, Tag 2 dazu zwei Zauber
+//   → 🌇 Abend mit 1500 Gold, 3 Zaubern (2 Plätze) und 4 Talentpunkten
+//   → 🌙 EINE Nacht mit 2 Wellen, am Ende von Welle 2 kommt ⛄ Eisbart, der Schneemann-Gehilfe von
+//   Eiskobold Frostbert (Anführer, heilt sich, außer er brennt). Nur wer Eisbart besiegt, bekommt „Eure Zahl für die Zahlenwand: 4“. Verloren → sofort nochmal (Aufbau vom Abend bleibt).
+// Schwierigkeit (Lehrkraft: 9 von 10): durchdacht bauen + Feuer gegen Eisbart gewinnt knapp, sorglos bauen verliert.
 // Spielstand nur unter atc_weihnachten… (data.js); ein neuer Tab beginnt immer frisch. ?weihnachten&neu = von vorn.
 // Läuft vor main.js; ändert nur etwas, wenn WEIHNACHTEN gesetzt ist.
 
 const XMAS = {
-  hof: 'xmas',
-  lohn: 330,         // 🪙 für die gelöste Aufgabe (= das Baugeld des Abends)
+  // ☀️ die drei Tage: Hof und Lohn (zusammen = das Baugeld des Abends); zauber = diese Aufgabe schenkt Eiswelle + Kettenblitz
+  tage: [{ hof: 'xmas1', lohn: 400 }, { hof: 'xmas2', lohn: 500, zauber: true }, { hof: 'xmas', lohn: 600 }],
   nacht: 6,          // Nachtnummer: Pfeil, Katapult, Kanone, Eis, Blitz sind offen
   xp: 144,           // = Held Level 5: 2 Zauberplätze, 4 Talentpunkte
   zahl: () => String(0b101 ^ 0b001),
-  leben: 4,          // Faktor auf das Leben aller Monster der Nacht (Abstimmung: siehe Kommentar bei xmasWellen)
-  frostLeben: 0.7,   // zusätzlicher Faktor nur für Frostbert (200 × 1,75 × 4 × 0,7 → 980 Leben)
+  // 🌙 Nacht (Lehrkraft: „viel mehr kleine Gegner, mehr Gold für mehr Türme und Upgrades“): große Schwärme schwacher Monster, Eisbart als zäher Endboss
+  leben: 2.5,        // Lebensfaktor der kleinen Monster (× WELLEN_LEBEN 1,75)
+  menge: 1,          // Faktor auf die Anzahl der kleinen Monster
+  boss: 20,          // Lebensfaktor von Eisbart (Troll-Anführer: 200 × 1,75 × 20 = 7000 Leben)
 };
 
 if (WEIHNACHTEN) {
@@ -28,46 +31,77 @@ if (WEIHNACHTEN) {
     }
   } catch { /* privat */ }
 
-  // 🏰 Eigene Burg mit genau einem Kapitel und einem Hof
+  // 🏰 Eigene Burg mit genau einem Kapitel und drei Höfen (ein Hof je Tag)
   KAPITEL[WEIHNACHTS_BURG] = { name: 'Weihnachten', ico: '🎄' };
-  BURGEN[WEIHNACHTS_BURG] = { name: 'Weihnachtsburg', ico: '🎄', klasse: 11, kapitel: [WEIHNACHTS_BURG], text: 'Frostbert greift an.' };
-  HOEFE.push(hof({
-    id: XMAS.hof, kapitel: WEIHNACHTS_BURG, ico: '⛄', titel: 'Frostberts Eislöcher', lohn: 0,
-    ziel: 'Flickt jedes Eisloch bis zum Zaun mit einem Ziegel 🧱. Auf festen Boden darf kein Ziegel!',
-    // drei Wege mit Löchern an anderen Stellen: wer sich nur Weg A merkt, scheitert an B und C
-    start: ZIEGEL(O(['.o..oo.o.#']), 10), varianten: [ZIEGEL(O(['..oo...oo.o#']), 10), ZIEGEL(O(['.o.o.o#']), 10)],
-    befehle: ['forward', 'place', 'while', V('if is_hole():', true)], sprache: S_IF,
-    vorlage: '# Flickt alle Eislöcher bis zum Zaun.\n',
-    merke: { titel: '⛄ Frostbert greift an!',
-      text: 'Schneemann Frostbert hat den Weihnachtsmann eingesperrt – heute Nacht stürmt er eure Burg. So geht es: '
-        + '① Jetzt programmieren: Frostbert hat Eislöcher in den Burgweg geschlagen. Flickt sie mit Python – das bringt Gold. '
-        + '② Am Abend baut ihr mit dem Gold Türme. ③ In der Nacht kommt Frostbert in Welle 2 selbst. Besiegt ihn, dann verrät er euch eine Zahl. '
-        + 'Den Code schreibt ihr ins Codefeld, „▶ Ausführen“ oben rechts startet ihn. Die Befehlsknöpfe fügen Befehle ein.',
-      code: 'forward()       # ein Feld vor\nis_hole()       # True, wenn hier ein Loch ist\nplace()         # Ziegel ins Loch legen\nwhile can_move():   # solange vorn kein Zaun ist' },
-    tipps: ['Der Weg ist bei jedem Lauf anders lang und die Löcher liegen anders – merkt euch nichts, fragt nach.',
-      'In der Schleife: erst einen Schritt vor, dann nachsehen, ob hier ein Loch ist.',
-      'while can_move(): forward() · if is_hole(): place()'],
-    loesung: 'while can_move():\n    forward()\n    if is_hole():\n        place()' }));
+  BURGEN[WEIHNACHTS_BURG] = { name: 'Weihnachtsburg', ico: '🎄', klasse: 11, kapitel: [WEIHNACHTS_BURG], text: 'Frostberts Angriff.' };
+  HOEFE.push(
+    // Tag 1: Schleife – lauter Eislöcher bis zum Zaun, der Weg ist jedes Mal anders lang
+    hof({ id: 'xmas1', kapitel: WEIHNACHTS_BURG, ico: '🧊', titel: 'Tag 1: Glatteis auf dem Burgweg', lohn: 0,
+      ziel: 'Frostbert hat den ganzen Weg bis zum Zaun aufgehackt. Legt auf jedes Feld bis zum Zaun einen Ziegel 🧱.',
+      start: ZIEGEL(O(['.ooooo#']), 12), varianten: [ZIEGEL(O(['.oooooooo#']), 12), ZIEGEL(O(['.oo#']), 12)],
+      befehle: ['forward', 'place', 'while'], sprache: S_WHILE,
+      vorlage: '# Legt bis zum Zaun auf jedes Feld einen Ziegel.\n',
+      merke: { titel: '👺 Frostbert greift an!',
+        text: 'Eiskobold Frostbert hat den Weihnachtsmann eingesperrt. In drei Tagen schickt er seinen Schneemann-Gehilfen ⛄ Eisbart mit einer Monsterarmee gegen eure Burg. So geht es: '
+          + '① An jedem der drei Tage löst ihr eine kurze Python-Aufgabe – das bringt Gold. '
+          + '② Am Abend baut ihr mit dem Gold Türme. ③ In der Nacht kommt am Ende Eisbart. Besiegt ihn, dann verrät er euch, was Frostbert ihm anvertraut hat: eine Zahl. '
+          + 'Den Code schreibt ihr ins Codefeld, „▶ Ausführen“ oben rechts startet ihn. Die Befehlsknöpfe fügen Befehle ein. '
+          + 'Der Code muss auf allen Wegen (A, B, C) klappen – sie sind verschieden lang.',
+        code: 'forward()           # ein Feld vor\nplace()             # Ziegel ins Loch legen\nwhile can_move():   # solange vorn kein Zaun ist …\n    forward()       # … das Eingerückte wiederholen' },
+      tipps: ['Der Weg ist bei jedem Lauf anders lang – zählt nicht, fragt nach dem Zaun.',
+        'In der Schleife: einen Schritt vor, dann einen Ziegel legen.',
+        'while can_move(): forward() · place()'],
+      loesung: 'while can_move():\n    forward()\n    place()' }),
+    // Tag 2: Zählen – Möhren bis zum Zaun ernten und melden, wie viele es waren
+    hof({ id: 'xmas2', kapitel: WEIHNACHTS_BURG, ico: '🥕', titel: 'Tag 2: Möhren für Schneemann-Nasen', lohn: 0,
+      ziel: 'Frostbert braucht Möhren für die Nasen seiner Schneemänner. Erntet alle Möhren bis zum Zaun und meldet mit print, wie viele es waren.',
+      start: O(['.rrrr#']), varianten: [O(['.rrrrrrr#']), O(['.rr#'])], meldung: meldeErnte, sprache: S_VAR,
+      befehle: ['forward', 'harvest', 'while', VL('moehren = ¦'), VL('moehren += ¦'), V('print(moehren)')],
+      vorlage: '# Erntet bis zum Zaun und meldet, wie viele Möhren es waren.\n',
+      merke: { titel: '🥕 Zählen mit einer Variablen',
+        text: 'Eine Variable ist wie eine Kiste mit einer Zahl. Vor der Schleife legt ihr sie mit 0 an, in der Schleife zählt ihr bei jeder Möhre 1 dazu, '
+          + 'nach der Schleife meldet print die Zahl.',
+        code: 'moehren = 0         # Kiste anlegen\nmoehren += 1        # eins dazuzählen\nprint(moehren)      # Zahl melden' },
+      tipps: ['Wie gestern bis zum Zaun – nur ernten statt Ziegel legen, und mitzählen.',
+        'moehren = 0 steht vor der Schleife, moehren += 1 in der Schleife, print(moehren) danach (nicht eingerückt).',
+        'moehren = 0 · while can_move(): forward(), harvest(), moehren += 1 · print(moehren)'],
+      loesung: 'moehren = 0\nwhile can_move():\n    forward()\n    harvest()\n    moehren += 1\nprint(moehren)' }),
+    // Tag 3: Schleife + if – nur die Eislöcher flicken; drei Wege mit Löchern an anderen Stellen (auswendig lernen hilft nicht)
+    hof({ id: 'xmas', kapitel: WEIHNACHTS_BURG, ico: '⛄', titel: 'Tag 3: Frostberts Eislöcher', lohn: 0,
+      ziel: 'Flickt jedes Eisloch bis zum Zaun mit einem Ziegel 🧱. Auf festen Boden darf kein Ziegel!',
+      start: ZIEGEL(O(['.o..oo.o.#']), 10), varianten: [ZIEGEL(O(['..oo...oo.o#']), 10), ZIEGEL(O(['.o.o.o#']), 10)],
+      befehle: ['forward', 'place', 'while', V('if is_hole():', true)], sprache: S_IF,
+      vorlage: '# Flickt nur die Eislöcher bis zum Zaun.\n',
+      merke: { titel: '❓ Erst nachsehen: if',
+        text: 'Heute ist nicht jedes Feld ein Loch. Mit if prüft ihr erst, ob hier ein Loch ist – nur dann läuft der eingerückte Befehl darunter.',
+        code: 'if is_hole():       # steht ihr auf einem Loch?\n    place()         # nur dann einen Ziegel legen' },
+      tipps: ['Der Weg ist bei jedem Lauf anders lang und die Löcher liegen anders – merkt euch nichts, fragt nach.',
+        'In der Schleife: erst einen Schritt vor, dann nachsehen, ob hier ein Loch ist.',
+        'while can_move(): forward() · if is_hole(): place()'],
+      loesung: 'while can_move():\n    forward()\n    if is_hole():\n        place()' }));
 
-  // ⛄ Frostbert = der Troll-Anführer im Schneemann-Kostüm (heilt sich, außer er brennt – Feuer schmilzt Schnee)
-  CHEF.troll = 'Frostbert';
+  // ⛄ Eisbart (Frostberts Schneemann-Gehilfe) = der Troll-Anführer im Schneemann-Kostüm (heilt sich, außer er brennt – Feuer schmilzt Schnee)
+  CHEF.troll = 'Eisbart';
   // tempo 1,3 statt 0,65: als Anführer läuft er ×0,6 → gut 30 s bis zum Tor (vorher über 60 s – die Nacht zog sich)
-  Object.assign(GEGNER.troll, { ico: '⛄', name: 'Frostbert', tempo: 1.3, tip: 'Schneemann: Eis wirkt nur halb, er friert seine Wunden zu – außer er brennt' });
+  Object.assign(GEGNER.troll, { ico: '⛄', name: 'Eisbart', tempo: 1.3, tip: 'Schneemann: Eis wirkt nur halb, er friert seine Wunden zu – außer er brennt' });
 }
 
 // 🌙 Die Wellen der Weihnachtsnacht (Gruppen wie in data.js: p Portal, g Art, n Anzahl, ab Abstand s, t Start s, mehr Lebensfaktor)
 function xmasWellen() {
-  const m = WELLEN_LEBEN * XMAS.leben;
+  const m = WELLEN_LEBEN * XMAS.leben, z = (n) => Math.round(n * XMAS.menge);
   const welle1 = [
-    { p: 'west', g: 'wolf', n: 10, ab: 0.8, t: 0.5, mehr: m },
-    { p: 'west', g: 'ork', n: 4, ab: 1.6, t: 5, mehr: m },
-    { p: 'west', g: 'fledermaus', n: 4, ab: 1.0, t: 9, mehr: m },
+    { p: 'west', g: 'ratte', n: z(24), ab: 0.35, t: 0.5, mehr: m },
+    { p: 'west', g: 'wolf', n: z(18), ab: 0.5, t: 4, mehr: m },
+    { p: 'west', g: 'fledermaus', n: z(14), ab: 0.6, t: 10, mehr: m },
+    { p: 'west', g: 'fuchs', n: z(10), ab: 0.6, t: 16, mehr: m },
   ];
   const welle2 = [
-    { p: 'west', g: 'geist', n: 6, ab: 1.0, t: 0.5, mehr: m },
-    { p: 'west', g: 'ork', n: 4, ab: 1.4, t: 3, mehr: m },
-    { p: 'west', g: 'troll', n: 1, ab: 1, t: 6, mehr: m * XMAS.frostLeben, chef: true },
-    { p: 'west', g: 'wolf', n: 8, ab: 0.7, t: 9, mehr: m },
+    { p: 'west', g: 'wolf', n: z(24), ab: 0.4, t: 0.5, mehr: m },
+    { p: 'west', g: 'ratte', n: z(24), ab: 0.3, t: 4, mehr: m },
+    { p: 'west', g: 'fledermaus', n: z(16), ab: 0.5, t: 8, mehr: m },
+    { p: 'west', g: 'ork', n: z(8), ab: 0.9, t: 10, mehr: m },
+    { p: 'west', g: 'fuchs', n: z(14), ab: 0.5, t: 13, mehr: m },
+    { p: 'west', g: 'troll', n: 1, ab: 1, t: 15, mehr: WELLEN_LEBEN * XMAS.boss, chef: true },   // ⛄ Eisbart zum Schluss
   ];
   return [welle1, welle2];
 }
@@ -78,14 +112,21 @@ if (WEIHNACHTEN) {
   laden = function () {
     laden0();
     if (!P.xmas) {
-      Object.assign(P, { xmas: 1, gold: 0, nacht: XMAS.nacht, xp: XMAS.xp, phase: 'tag', hof: XMAS.hof,
-        steine: { 0: true, 1: true, 2: true }, sockel: [0, 2], beute: 0, talentVer: 10 });   // talentVer: sonst setzt main.js die Zauberplätze zurück
+      Object.assign(P, { xmas: 1, xmasGeloest: 0, gold: 0, nacht: XMAS.nacht, xp: XMAS.xp, phase: 'tag', hof: XMAS.tage[0].hof, tag: 1,
+        steine: { 0: true }, sockel: [0, null], beute: 0, talentVer: 10 });   // talentVer: sonst setzt main.js die Zauberplätze zurück
       // Karten, die das Weihnachts-Intro schon sagt, nicht noch einmal
       Object.assign(P.gesehen, { willkommen: true, bauen: true, steine: true, talente: true, nachtgold: true, ruhm: true, flieger: true, stuetzkauf: true, kopfgeldTipp: true });
-      Object.assign(PROFIL, { figur: PROFIL.figur || 'w', storyGesehen: true, gesehen: { ...(PROFIL.gesehen || {}), ausbauFrei: true, nachtgold: true, monster: true } });
     }
-    // Aufgabe noch nicht gelöst: nach dem Neuladen wieder zur Aufgabe (phaseZeigen schickte sonst nach einem Fehlversuch zum Abend)
-    if (!P.xmasLohn && P.hoefe[XMAS.hof]) { P.hoefe[XMAS.hof].heute = 0; P.phase = 'tag'; P.hof = XMAS.hof; }
+    // Profil jedes Mal (auch nach dem Neuladen): sonst fragt main.js „Wer bist du?“ und zeigt die Burg-Geschichte
+    Object.assign(PROFIL, { figur: PROFIL.figur || 'w', storyGesehen: true, gesehen: { ...(PROFIL.gesehen || {}), ausbauFrei: true, nachtgold: true, monster: true } });
+    profilSpeichern();
+    // Noch nicht alle drei Tage geschafft: nach dem Neuladen wieder zur offenen Aufgabe (main.js schickte sonst nach einem Fehlversuch zum Abend)
+    const k = P.xmasGeloest || 0;
+    if (k < XMAS.tage.length) {
+      const id = XMAS.tage[k].hof;
+      if (P.hoefe[id]) P.hoefe[id].heute = 0;
+      Object.assign(P, { phase: 'tag', hof: id, tag: k + 1 });
+    }
     // Nach dem Sieg: beim Neuladen gleich wieder die Zahl
     if (P.xmasSieg) P.phase = 'abend';
   };
@@ -94,25 +135,48 @@ if (WEIHNACHTEN) {
   const wellenFuer0 = wellenFuer;
   wellenFuer = (n) => (n === XMAS.nacht ? xmasWellen() : wellenFuer0(n));
 
+  // 🌅 Kein Morgengrauen in der Boss-Welle: sonst zöge sich der Boss nach 100 s einfach zurück (gebremst durch Eis passiert das leicht)
+  // und die Nacht wäre „verloren“, obwohl die Mauer steht. So läuft er bis zum Tor – schmelzen oder Mauer verlieren.
+  const nachtSchritt0 = nachtSchritt;
+  nachtSchritt = function (N) {
+    if (N.n === XMAS.nacht && N.welle === N.wellen.length - 1) N.sturmWelle = N.welle;
+    return nachtSchritt0(N);
+  };
+
   // 👁 Keine Vorab-Einschätzung: die Vorschau rechnete bei jedem Kauf die ganze Nacht durch (≈ 2 s Ruckeln) und verriete,
   // ob der Aufbau reicht – das sollen die Teams selbst planen
-  risiko = () => ({ stufe: 'knapp', text: '❓ Frostbert verrät nichts' });
+  risiko = () => ({ stufe: 'knapp', text: '❓ Eisbart verrät nichts' });
 
   // ☀️ Ergebnis der Aufgabe: misslungen → gleich nochmal (kein Tagesende), geschafft → Lohn und ab zum Abend
   const ergebnis0 = ergebnis;
   ergebnis = function (e) {
-    if (H?.id !== XMAS.hof) { ergebnis0(e); return; }
+    const k = XMAS.tage.findIndex((t) => t.hof === H?.id);
+    if (k < 0) { ergebnis0(e); return; }
     if (e.ok) {
-      if (!P.xmasLohn) { P.xmasLohn = true; P.gold += XMAS.lohn; speichern(); }
-      karte(`<h2>Geschafft! 🎉</h2><p>Alle Eislöcher sind geflickt – Frostberts Schneemänner können nicht mehr durch den Burgweg brechen.</p>
-        <p class="lohn">+${XMAS.lohn} 🪙</p><p>Jetzt wird es dunkel. Baut mit dem Gold eure Verteidigung auf.</p>`,
-      [{ label: '🌇 Zum Abend', fn: feierabend }]);
-      haupt('🌇<span class="lbl"> Zum Abend</span>', feierabend);
+      const tag = XMAS.tage[k];
+      if ((P.xmasGeloest || 0) <= k) {
+        P.xmasGeloest = k + 1; P.gold += tag.lohn;
+        if (tag.zauber) { P.steine = { 0: true, 1: true, 2: true }; P.sockel = [0, 2]; }
+        speichern();
+      }
+      const extra = tag.zauber ? '<p class="lohn">+ 2 Zauber: ❄️ Eiswelle und 🌩️ Kettenblitz</p>' : '';
+      if (k + 1 < XMAS.tage.length) {
+        const weiter = () => { P.tag = k + 2; speichern(); tagStart(XMAS.tage[k + 1].hof); };
+        karte(`<h2>Tag ${k + 1} geschafft! 🎉</h2><p class="lohn">+${tag.lohn} 🪙</p>${extra}
+          <p>Ihr habt jetzt ${P.gold} 🪙. Noch ${XMAS.tage.length - k - 1} ${XMAS.tage.length - k - 1 === 1 ? 'Tag' : 'Tage'}, dann schickt Frostbert seinen Schneemann ⛄ Eisbart.</p>`,
+        [{ label: `☀️ Weiter zu Tag ${k + 2}`, fn: weiter }]);
+        haupt(`☀️<span class="lbl"> Tag ${k + 2}</span>`, weiter);
+      } else {
+        karte(`<h2>Geschafft! 🎉</h2><p>Alle Eislöcher sind geflickt – Frostberts Schneemänner können nicht mehr durch den Burgweg brechen.</p>
+          <p class="lohn">+${tag.lohn} 🪙</p><p>Jetzt wird es dunkel. Ihr habt ${P.gold} 🪙 – baut damit eure Verteidigung auf.</p>`,
+        [{ label: '🌇 Zum Abend', fn: feierabend }]);
+        haupt('🌇<span class="lbl"> Zum Abend</span>', feierabend);
+      }
     } else {
       const warum = e.runs.map((r, i) => `${e.runs.length > 1 ? `Weg ${LAGE_NAME[i]}: ` : ''}${r.ok ? '✓' : esc(r.err ? `Fehler in Zeile ${r.err[0]}: ${r.err[1]}` : r.msg)}`).join('<br>');
-      const nochmal = () => { tagStart(XMAS.hof); toast('🔁 Euer Code ist noch da – ändert ihn und startet neu.'); };
+      const nochmal = () => { tagStart(H.id); toast('🔁 Euer Code ist noch da – ändert ihn und startet neu.'); };
       karte(`<h2>Noch nicht ganz</h2><p>${warum}</p>${einrueckHinweis(e.runs)}
-        <p class="hinweis">Der Code muss auf allen Wegen klappen (A, B, C – verschieden lang, Löcher an anderen Stellen). Ihr habt beliebig viele Versuche. Hängt ihr fest? 💡 Tipp oben.</p>`,
+        <p class="hinweis">Der Code muss auf allen Wegen klappen (A, B, C – verschieden lang). Ihr habt beliebig viele Versuche. Hängt ihr fest? 💡 Tipp oben.</p>`,
       [{ label: '🔁 Nochmal', fn: nochmal }]);
       haupt('🔁<span class="lbl"> Nochmal</span>', nochmal);
     }
@@ -127,11 +191,11 @@ if (WEIHNACHTEN) {
     if (!P.gesehen.xmasAbend) {
       P.gesehen.xmasAbend = true; speichern();
       karte(`<h2>🌇 Abend – baut eure Verteidigung</h2>
-        <p>Die Monster laufen auf dem Weg vom Portal links zum Tor rechts. Ihr habt ${P.gold} 🪙.</p>
+        <p>Heute Nacht kommen große Schwärme kleiner Monster (Ratten, Wölfe, Fledermäuse, Füchse) – vom Portal links zum Tor rechts. Ihr habt ${P.gold} 🪙.</p>
         <p>🔨 <b>Bauen:</b> rechts in der Bauleiste einen Turm wählen, neben den Weg tippen, dann „🔨 bauen“. In Kurven trifft ein Turm mehrere Wegstücke.</p>
-        <p>⬆️ <b>Ausbauen:</b> einen Turm antippen und einen von zwei Ausbauten kaufen.</p>
+        <p>⬆️ <b>Ausbauen:</b> einen Turm antippen und einen von zwei Ausbauten kaufen. Achtung: ab dem 5. Turm wird jeder neue Turm teurer.</p>
         <p>✨ <b>Talente und Zauber:</b> oben „✨ Talente“ – 4 Punkte verteilen. Ihr habt 3 Zauber (🔥 Feuerball, ❄️ Eiswelle, 🌩️ Kettenblitz), aber nur 2 Plätze – Feuerball und Kettenblitz sitzen schon. Tauschen: ✨ Talente → „🪄 Zauber“.</p>
-        <p>⛄ <b>Frostbert</b> kommt in Welle 2 und friert seine Wunden immer wieder zu. Nur solange er <b>brennt</b> (💣 Kanone, 🔥 Feuerball), heilt er nicht. Nachts könnt ihr Zauber unten antippen und auf ihn zielen.</p>
+        <p>⛄ <b>Eisbart</b>, Frostberts Schneemann-Gehilfe, kommt am Ende von Welle 2 und friert seine Wunden immer wieder zu. Nur solange er <b>brennt</b> (💣 Kanone, 🔥 Feuerball), heilt er nicht. Nachts könnt ihr Zauber unten antippen und auf ihn zielen.</p>
         <p class="hinweis">Fertig? Oben „🌙 Nacht starten“. Verliert ihr, geht es sofort mit eurem Aufbau noch einmal los.</p>`,
       [{ label: 'Los geht’s' }]);
     }
@@ -144,7 +208,7 @@ if (WEIHNACHTEN) {
     nachtStart0();
   };
 
-  // Ende der Nacht: gewonnen nur, wenn Frostbert besiegt ist (sonst „entkommen“ = nochmal)
+  // Ende der Nacht: gewonnen nur, wenn Eisbart besiegt ist (sonst „entkommen“ = nochmal)
   nachtEnde = function () {
     if (!N) return;
     ZIELEN = null;
@@ -162,15 +226,15 @@ if (WEIHNACHTEN) {
     try { const v = JSON.parse(localStorage.getItem('atc_weihnachten_vorher')); if (v) P = v; } catch { /* kein Stand */ }
     P.niederlagen = versuche; P.phase = 'abend'; P.nachtVorschuss = 0;
     speichern();
-    karte(`<h2>${frostTot ? '🔥 Die Burg ist gefallen' : '⛄ Frostbert hat gewonnen'}</h2>
-      <p>${frostTot ? 'Frostbert ist zwar geschmolzen, aber die Mauer hat nicht gehalten.' : 'Frostbert ist nicht geschmolzen – so verrät er euch nichts.'} Versuch ${versuche}.</p>
+    karte(`<h2>${frostTot ? '🔥 Die Burg ist gefallen' : '⛄ Eisbart hat gewonnen'}</h2>
+      <p>${frostTot ? 'Eisbart ist zwar geschmolzen, aber die Mauer hat nicht gehalten.' : 'Eisbart ist nicht geschmolzen – so verrät er euch nichts.'} Versuch ${versuche}.</p>
       <p class="hinweis">💡 ${XMAS_TIPPS[Math.min(versuche, XMAS_TIPPS.length) - 1]}</p>
       ${P.niederlagen ? `<p class="hinweis">😮‍💨 Frostberts Monster sind vom Angriff erschöpft: beim nächsten Versuch −${Math.round(schwaechung() * 100)} % Leben.</p>` : ''}
       <details class="mehr"><summary>📊 Wer hat wie viel Schaden gemacht?</summary>${bilanz}</details>`,
     [{ label: '🌇 Umbauen', cls: 'leise', fn: abendStart }, { label: '🔁 Sofort nochmal', fn: nachtStart }]);
   };
 
-  // ⛄ Frostbert zeichnen (alle Trolle dieser Nacht sind Frostbert)
+  // ⛄ Eisbart zeichnen (alle Trolle dieser Nacht sind Eisbart)
   const malGegner0 = malGegner;
   malGegner = function (g, art, x, y, s, t, rechts = true, id = 0) {
     if (art !== 'troll') return malGegner0(g, art, x, y, s, t, rechts, id);
@@ -181,9 +245,9 @@ if (WEIHNACHTEN) {
 
 // Tipps nach einer Niederlage: erst allgemein, dann immer genauer (die Lehrkraft kann dieselben Sätze als Hilfe geben)
 const XMAS_TIPPS = [
-  'Frostbert heilt sich, solange er nicht brennt. Feuer machen die 💣 Kanone und der 🔥 Feuerball. Wenige gut ausgebaute Türme in den Kurven sind stärker als viele billige.',
-  'Füllt den zweiten Zauberplatz (✨ Talente → 🪄 Zauber): Feuer und Frost zusammen ergeben eine Kombo. Ein 🧊 Eisturm bremst Frostbert, dann haben die Kanonen länger Zeit.',
-  'Ein Plan, der klappt: zwei 💣 Kanonen in die Kurven nah am Weg (eine zweimal, eine einmal ausbauen), dazu ein 🧊 Eisturm und ein 🏹 Pfeilturm. Zauber: 🔥 Feuerball + ❄️ Eiswelle. Talente: „🤖 Für mich verteilen“.',
+  'Gegen die Schwärme helfen 🪨 Katapulte (treffen ganze Gruppen). Eisbart heilt sich, solange er nicht brennt – Feuer machen 💣 Kanone und 🔥 Feuerball. Ab dem 5. Turm wird jeder Turm teurer: wenige, kräftig ausgebaute Türme schlagen viele billige.',
+  'Füllt den zweiten Zauberplatz mit ❄️ Eiswelle (✨ Talente → 🪄 Zauber): Feuer und Frost ergeben eine Kombo. Baut die wichtigsten Türme bis Stufe 4 aus und verteilt die Talentpunkte.',
+  'Ein Plan, der klappt: zwei 💣 Kanonen und zwei 🪨 Katapulte in die Kurven nah am Weg, jeden dreimal ausbauen (Stufe 4), einen 🧊 Eisturm dreimal ausbauen, dazu ein 🏹 Pfeilturm (zweimal ausgebaut) und ein zweiter Eisturm. Zauber: 🔥 Feuerball + ❄️ Eiswelle. Talente: „🤖 Für mich verteilen“.',
 ];
 
 function xmasSchneemann(g, x, y, s, t) {
@@ -202,8 +266,8 @@ function xmasSchneemann(g, x, y, s, t) {
 }
 
 function xmasZahlKarte(mauer) {
-  karte(`<h2>⛄💧 Frostbert ist geschmolzen!</h2>
-    <p>Die Burg hat gehalten${mauer ? ` (Mauer: ${mauer})` : ''}. Mit letzter Kraft tropft Frostbert:</p>
+  karte(`<h2>⛄💧 Eisbart ist geschmolzen!</h2>
+    <p>Die Burg hat gehalten${mauer ? ` (Mauer: ${mauer})` : ''}. Er verrät euch, was Frostbert ihm anvertraut hat:</p>
     <p class="lohn" style="font-size:1.6em">⭐ Eure Zahl für die Zahlenwand: ${XMAS.zahl()}</p>
     <p class="hinweis">Der Weihnachtsmann ist frei. 🎅</p>`, []);
 }

@@ -114,7 +114,7 @@ function wZeichne(st, sx) {
     if (c === 'n') { g.font = '26px system-ui'; g.fillText('🎁', cx + 30, boden + 18); g.font = 'bold 18px system-ui'; g.fillStyle = '#ff6b6b'; g.fillText('✗', cx + 30, boden - 6); }
     g.font = '14px system-ui'; g.fillStyle = '#6c7aa6'; g.fillText(String(x), cx, boden + 34);
   }
-  g.font = '58px system-ui'; g.fillText('⛄', n * k + k / 2, boden - 32);
+  g.font = '58px system-ui'; g.fillText('👺', n * k + k / 2, boden - 32);   // Eiskobold Frostbert
   g.font = '13px system-ui'; g.fillStyle = '#cfd9ff'; g.fillText('Frostbert', n * k + k / 2, boden + 34);
   // Schlitten (sx = Position, auch zwischen zwei Häusern beim Fliegen)
   g.font = '44px system-ui'; g.fillText('🛷', sx * k + k / 2, 52);
@@ -170,7 +170,7 @@ async function wLosfliegen() {
     if (!ok) { wInfo(text, 'err'); break; }
     wInfo(text, 'ok');
     if (i === W_STRASSEN.length - 1) {
-      wInfo('🎄 Alle drei Straßen beliefert – Frostbert schmilzt vor Wut. Geschafft!', 'ok');
+      wInfo('🎄 Alle drei Straßen beliefert – Frostbert stampft vor Wut. Geschafft!', 'ok');
       const z = $w('#zahl');
       z.textContent = `⭐ Eure Zahl für die Zahlenwand: ${String(0b101 ^ 0b001)}`;
       z.classList.remove('hidden');
