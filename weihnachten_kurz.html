@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎄 Frostberts Straße · Automate the Castle</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<!-- 🎄 KURZFASSUNG (Ersatz, falls das ganze Spiel zu lange dauert): Weihnachts-Sonderaufgabe als Einzelseite, ≤ 5 Minuten.
+     Die eigentliche Weihnachtsaufgabe ist jetzt das Spiel selbst: index.html?weihnachten (js/weihnachten_modus.js).
+     Eigene Seite – kein main.js, kein Spielstand, nichts wird gespeichert. Die Spielmodi bleiben unberührt.
+     Benutzt nur die Python-Prüfung (python.js) und die Feld-Regeln (feld.js) des Spiels; Zeichnen und Ablauf: js/weihnachten.js -->
+<style>
+  :root { --bg: #0b1226; --panel: #18244a; --rand: #2c3f78; --text: #e6edff; --leise: #9aa9d4; --gold: #ffd84a; --gruen: #5fd38d; --rot: #ff6b6b; --blau: #7cc4ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at top, #1b2a5a, var(--bg) 70%) fixed, var(--bg); color: var(--text); font: 16px/1.45 system-ui, 'Segoe UI', sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 14px 16px 30px; }
+  h1 { font-family: 'Lilita One', system-ui, sans-serif; font-weight: 400; font-size: 1.7em; margin: 0 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--rand); border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
+  .panel h2 { font-size: 1.05em; margin: 0 0 6px; color: var(--gold); }
+  .panel p { margin: 4px 0; }
+  ol { margin: 4px 0; padding-left: 22px; }
+  code, textarea { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-variant-ligatures: none; }
+  code { background: #0f1836; padding: 1px 5px; border-radius: 5px; color: var(--blau); }
+  .reihe { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.25fr); gap: 12px; align-items: start; }
+  @media (max-width: 860px) { .reihe { grid-template-columns: 1fr; } }
+  textarea { width: 100%; height: 230px; background: #0f1836; color: var(--text); border: 1px solid var(--rand); border-radius: 10px; padding: 10px; font-size: 16px; line-height: 1.5; resize: vertical; tab-size: 4; }
+  .befehle { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: .95em; margin-top: 6px; }
+  .knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .btn { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--rand); background: #22305e; color: var(--text); cursor: pointer; }
+  .btn.gold { background: var(--gold); border-color: var(--gold); color: #2a1a00; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
+  #meldung { font-size: 1.05em; font-weight: 600; min-height: 1.5em; margin: 8px 0 4px; }
+  .ok { color: var(--gruen); } .err { color: var(--rot); } .leise { color: var(--leise); }
+  #protokoll { height: 150px; overflow-y: auto; background: #0f1836; border-radius: 10px; padding: 6px 10px; font-size: .92em; }
+  #protokoll div { padding: 1px 0; }
+  #tipp { margin-top: 8px; }
+  #zahl { text-align: center; font-size: 1.9em; font-weight: 700; color: #2a1a00; background: var(--gold); border-radius: 14px; padding: 18px; margin-top: 12px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎄 Frostberts verschneite Straße</h1>
+
+  <div class="panel">
+    <h2>Worum es geht</h2>
+    <p>⛄ Schneemann <b>Frostbert</b> hat den Weihnachtsmann eingesperrt. Damit trotzdem alle ihre Geschenke bekommen, fliegt ihr mit dem 🛷 Schlitten die Straße ab.
+      Nur in Häuser <b>mit Schornstein</b> darf ein 🎁 Geschenk fallen – sonst landet es im Schnee. Und Frostbert ist gemein: Er baut die Schornsteine bei jedem Flug um.
+      Euer Programm muss also <b>selbst nachsehen</b>, statt sich die Häuser zu merken.</p>
+    <h2 style="margin-top:10px">So geht's</h2>
+    <ol>
+      <li>Ergänzt links den Python-Code. Der Schlitten fliegt schon die Straße ab – er wirft nur noch nichts.</li>
+      <li>Klickt auf <b>▶ Losfliegen</b>. Der Schlitten fliegt nacheinander über drei Straßen, unten seht ihr jeden Schritt.</li>
+      <li>Klappt es in allen drei Straßen, erscheint eure Zahl. Sonst lest die Meldung, ändert den Code und fliegt noch einmal.</li>
+    </ol>
+  </div>
+
+  <div class="reihe">
+    <div class="panel">
+      <h2>⌨️ Euer Programm</h2>
+      <textarea id="code" spellcheck="false" autocomplete="off" aria-label="Python-Code"></textarea>
+      <div class="befehle">
+        <code>forward()</code><span>🛷 ein Haus weiter fliegen</span>
+        <code>is_hole()</code><span>❓ hat dieses Haus einen offenen Schornstein? (True/False)</span>
+        <code>place()</code><span>🎁 ein Geschenk in den Schornstein werfen</span>
+      </div>
+      <div class="knoepfe">
+        <button class="btn gold" id="losBtn" disabled>⏳ Python lädt …</button>
+        <button class="btn" id="tippBtn">💡 Tipp</button>
+        <button class="btn" id="vorlageBtn">↺ Code von vorn</button>
+      </div>
+      <div id="tipp" class="leise hidden"></div>
+    </div>
+    <div class="panel">
+      <h2 id="strassenName">🏘️ Straße A</h2>
+      <canvas id="bild" width="900" height="260"></canvas>
+      <div id="meldung" class="leise">Python wird geladen – lest in der Zeit die Aufgabe.</div>
+      <div id="protokoll" aria-live="polite"></div>
+    </div>
+  </div>
+  <div id="zahl" class="hidden"></div>
+</main>
+<script src="vendor/pyodide/pyodide.js"></script>
+<script src="js/darstellung/feld.js"></script>
+<script src="js/python.js"></script>
+<script src="js/weihnachten.js"></script>
+</body>
+</html>

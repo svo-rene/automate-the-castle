@@ -4,7 +4,11 @@
 // 🎓 Zwei Eingänge, ein Spiel: Sek I (index.html, Burg 7–9) und Leistungskurs (lk.html → index.html?lk).
 // Im LK eigene Spielstände (atc_lk_…), eigene Burgwahl mit den LK-Burgen; Burg 7–9 sind dort freiwillige 🔄 Auffrischung.
 const LK = new URLSearchParams(location.search).has('lk');
-const SAVE_KEY = LK ? 'atc_lk_burg7' : 'atc_save1';
+// 🎄 Weihnachts-Escape (index.html?weihnachten, js/weihnachten_modus.js): eine Aufgabe, eine Nacht mit ⛄ Frostbert.
+// Eigene Schlüssel atc_weihnachten… – die normalen Spielstände und Profile werden nicht gelesen und nicht geschrieben.
+const WEIHNACHTEN = new URLSearchParams(location.search).has('weihnachten');
+const WEIHNACHTS_BURG = 99;
+const SAVE_KEY = WEIHNACHTEN ? 'atc_weihnachten' : LK ? 'atc_lk_burg7' : 'atc_save1';
 const ZUEGE = 80;          // Zugbudget je Lauf (1 Aktion = 1 Zug)
 const DENKGRENZE = 400;    // so viele Zeilen ohne Aktion = „denkt zu lange nach“
 const STERN_BONUS = 0.5;   // jeder Stern gibt +50 % Lohn
@@ -514,8 +518,8 @@ let P = neuerStand();
 
 // 🏰 Burgen (PLAN.md 7b): je Klassenstufe ein eigener Spielstand. Burg 7 behält den alten Schlüssel (alte Stände = Burg 7).
 // PROFIL gilt für alle Burgen: gewählte Burg, entdeckte Kombos, gewähltes Erbe je Burg.
-const burgSchluessel = (b) => (b === 7 ? SAVE_KEY : `${LK ? 'atc_lk_' : 'atc_'}burg${b}`);
-const PROFIL_KEY = LK ? 'atc_lk_profil' : 'atc_profil';
+const burgSchluessel = (b) => (WEIHNACHTEN ? SAVE_KEY : b === 7 ? SAVE_KEY : `${LK ? 'atc_lk_' : 'atc_'}burg${b}`);
+const PROFIL_KEY = WEIHNACHTEN ? 'atc_weihnachten_profil' : LK ? 'atc_lk_profil' : 'atc_profil';
 let PROFIL = { burg: null, kombos: [], erbe: {} };
 let BURGNR = 7;
 const lkBurg = (b) => BURGEN[b]?.klasse === 'LK';
@@ -523,6 +527,7 @@ const burgSichtbar = (b) => !!BURGEN[b] && (LK || !lkBurg(b));   // Sek I sieht 
 const ersteLkBurg = () => +Object.keys(BURGEN).find(lkBurg) || 7;
 function profilLaden() {
   try { Object.assign(PROFIL, JSON.parse(localStorage.getItem(PROFIL_KEY)) || {}); } catch { /* kein Profil */ }
+  if (WEIHNACHTEN) { PROFIL.burg = WEIHNACHTS_BURG; BURGNR = WEIHNACHTS_BURG; return; }   // 🎄 immer die Weihnachtsburg
   // Erster Start: im LK die erste LK-Burg; sonst schlägt ?klasse=8 die Burg vor; wer schon einen alten Stand hat, ist in Burg 7
   if (!PROFIL.burg) {
     const k = +new URLSearchParams(location.search).get('klasse');

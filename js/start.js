@@ -28,7 +28,7 @@ function startDanach(fn) { if (START.offen) START.danach.push(fn); else fn(); }
   let schonDa = false;
   try { schonDa = sessionStorage.getItem(START_OK_KEY) === '1'; } catch { /* privat */ }
   const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
-  if (new URLSearchParams(location.search).has('endlos') || (schonDa && nav === 'reload')) { el.remove(); return; }
+  if (new URLSearchParams(location.search).has('endlos') || WEIHNACHTEN || (schonDa && nav === 'reload')) { el.remove(); return; }
   START.offen = true;
   document.body.classList.add('startoffen');
   startBildStarten();
