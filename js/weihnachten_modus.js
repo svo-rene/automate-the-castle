@@ -243,11 +243,11 @@ if (WEIHNACHTEN) {
   };
 }
 
-// Tipps nach einer Niederlage: erst allgemein, dann immer genauer (die Lehrkraft kann dieselben Sätze als Hilfe geben)
+// Tipps nach einer Niederlage: erst allgemein, dann immer genauer (kein fertiger Bauplan – den kennt nur die Lehrkraft)
 const XMAS_TIPPS = [
   'Gegen die Schwärme helfen 🪨 Katapulte (treffen ganze Gruppen). Eisbart heilt sich, solange er nicht brennt – Feuer machen 💣 Kanone und 🔥 Feuerball. Ab dem 5. Turm wird jeder Turm teurer: wenige, kräftig ausgebaute Türme schlagen viele billige.',
   'Füllt den zweiten Zauberplatz mit ❄️ Eiswelle (✨ Talente → 🪄 Zauber): Feuer und Frost ergeben eine Kombo. Baut die wichtigsten Türme bis Stufe 4 aus und verteilt die Talentpunkte.',
-  'Ein Plan, der klappt: zwei 💣 Kanonen und zwei 🪨 Katapulte in die Kurven nah am Weg, jeden dreimal ausbauen (Stufe 4), einen 🧊 Eisturm dreimal ausbauen, dazu ein 🏹 Pfeilturm (zweimal ausgebaut) und ein zweiter Eisturm. Zauber: 🔥 Feuerball + ❄️ Eiswelle. Talente: „🤖 Für mich verteilen“.',
+  'Schaut, wo die Monster durchkommen: Türme gehören in die Kurven nah am Weg, dort treffen sie am längsten. Ein 🧊 Eisturm vor euren stärksten Türmen hält die Gegner dort fest. Und prüft, ob jeder Turm wirklich ausgebaut ist, bevor ihr einen neuen kauft.',
 ];
 
 function xmasSchneemann(g, x, y, s, t) {
