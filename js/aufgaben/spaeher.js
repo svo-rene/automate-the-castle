@@ -162,7 +162,7 @@ const kiPZ = (a, b) => { const f = KI_FOLGE[a] || {}, n = Object.values(f).reduc
 HOEFE.push(
   // --- 17: Freund oder Feind? Entscheidungsbaum ---
   KI({ id: 'k1', kapitel: 17, ki: 'baum', ico: '🔭', titel: 'Eine Frage reicht', lohn: 30, tiefe: 1,
-    ziel: 'Bau einen Baum, der jedes Monster richtig einordnet: Wähle rechts eine Frage, dann für „ja“ und „nein“ je ein Blatt (😠 frech oder 😊 friedlich).',
+    ziel: 'Bau einen Baum, der jedes Monster richtig einordnet: Wähle eine Frage, dann für „ja“ und „nein“ je ein Blatt (😠 frech oder 😊 friedlich).',
     regel: (c) => kiMerkmal(c, 'z'), train: ['1000', '0000', '1110', '0110', '1011', '0011', '1101', '0101'], test: ['1001', '0100', '1111', '0010'],
     merke: { titel: '🔭 Der Entscheidungsbaum', text: 'Ein Entscheidungsbaum stellt Fragen, eine nach der anderen: oben die Wurzel, dann je nach Antwort den Ast „ja“ oder „nein“ entlang. Unten im Blatt steht die Entscheidung. Den Baum baut man aus Beispielen, deren Antwort man schon kennt (Trainingsdaten). Weil bei jedem Beispiel die richtige Antwort dabeisteht (ein Label), heißt das überwachtes Lernen.',
       echt: 'In echt: So entscheiden z. B. Spamfilter („Kommt das Wort GRATIS vor?“) oder Programme, die Ärzten Hinweise geben. Ein Computer kann solche Bäume aus Tausenden Beispielen selbst bauen.' },
@@ -228,7 +228,7 @@ HOEFE.push(
     merke: { titel: '♟️ Lernen durch Belohnung', text: 'Der Roboter hat für jede Stellung eine Schachtel mit einer Perle je möglichem Zug und zieht blind eine davon. Gewinnt er, kommt eine Perle für seinen letzten Zug dazu (Belohnung), verliert er, fliegt sie raus (Bestrafung). Niemand sagt ihm, welcher Zug gut ist – er lernt aus Erfahrung: bestärkendes Lernen (auch: verstärkendes Lernen, Reinforcement Learning). Eine dritte Art ist das unüberwachte Lernen: Dort sucht der Computer in Daten ohne Labels selbst nach Gruppen.',
       echt: 'In echt: So haben Computer gelernt, Schach und Go besser zu spielen als jeder Mensch – sie haben Millionen Partien gegen sich selbst gespielt. Auch Roboter lernen so laufen.' },
     tipps: ['Bauern ziehen nur nach vorn und schlagen schräg.', 'Gewonnen hat, wer die gegnerische Grundlinie erreicht, alle Gegner schlägt – oder wenn der andere nicht mehr ziehen kann.'],
-    kiFragen: [KI_ZAHL('Lies die Lernkurve: Wie viele der letzten 10 Trainingspartien hat der Roboter gewonnen?', (ks) => (ks.training || []).slice(-10).filter((x) => x === 'roboter').length, 'Am Anfang gewinnt er selten, am Ende fast immer – er hat aus Belohnung und Bestrafung gelernt.', 0),
+    kiFragen: [KI_ZAHL('Lies die Lernkurve: Wie viele der letzten 10 Trainingspartien hat der Roboter gewonnen?', (ks) => (ks.training || []).slice(-10).filter((x) => x === 'roboter').length, 'Vergleiche mit den ersten 10 Partien: Am Anfang gewinnt er ungefähr jede zweite Partie, am Ende meist fast jede – er hat aus Belohnung und Bestrafung gelernt.', 0),
       F('Warum gewinnt der Roboter mit der Zeit öfter?', ['Schlechte Züge verlieren Perlen und kommen seltener dran.', 'Er bekommt nach jeder Partie eine neue Spielregel dazu.', 'Gute Züge bekommen Perlen von schlechten Zügen geschenkt.', 'Sein Gegner wird mit der Zeit immer müder.'], 0, 'Bestrafte Züge verschwinden nach und nach – übrig bleiben die guten.')],
     story: 'Der Burgschmied hat einen Spielroboter gebaut. Er behauptet, der lernt beim Spielen!', danach: 'Der Roboter hat aus seinen Niederlagen gelernt – Perle für Perle.' }),
   KI({ id: 'k11', kapitel: 20, ki: 'box', ico: '🎲', titel: 'Was zieht der Roboter?', lohn: 40,
@@ -322,9 +322,9 @@ function kiStart() {
   if (H.ki === 'maschine') { KS.temp = 1; KS.start = 'der'; KS.saetze = []; }
   $('#befehle').innerHTML = '';
   $('#protokoll').innerHTML = '';
-  log({ baum: '🌳 Tippe einen Knoten im Baum an und wähle rechts eine Frage oder eine Entscheidung.', vergleich: '🧪 Vergleiche die beiden Späher. Wähle dann rechts.',
+  log({ baum: '🌳 Tippe einen Knoten im Baum an und wähle dann eine Frage oder eine Entscheidung.', vergleich: '🧪 Vergleiche die beiden Späher. Wähle dann einen aus.',
     bias: '⚖️ Wähle 2 neue Trainingsmonster und lass den Späher neu lernen.', schach: '♟️ Tippe einen deiner Bauern an, dann das Feld, auf das er ziehen soll.',
-    box: '🎲 Schau in die Schachtel und wähle rechts.', maschine: '✍️ Wähle ein Startwort und lass die Maschine schreiben.' }[H.ki] || '❓ Lies die Frage und tippe eine Antwort an.', 'leise');
+    box: '🎲 Schau in die Schachtel und wähle einen Zug.', maschine: '✍️ Wähle ein Startwort und lass die Maschine schreiben.' }[H.ki] || '❓ Lies die Frage und tippe eine Antwort an.', 'leise');
   const merke = kapitelHoefe(H.kapitel).find((x) => x.merke)?.merke;
   neben([{ label: '🗺️<span class="lbl"> Karte</span>', title: 'Zurück zur Karte (kostet nichts)', fn: zurKarte },
     ...(merke ? [{ label: '📖<span class="lbl"> Merke</span>', title: 'Das Wichtigste dieses Kapitels nachlesen', fn: () => lernkarte(merke) }] : []),
@@ -390,10 +390,10 @@ function kiLernkurveHtml(t) {
   return `<div class="kipanel"><div class="kititel">📈 Lernkurve: Siege des Roboters je 10 Trainingspartien</div>
     <svg viewBox="0 0 ${bloecke.length * 50 + 30} 150" class="dssvg" style="max-width:420px">
     <line x1="24" y1="10" x2="24" y2="120" stroke="#888"/><line x1="24" y1="120" x2="${bloecke.length * 50 + 28}" y2="120" stroke="#888"/>
-    <text x="18" y="124" font-size="10" text-anchor="end" fill="#aaa">0</text><text x="18" y="24" font-size="10" text-anchor="end" fill="#aaa">10</text>
-    ${bloecke.map((s, i) => `<rect x="${32 + i * 50}" y="${120 - s * 10}" width="34" height="${s * 10}" fill="#d8a030"/><text x="${49 + i * 50}" y="${115 - s * 10}" font-size="12" text-anchor="middle" fill="#fff">${s}</text>
-      <text x="${49 + i * 50}" y="136" font-size="10" text-anchor="middle" fill="#aaa">${i * 10 + 1}–${i * 10 + 10}</text>`).join('')}
-    <text x="${bloecke.length * 25 + 26}" y="149" font-size="10" text-anchor="middle" fill="#aaa">Trainingspartien</text></svg>
+    <text x="18" y="124" font-size="10" text-anchor="end" fill="#5a4a30">0</text><text x="18" y="24" font-size="10" text-anchor="end" fill="#5a4a30">10</text>
+    ${bloecke.map((s, i) => `<rect x="${32 + i * 50}" y="${120 - s * 10}" width="34" height="${s * 10}" fill="#d8a030"/><text x="${49 + i * 50}" y="${115 - s * 10}" font-size="13" font-weight="700" text-anchor="middle" fill="#2a1a48">${s}</text>
+      <text x="${49 + i * 50}" y="136" font-size="10" text-anchor="middle" fill="#5a4a30">${i * 10 + 1}–${i * 10 + 10}</text>`).join('')}
+    <text x="${bloecke.length * 25 + 26}" y="149" font-size="10" text-anchor="middle" fill="#5a4a30">Trainingspartien</text></svg>
     <p class="hinweis">Gegner war ein Lehrling, der einfach irgendeinen erlaubten Zug macht.</p></div>`;
 }
 // ⏩ Der Roboter trainiert gegen einen Lehrling, der zufällig zieht – mit denselben Schachteln und Regeln (Belohnung/Bestrafung des letzten Zugs)
@@ -502,7 +502,7 @@ function kiZeigen() {
     links = kiEule(['frage', 'wort'].includes(H.ki) ? H.story : kiFragenListe().length > 1 ? 'Noch ein paar Fragen, bevor du gehst:' : 'Eine letzte Frage, bevor du gehst:')
       + (['wort', 'maschine'].includes(H.ki) ? kiGeschichtenHtml() : '') + (KS.training ? kiLernkurveHtml(KS.training) : '')
       + (H.ki === 'box' ? schachBoxHtml({ brett: H.box.brett, perlen: H.box.perlen, i: KS.wahlZug ?? -1, zuege: schachZuege(H.box.brett, 'roboter') }) : '') + kiFrageHtml();
-    rechts = `<span class="hinweis">${zahl ? '✏️ Rechne aus und tippe links die Zahl ein. Prozent: z. B. 25 (oder 0,25).' : '👆 Tippe links die Antwort an, die du für richtig hältst.'}</span>
+    rechts = `<span class="hinweis">${zahl ? '✏️ Rechne aus und tippe die Zahl ein. Prozent: z. B. 25 (oder 0,25).' : '👆 Tippe die Antwort an, die du für richtig hältst.'}</span>
       <span class="hinweis">🎲 Raten lohnt sich nicht: Jeder Fehlversuch kostet ${Math.round(RATE_ABZUG * 100)} % vom Lohn.</span>`;
     haupt(zahl ? '✔ Prüfen' : '👆 Antwort antippen', zahl ? kiZahlPruefen : null, zahl);
   } else if (H.ki === 'baum') {
@@ -567,7 +567,7 @@ function kiZeigen() {
   } else if (H.ki === 'maschine') {
     const s = KS.saetze.at(-1);
     links = kiEule(H.story) + kiGeschichtenHtml() + `<div class="kipanel"><div class="kititel">✍️ Was die Maschine geschrieben hat (${KS.saetze.length})</div>
-      ${KS.saetze.length ? `<ol class="kisaetze">${KS.saetze.map((x) => `<li><b>${esc(x.text)}</b> <span class="hinweis">Temperatur ${x.temp}</span></li>`).join('')}</ol>` : '<p class="hinweis">Noch nichts. Tippe rechts auf „✍️ Schreiben“.</p>'}
+      ${KS.saetze.length ? `<ol class="kisaetze">${KS.saetze.map((x) => `<li><b>${esc(x.text)}</b> <span class="hinweis">Temperatur ${x.temp}</span></li>`).join('')}</ol>` : '<p class="hinweis">Noch nichts. Tippe auf „✍️ Schreiben“.</p>'}
       ${s ? `<div class="kititel">So hat sie beim letzten Satz gewählt:</div><div class="kischritte">${s.schritte.map((x) => `<div>nach „${esc(x.von)}“: ${x.kand.map(([w, n]) => `<span class="${w === x.n ? 'gew' : ''}">${esc(w)} ${n}×</span>`).join(' · ')}</div>`).join('')}</div>` : ''}</div>`;
     rechts = `<div class="kiwahl"><b>Startwort</b><div class="kiknoepfe">${['der', 'die'].map((w) => `<button class="btn klein ${KS.start === w ? 'gold' : ''}" data-start="${w}">${w}</button>`).join('')}</div>
       <b>🎲 Temperatur (Zufall): ${KS.temp}</b><input type="range" id="kiTemp" min="0" max="3" step="1" value="${KI_TEMP.indexOf(KS.temp)}">
@@ -576,7 +576,7 @@ function kiZeigen() {
     const fehlt = H.saetze - KS.saetze.length;
     haupt(fehlt > 0 ? `✍️ noch ${fehlt} ${fehlt > 1 ? 'Sätze' : 'Satz'}` : '➡ Weiter zur Frage', kiWeiter, fehlt <= 0);
   }
-  if (ph === 'erfolg' && !['schach'].includes(H.ki)) { rechts = `<span class="hinweis">✅ Geschafft! Schau dir das Ergebnis links an.</span>`; haupt('➡ Weiter', kiWeiter); }
+  if (ph === 'erfolg' && !['schach'].includes(H.ki)) { rechts = `<span class="hinweis">✅ Geschafft! Schau dir das Ergebnis an.</span>`; haupt('➡ Weiter', kiWeiter); }
   box.innerHTML = links;
   bef.innerHTML = `<div class="kirechts">${rechts}</div>`;
   kiKlicks();
