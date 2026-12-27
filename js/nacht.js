@@ -1379,7 +1379,7 @@ function nachtSchritt(N) {
       const xp = Math.round(((XP_GEGNER[e.g] || 1) * (e.chef ? CHEF_XP : 1) + (N.T.fluch_xp && e.fluch > 0 ? N.T.fluch_xp : 0)) * (N.ruhm || 1));   // ⭐ Ruhm: mehr XP
       N.xp += xp;
       nachtGold(N, (XP_GEGNER[e.g] || 1) * (e.chef ? CHEF_XP : 1) * N.goldJe, e.x, e.y);
-      N.fx.push({ typ: 'tot', x: e.x, y: e.y, t: 0.5, ico: GEGNER[e.g].ico });
+      N.fx.push({ typ: 'tot', x: e.x, y: e.y, t: 0.5, ico: GEGNER[e.g].ico, g: e.g, chef: e.chef, links: e.rechts === false });   // Art und Blick nur fürs Bild (Umfallen)
       if (e.gross || (N.T.fluch_xp && e.fluch > 0)) N.fx.push({ typ: 'text', x: e.x, y: e.y - 0.5, text: `+${xp} XP`, farbe: '#c9b8ff', t: 1.2 });
       if (e.chef) N.fx.push({ typ: 'ansage', t: 2.2, text: `🏆 ${CHEF[e.g]} besiegt!` });
       // 💎 Beute: Anführer und Drachen füllen den Beutezähler (P.beute); ab 1 fällt ein Stein (Auswahl nach der Nacht)

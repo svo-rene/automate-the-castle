@@ -267,41 +267,60 @@ const FELD = {
 };
 
 // 🧑‍🌾 Der Bauer: Strohhut, rotes Hemd, blaue Latzhose, Hacke in Blickrichtung; schaut nach oben = Rücken
-function malBauer(g, cx, cy, k, dir, schritt) {
-  const [dx, dy] = RICHTUNG[dir], s = k * 0.5, bein = Math.sin(schritt * Math.PI * 4) * s * 0.12, hinten = dir === 'N';
-  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(cx, cy + s * 0.7, s * 0.55, s * 0.18, 0, 0, Math.PI * 2); g.fill();
-  // Hacke (hinter dem Körper, wenn er nach oben schaut)
+// Der Bauer in k-Einheiten (halbe Feldgröße), Füße bei y ≈ 0.68. seite = Blick nach rechts/links, hinten = von hinten
+function bauerFigur(g, seite, hinten, frau, bein) {
   const hacke = () => {
-    g.strokeStyle = '#8a5a30'; g.lineWidth = Math.max(2, s * 0.1); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx + dx * s * 0.2, cy + s * 0.3); g.lineTo(cx + dx * s * 0.75 + (dy ? s * 0.45 : 0), cy - s * 0.35 + dy * s * 0.3); g.stroke();
-    g.fillStyle = '#9aa2b0'; g.beginPath(); g.arc(cx + dx * s * 0.75 + (dy ? s * 0.45 : 0), cy - s * 0.35 + dy * s * 0.3, s * 0.12, 0, Math.PI * 2); g.fill();
+    const hx = seite ? 0.74 : 0.52, hy = hinten ? -0.52 : -0.34;
+    glied(g, '#9a6636', 0.1, [seite ? 0.3 : 0.4, 0.42], [hx, hy]);
+    form(g, '#aab2c2', [[hx - 0.2, hy - 0.02], [hx - 0.04, hy - 0.14], [hx + 0.14, hy - 0.1], [hx + 0.24, hy + 0.1], [hx + 0.06, hy + 0.04]]);
   };
   if (hinten) hacke();
-  g.fillStyle = '#4a3a2a'; g.fillRect(cx - s * 0.28, cy + s * 0.25, s * 0.2, s * 0.42 + bein); g.fillRect(cx + s * 0.08, cy + s * 0.25, s * 0.2, s * 0.42 - bein);
-  g.fillStyle = '#d04a3a'; g.beginPath(); g.ellipse(cx, cy, s * 0.42, s * 0.4, 0, 0, Math.PI * 2); g.fill();
-  const hose = g.createLinearGradient(cx - s * 0.4, 0, cx + s * 0.4, 0); hose.addColorStop(0, '#2a5aa8'); hose.addColorStop(1, '#4a82d8');
-  g.fillStyle = hose; g.fillRect(cx - s * 0.36, cy - s * 0.05, s * 0.72, s * 0.42); g.fillRect(cx - s * 0.2, cy - s * 0.3, s * 0.4, s * 0.3);
-  g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(cx - s * 0.13, cy - s * 0.22, s * 0.05, 0, Math.PI * 2); g.arc(cx + s * 0.13, cy - s * 0.22, s * 0.05, 0, Math.PI * 2); g.fill();
-  // Kopf und Strohhut; Bäuerin (PROFIL.figur = 'w') mit zwei Zöpfen
-  const frau = PROFIL.figur === 'w';
-  if (frau) for (const sx of [-1, 1]) {
-    g.fillStyle = '#a0602a'; g.beginPath(); g.ellipse(cx + sx * s * 0.3, cy - s * 0.35, s * 0.1, s * 0.25, sx * 0.3, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#d04a3a'; g.beginPath(); g.arc(cx + sx * s * 0.34, cy - s * 0.12, s * 0.06, 0, Math.PI * 2); g.fill();
+  const hemd = frau ? '#8e55c8' : '#d04a3a';
+  // Beine und Stiefel: beim Gehen abwechselnd (von der Seite nach vorn und hinten, sonst auf und ab)
+  for (const sx of [-1, 1]) {
+    const q = bein * sx, x = sx * 0.17 + (seite ? q * 0.16 : 0), y = 0.6 - Math.max(0, q) * 0.12;
+    glied(g, '#2c5aa6', 0.22, [sx * 0.16, 0.28], [x, y - 0.08]);
+    kugel(g, x + (seite ? 0.06 : 0), y, seite ? 0.18 : 0.15, 0.1, '#5a3c26');
   }
-  g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(cx, cy - s * 0.55, s * 0.3, 0, Math.PI * 2); g.fill();
-  if (frau && !hinten) { g.fillStyle = '#a0602a'; g.beginPath(); g.ellipse(cx, cy - s * 0.7, s * 0.28, s * 0.1, 0, 0, Math.PI * 2); g.fill(); }
-  if (frau && hinten) { g.fillStyle = '#a0602a'; g.beginPath(); g.arc(cx, cy - s * 0.55, s * 0.28, 0, Math.PI * 2); g.fill(); }
-  if (!hinten) {
-    const ax = dx * s * 0.1, ay = dy * s * 0.05;
-    g.fillStyle = '#1a1020';
-    if (dx) { g.beginPath(); g.arc(cx + dx * s * 0.15, cy - s * 0.57, s * 0.04, 0, Math.PI * 2); g.fill(); }
-    else { for (const ex of [-0.1, 0.1]) { g.beginPath(); g.arc(cx + ex * s + ax, cy - s * 0.55 + ay, s * 0.04, 0, Math.PI * 2); g.fill(); } }
-    g.fillStyle = '#e89a7a'; g.beginPath(); g.arc(cx + dx * s * 0.25, cy - s * 0.48, s * 0.05, 0, Math.PI * 2); g.fill();
+  glied(g, hemd, 0.17, [-0.3, -0.12], [seite ? -0.34 : -0.42, 0.18 + bein * 0.05]); kugel(g, seite ? -0.34 : -0.43, 0.24 + bein * 0.05, 0.085, 0.085, '#f2c9a0');
+  kugel(g, 0, 0.02, 0.4, 0.42, hemd);
+  form(g, '#3a6fc4', [[-0.36, 0.02], [0, 0.1, 0.36, 0.02], [0.4, 0.26, 0.3, 0.4], [0, 0.5, -0.3, 0.4], [-0.4, 0.26, -0.36, 0.02]]);
+  if (hinten) { glied(g, '#3a6fc4', 0.09, [-0.24, 0.08], [0.18, -0.28]); glied(g, '#3a6fc4', 0.09, [0.24, 0.08], [-0.18, -0.28]); }
+  else {
+    const v = seite ? 0.1 : 0;
+    form(g, '#4a82d8', [[-0.2 + v, -0.24], [0.2 + v, -0.24], [0.22 + v, 0.08], [-0.22 + v, 0.08]]);
+    kugel(g, -0.14 + v, -0.19, 0.05, 0.05, '#ffd84a'); kugel(g, 0.14 + v, -0.19, 0.05, 0.05, '#ffd84a');
   }
-  g.fillStyle = '#e8c860'; g.beginPath(); g.ellipse(cx, cy - s * 0.72, s * 0.58, s * 0.16, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#d8b040'; g.beginPath(); g.ellipse(cx, cy - s * 0.85, s * 0.3, s * 0.2, 0, Math.PI, 0); g.fill();
-  g.fillStyle = '#b5452f'; g.fillRect(cx - s * 0.3, cy - s * 0.82, s * 0.6, s * 0.06);
-  if (!hinten) hacke();
+  glied(g, hemd, 0.17, [0.3, -0.12], [seite ? 0.3 : 0.4, 0.3]);
+  // Kopf
+  kugel(g, 0, -0.54, 0.31, 0.3, '#f2c9a0');
+  if (hinten) kugel(g, 0, -0.52, 0.3, 0.27, frau ? '#a0602a' : '#7a4a22');
+  else {
+    if (frau) FZ.ell(g, seite ? -0.06 : 0, -0.7, 0.29, 0.1, '#a0602a');
+    const augen = seite ? [0.1, 0.22] : [-0.11, 0.11];
+    for (const x of augen) { FZ.ell(g, x, -0.54, 0.045, 0.068, '#1a1020'); FZ.kreis(g, x - 0.014, -0.565, 0.018, '#ffffff'); }
+    kugel(g, seite ? 0.31 : 0, -0.47, 0.06, 0.055, '#e89a7a');
+    if (!seite) for (const x of [-0.2, 0.2]) FZ.ell(g, x, -0.45, 0.06, 0.035, 'rgba(230,110,90,.4)');
+    g.strokeStyle = '#8a4a34'; g.lineWidth = 0.03; g.lineCap = 'round'; g.beginPath(); g.arc(seite ? 0.15 : 0, -0.42, 0.075, 0.25, Math.PI - 0.25); g.stroke();
+  }
+  // Zöpfe der Bäuerin: über den Schultern, mit Schleife
+  if (frau) for (const sx of seite ? [-1] : [-1, 1]) {
+    for (let i = 0; i < 4; i++) kugel(g, sx * (0.29 + i * 0.025), -0.42 + i * 0.13, 0.105 - i * 0.008, 0.095, '#b06a2c');
+    kugel(g, sx * 0.37, 0.05, 0.085, 0.05, '#ffd84a'); kugel(g, sx * 0.385, 0.13, 0.06, 0.08, '#b06a2c');
+  }
+  // Strohhut
+  FZ.ell(g, 0, -0.64, 0.4, 0.09, 'rgba(60,30,20,.35)');
+  kugel(g, 0, -0.73, 0.58, 0.17, '#e8c860');
+  form(g, '#e2bc4c', [[-0.3, -0.76], [-0.32, -1.08, 0, -1.08], [0.32, -1.08, 0.3, -0.76], [0, -0.68, -0.3, -0.76]]);
+  form(g, frau ? '#8e55c8' : '#b5452f', [[-0.3, -0.84], [0, -0.75, 0.3, -0.84], [0.305, -0.75], [0, -0.66, -0.305, -0.75]]);
+  if (!hinten) { hacke(); kugel(g, seite ? 0.38 : 0.44, 0.26, 0.09, 0.09, '#f2c9a0'); }
+}
+function malBauer(g, cx, cy, k, dir, schritt) {
+  const seite = dir === 'O' || dir === 'W', hinten = dir === 'N', frau = PROFIL.figur === 'w';
+  const ph = Math.round((schritt || 0) * 16) % 8;   // zwei Schritte je Feld, acht Bewegungsbilder
+  const b = figurBild(g, `bauer|${seite ? 'seite' : dir}|${frau ? 'w' : 'm'}|${ph}`, k, (c) => bauerFigur(c, seite, hinten, frau, Math.sin(ph / 8 * TAU)), { kasten: 1.35, spiegeln: dir === 'W' });
+  figurSchatten(g, b, cx, cy, k, 0.33, 0.3, 0.8);
+  figurZeichnen(g, b, cx, cy, k);
 }
 
 // ✨ Kleine Effekte auf dem Acker (nur Bild): ausgelöst aus der Wiedergabe (feldEffekt in tag.js), Koordinaten in Feldern

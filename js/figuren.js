@@ -3,197 +3,20 @@
 // Nutzerwunsch: „richtig hübsch“, selbst gezeichnet (kein Download). Alles mit Canvas-Formen, Verläufen und
 // kleinen Bewegungen (Wippen, Flügel, Umhang). Nur Darstellung – nacht.js rechnet. Maße: s = Größe der Figur in Pixeln,
 // (x, y) = Mitte der Figur; die Füße stehen bei etwa y + 0.4·s. Figuren schauen nach rechts (zur Burg).
+// Licht, Kontur, Schatten und der Bildspeicher stehen in plastik.js (kugel, form, glied, figurBild …).
 
 const FZ = {
   rad(g, x, y, r, stops) { const gr = g.createRadialGradient(x, y, 0, x, y, r); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; },
   lin(g, x0, y0, x1, y1, stops) { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; },
-  ell(g, x, y, rx, ry, farbe, rot = 0) { g.fillStyle = farbe; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2); g.fill(); },
-  kreis(g, x, y, r, farbe) { g.fillStyle = farbe; g.beginPath(); g.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2); g.fill(); },
+  ell(g, x, y, rx, ry, farbe, rot = 0) { g.fillStyle = farbe; g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, Math.PI * 2); g.fill(); },
+  kreis(g, x, y, r, farbe) { g.fillStyle = farbe; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, Math.PI * 2); g.fill(); },
   auge(g, x, y, r, boese = false) {
     FZ.kreis(g, x, y, r, '#fff'); FZ.kreis(g, x + r * 0.25, y, r * 0.55, '#1a1020');
     if (boese) { g.strokeStyle = '#1a1020'; g.lineWidth = Math.max(1, r * 0.5); g.beginPath(); g.moveTo(x - r, y - r * 1.1); g.lineTo(x + r, y - r * 0.4); g.stroke(); }
   },
 };
 
-// --- 👾 Monster ---
-function malGegner(g, art, x, y, s, t, rechts = true, id = 0) {
-  g.save(); g.translate(x, y);
-  if (!rechts) g.scale(-1, 1);
-  const wipp = Math.sin(t * 9 + id) * s * 0.03, bein = Math.sin(t * 14 + id);
-  switch (art) {
-    case 'ratte': {
-      g.strokeStyle = '#c08080'; g.lineWidth = Math.max(1, s * 0.06); g.lineCap = 'round';
-      g.beginPath(); g.moveTo(-s * 0.3, s * 0.1); g.quadraticCurveTo(-s * 0.7, -s * 0.2 + bein * s * 0.08, -s * 0.85, s * 0.15); g.stroke();
-      FZ.ell(g, 0, s * 0.05 + wipp, s * 0.4, s * 0.24, FZ.lin(g, 0, -s * 0.2, 0, s * 0.3, [[0, '#9a8e8e'], [1, '#5e5454']]));
-      FZ.ell(g, -s * 0.05, -s * 0.08 + wipp, s * 0.25, s * 0.08, 'rgba(255,255,255,.18)');   // Glanz auf dem Fell
-      FZ.ell(g, s * 0.35, -s * 0.05 + wipp, s * 0.2, s * 0.16, '#8a7e7e');
-      FZ.kreis(g, s * 0.3, -s * 0.2 + wipp, s * 0.09, '#8a7e7e'); FZ.kreis(g, s * 0.3, -s * 0.2 + wipp, s * 0.055, '#e8a0a0');   // Ohr mit Innenseite
-      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.8;   // Schnurrhaare
-      for (const d of [-0.04, 0.03]) { g.beginPath(); g.moveTo(s * 0.5, -s * 0.02 + wipp); g.lineTo(s * 0.68, (-0.02 + d * 2) * s + wipp); g.stroke(); }
-      FZ.kreis(g, s * 0.53, -s * 0.02 + wipp, s * 0.045, '#ff9aa8');
-      FZ.kreis(g, s * 0.42, -s * 0.08 + wipp, s * 0.04, '#1a1020');
-      g.strokeStyle = '#5e5454'; g.lineWidth = Math.max(1, s * 0.05);
-      for (const [bx, p] of [[-s * 0.2, bein], [s * 0.15, -bein]]) { g.beginPath(); g.moveTo(bx, s * 0.22); g.lineTo(bx + p * s * 0.08, s * 0.36); g.stroke(); }
-      break;
-    }
-    case 'schleim': case 'minischleim': {
-      const qu = 1 + Math.sin(t * 6 + id) * 0.08, h = s * 0.45 / qu, b = s * 0.48 * qu, mini = art === 'minischleim';
-      g.translate(0, s * 0.35);
-      g.fillStyle = FZ.rad(g, -b * 0.3, -h * 1.2, b * 1.5, mini ? [[0, '#d0ffb0'], [0.6, '#8ad860'], [1, '#4a9a30']] : [[0, '#b0f5a0'], [0.6, '#46b84a'], [1, '#22702a']]);
-      g.beginPath(); g.moveTo(-b, 0); g.bezierCurveTo(-b * 1.05, -h * 1.4, b * 1.05, -h * 1.4, b, 0);
-      g.quadraticCurveTo(0, h * 0.18, -b, 0); g.fill();
-      // Bläschen im Inneren steigen auf
-      for (let i = 0; i < 3; i++) { const q = ((t * 0.6 + i / 3 + id * 0.1) % 1); FZ.kreis(g, b * (0.3 - i * 0.3), -h * q * 0.9, s * (0.025 + i * 0.01), `rgba(230,255,220,${0.5 * (1 - q)})`); }
-      FZ.ell(g, -b * 0.35, -h * 0.85, b * 0.25, h * 0.15, 'rgba(255,255,255,.6)', -0.4);
-      FZ.kreis(g, -b * 0.08, -h * 0.98, s * 0.03, 'rgba(255,255,255,.8)');
-      FZ.auge(g, b * 0.05, -h * 0.55, s * 0.08); FZ.auge(g, b * 0.45, -h * 0.55, s * 0.08);
-      break;
-    }
-    case 'wolf': case 'fuchs': {
-      // 🦊 Fuchs = gleicher Körperbau, orange mit weißer Schwanzspitze, kleiner und flinker
-      const fu = art === 'fuchs', k = s * (fu ? 0.42 : 0.5), F = fu
-        ? { bein: '#3a2418', schwanz: '#d86a20', hell: '#f0a050', dunkel: '#b85418', schnauze: '#e88a40', kopf: '#e07a30', ohr: '#7a3410' }
-        : { bein: '#4a5260', schwanz: '#6a7484', hell: '#9aa4b4', dunkel: '#5a6474', schnauze: '#7e8898', kopf: '#8a94a4', ohr: '#5a6474' };
-      const lauf = fu ? Math.sin(t * 24 + id) : bein;
-      g.strokeStyle = F.bein; g.lineWidth = Math.max(1.5, k * 0.16); g.lineCap = 'round';
-      for (const [bx, p] of [[-k * 0.6, lauf], [-k * 0.3, -lauf], [k * 0.35, -lauf], [k * 0.6, lauf]]) { g.beginPath(); g.moveTo(bx, k * 0.2); g.lineTo(bx + p * k * 0.25, k * 0.75); g.stroke(); }
-      g.fillStyle = F.schwanz; g.beginPath(); g.moveTo(-k * 0.85, -k * 0.1); g.quadraticCurveTo(-k * 1.4, -k * 0.5 + lauf * k * 0.1, -k * 1.3, -k * 0.8); g.quadraticCurveTo(-k * 1.1, -k * 0.3, -k * 0.75, k * 0.1); g.fill();
-      if (fu) FZ.kreis(g, -k * 1.3, -k * 0.75, k * 0.16, '#fff6ea');
-      FZ.ell(g, 0, wipp, k * 0.9, k * 0.42, FZ.lin(g, 0, -k * 0.4, 0, k * 0.4, [[0, F.hell], [1, F.dunkel]]));
-      g.fillStyle = F.schnauze; g.beginPath(); g.moveTo(k * 0.6, -k * 0.3 + wipp); g.lineTo(k * 1.35, -k * 0.15 + wipp); g.lineTo(k * 1.3, k * 0.1 + wipp); g.lineTo(k * 0.7, k * 0.2 + wipp); g.fill();
-      FZ.kreis(g, k * 0.8, -k * 0.25 + wipp, k * 0.38, F.kopf);
-      if (fu) FZ.ell(g, k * 1.0, -k * 0.05 + wipp, k * 0.3, k * 0.14, '#fff6ea');
-      g.fillStyle = F.ohr; for (const ox of [0.62, 0.92]) { g.beginPath(); g.moveTo(k * ox, -k * 0.5 + wipp); g.lineTo(k * (ox + 0.08), -k * 0.95 + wipp); g.lineTo(k * (ox + 0.22), -k * 0.5 + wipp); g.fill(); }
-      FZ.kreis(g, k * 1.33, -k * 0.02 + wipp, k * 0.08, '#1a1020');
-      FZ.kreis(g, k * 0.95, -k * 0.32 + wipp, k * 0.08, '#ffd84a'); FZ.kreis(g, k * 0.97, -k * 0.32 + wipp, k * 0.04, '#1a1020');
-      if (fu) for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-k * (1.5 + i * 0.25), -k * 0.3 + i * k * 0.25); g.lineTo(-k * (2.0 + i * 0.25), -k * 0.3 + i * k * 0.25); g.stroke(); }   // Tempo-Striche
-      break;
-    }
-    case 'felsling': {
-      // 🪨 Felsling: kantiger Steinbrocken mit Moos und glimmenden Augen, stapft schwer
-      const k = s * 0.5, stampf = Math.abs(Math.sin(t * 5 + id)) * k * 0.06;
-      g.fillStyle = '#4a4a52'; g.fillRect(-k * 0.45, k * 0.35, k * 0.3, k * 0.5 - stampf); g.fillRect(k * 0.15, k * 0.35, k * 0.3, k * 0.5 + stampf);
-      g.fillStyle = FZ.lin(g, -k, -k, k, k, [[0, '#a8a8b2'], [0.5, '#7c7c88'], [1, '#55555f']]);
-      g.beginPath(); [[-0.75, 0.4], [-0.85, -0.2], [-0.45, -0.75], [0.2, -0.85], [0.75, -0.45], [0.85, 0.15], [0.55, 0.5]].forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](k * px, k * py + wipp)); g.closePath(); g.fill();
-      g.strokeStyle = '#3a3a44'; g.lineWidth = Math.max(1, k * 0.06);
-      g.beginPath(); g.moveTo(-k * 0.3, -k * 0.5 + wipp); g.lineTo(-k * 0.05, -k * 0.1 + wipp); g.lineTo(-k * 0.35, k * 0.25 + wipp); g.stroke();
-      FZ.ell(g, -k * 0.35, -k * 0.65 + wipp, k * 0.3, k * 0.12, '#5a8a3a', -0.3);   // Moos
-      for (const ox of [0.25, 0.55]) { FZ.kreis(g, k * ox, -k * 0.25 + wipp, k * 0.1, '#ffb040'); FZ.kreis(g, k * ox, -k * 0.25 + wipp, k * 0.05, '#fff2b0'); }
-      break;
-    }
-    case 'fledermaus': {
-      // 🦇 Fledermaus: kleiner violetter Körper, große Hautflügel, die schnell schlagen, Ohren, gelbe Augen
-      const k = s * 0.5, fl = Math.sin(t * 22 + id);
-      for (const seite of [-1, 1]) {
-        g.fillStyle = FZ.lin(g, 0, -k, 0, k * 0.3, [[0, '#b48ae0'], [1, '#6a4a9a']]);
-        g.beginPath(); g.moveTo(0, -k * 0.1);
-        const sx = seite * k * 1.25, sy = -k * (0.2 + fl * 0.55);
-        g.quadraticCurveTo(seite * k * 0.6, sy - k * 0.35, sx, sy);
-        for (let i = 1; i <= 3; i++) g.quadraticCurveTo(seite * k * (1.25 - i * 0.32 + 0.1), sy + k * 0.35, seite * k * (1.25 - i * 0.32), sy * (1 - i * 0.28) + k * 0.12);
-        g.closePath(); g.fill();
-      }
-      FZ.ell(g, 0, wipp, k * 0.34, k * 0.42, FZ.lin(g, 0, -k * 0.4, 0, k * 0.4, [[0, '#c8a8e8'], [1, '#7a5aa8']]));
-      g.fillStyle = '#7a5aa8'; for (const ox of [-0.18, 0.18]) { g.beginPath(); g.moveTo(k * (ox - 0.1), -k * 0.3 + wipp); g.lineTo(k * ox * 1.4, -k * 0.7 + wipp); g.lineTo(k * (ox + 0.1), -k * 0.3 + wipp); g.fill(); }
-      FZ.kreis(g, -k * 0.12, -k * 0.12 + wipp, k * 0.08, '#ffd84a'); FZ.kreis(g, k * 0.12, -k * 0.12 + wipp, k * 0.08, '#ffd84a');
-      FZ.kreis(g, -k * 0.1, -k * 0.12 + wipp, k * 0.035, '#1a1020'); FZ.kreis(g, k * 0.14, -k * 0.12 + wipp, k * 0.035, '#1a1020');
-      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-k * 0.06, k * 0.05 + wipp); g.lineTo(-k * 0.03, k * 0.14 + wipp); g.lineTo(0, k * 0.05 + wipp); g.fill();
-      break;
-    }
-    case 'greif': {
-      // 🦅 Greif: Adlerkopf mit Schnabel, Löwenkörper, breite Federflügel, die langsam schlagen
-      const k = s * 0.5, fl = Math.sin(t * 8 + id);
-      g.fillStyle = '#c89a4a'; g.beginPath(); g.moveTo(-k * 0.7, k * 0.05 + wipp); g.quadraticCurveTo(-k * 1.3, k * 0.1, -k * 1.25, -k * 0.35 + fl * k * 0.05); g.lineTo(-k * 1.05, -k * 0.1); g.lineTo(-k * 0.6, k * 0.25 + wipp); g.fill();
-      FZ.kreis(g, -k * 1.27, -k * 0.4, k * 0.1, '#7a5a2a');   // Schwanzquaste
-      for (const seite of [-1, 1]) {   // Flügel mit Federn (hinterer dunkler)
-        const ty = -k * (1.0 + fl * 0.45) * (seite > 0 ? 1 : 0.85);
-        g.fillStyle = FZ.lin(g, 0, ty, 0, -k * 0.2, [[0, seite > 0 ? '#f0e6d0' : '#c8bca4'], [1, '#8a6a3a']]);
-        g.beginPath(); g.moveTo(-k * 0.2, -k * 0.2 + wipp); g.lineTo(-k * 0.9, ty);
-        for (let i = 0; i < 4; i++) g.lineTo(-k * (0.75 - i * 0.22), ty + k * (0.18 + (i % 2) * 0.12));
-        g.lineTo(k * 0.35, -k * 0.2 + wipp); g.fill();
-      }
-      FZ.ell(g, 0, wipp, k * 0.75, k * 0.42, FZ.lin(g, 0, -k * 0.4, 0, k * 0.4, [[0, '#e0b060'], [1, '#9a7030']]));
-      FZ.ell(g, -k * 0.15, -k * 0.15 + wipp, k * 0.4, k * 0.1, 'rgba(255,255,255,.2)', -0.2);
-      FZ.kreis(g, k * 0.72, -k * 0.38 + wipp, k * 0.34, '#f4eee0');   // weißer Adlerkopf
-      g.fillStyle = '#f0b020'; g.beginPath(); g.moveTo(k * 0.95, -k * 0.45 + wipp); g.quadraticCurveTo(k * 1.3, -k * 0.4 + wipp, k * 1.15, -k * 0.2 + wipp); g.lineTo(k * 0.95, -k * 0.28 + wipp); g.fill();
-      FZ.auge(g, k * 0.82, -k * 0.48 + wipp, k * 0.07, true);
-      g.strokeStyle = '#f0b020'; g.lineWidth = Math.max(1, k * 0.07);   // Krallen
-      for (const bx of [-0.3, 0.3]) { g.beginPath(); g.moveTo(k * bx, k * 0.35 + wipp); g.lineTo(k * (bx + 0.1), k * 0.55 + wipp); g.stroke(); }
-      break;
-    }
-    case 'ork': {
-      const k = s * 0.5;
-      g.fillStyle = '#3a5a2a'; g.fillRect(-k * 0.45, k * 0.3, k * 0.3, k * 0.55 + bein * k * 0.06); g.fillRect(k * 0.15, k * 0.3, k * 0.3, k * 0.55 - bein * k * 0.06);
-      FZ.ell(g, 0, wipp, k * 0.62, k * 0.6, FZ.lin(g, -k * 0.6, 0, k * 0.6, 0, [[0, '#4a7a3a'], [1, '#78b05a']]));
-      g.fillStyle = '#7a5a3a'; g.fillRect(-k * 0.62, k * 0.08 + wipp, k * 1.24, k * 0.22);
-      g.fillStyle = '#d8b040'; g.fillRect(k * 0.0, k * 0.1 + wipp, k * 0.2, k * 0.18); g.fillStyle = '#7a5a3a'; g.fillRect(k * 0.05, k * 0.14 + wipp, k * 0.1, k * 0.1);   // Gürtelschnalle
-      // Schulterpanzer
-      g.fillStyle = FZ.lin(g, 0, -k * 0.6, 0, -k * 0.2, [[0, '#c8ced8'], [1, '#5a6070']]); g.beginPath(); g.ellipse(-k * 0.38, -k * 0.32 + wipp, k * 0.3, k * 0.18, -0.3, 0, Math.PI * 2); g.fill();
-      FZ.kreis(g, -k * 0.38, -k * 0.36 + wipp, k * 0.04, '#e8eef8');
-      FZ.kreis(g, k * 0.1, -k * 0.72 + wipp, k * 0.42, '#6aa050');
-      g.fillStyle = FZ.lin(g, 0, -k * 1.3, 0, -k * 0.7, [[0, '#d8dee8'], [1, '#6a7080']]); g.beginPath(); g.arc(k * 0.1, -k * 0.8 + wipp, k * 0.46, Math.PI, 0); g.fill();
-      g.fillStyle = '#fff'; g.fillRect(k * 0.05, -k * 0.5 + wipp, k * 0.1, k * 0.14); g.fillRect(k * 0.3, -k * 0.5 + wipp, k * 0.1, k * 0.14);
-      FZ.kreis(g, k * 0.3, -k * 0.72 + wipp, k * 0.08, '#ff3a2a');
-      g.strokeStyle = '#7a5a3a'; g.lineWidth = Math.max(2, k * 0.14); g.beginPath(); g.moveTo(k * 0.55, k * 0.1 + wipp); g.lineTo(k * 0.85, -k * 0.75 + wipp); g.stroke();
-      g.fillStyle = FZ.lin(g, k * 0.7, -k, k * 1.2, -k * 0.5, [[0, '#e8eef8'], [1, '#8890a0']]);
-      g.beginPath(); g.moveTo(k * 0.78, -k * 0.95 + wipp); g.quadraticCurveTo(k * 1.35, -k * 0.85 + wipp, k * 1.05, -k * 0.45 + wipp); g.lineTo(k * 0.85, -k * 0.6 + wipp); g.fill();
-      break;
-    }
-    case 'geist': {
-      const k = s * 0.5, schweb = Math.sin(t * 3 + id) * k * 0.12;
-      g.translate(0, schweb - k * 0.1);
-      g.fillStyle = FZ.rad(g, 0, 0, k * 1.6, [[0, 'rgba(220,210,255,.35)'], [1, 'rgba(220,210,255,0)']]); g.beginPath(); g.arc(0, 0, k * 1.6, 0, Math.PI * 2); g.fill();
-      g.fillStyle = FZ.lin(g, 0, -k, 0, k, [[0, 'rgba(250,248,255,.95)'], [1, 'rgba(200,190,240,.6)']]);
-      g.beginPath(); g.moveTo(-k * 0.7, k * 0.8); g.lineTo(-k * 0.7, -k * 0.2); g.arc(0, -k * 0.2, k * 0.7, Math.PI, 0); g.lineTo(k * 0.7, k * 0.8);
-      for (let i = 0; i < 4; i++) { const xx = k * 0.7 - (i + 0.5) * k * 0.35; g.quadraticCurveTo(xx, k * (0.55 + Math.sin(t * 6 + i) * 0.15), xx - k * 0.175, k * 0.8); }
-      g.fill();
-      FZ.ell(g, k * 0.05, -k * 0.25, k * 0.12, k * 0.18, '#3a2a5a'); FZ.ell(g, k * 0.38, -k * 0.25, k * 0.12, k * 0.18, '#3a2a5a');
-      FZ.ell(g, k * 0.22, k * 0.08, k * 0.1, k * 0.12, '#5a4a7a');
-      break;
-    }
-    case 'troll': {
-      const k = s * 0.5;
-      g.fillStyle = '#5a6a5a'; g.fillRect(-k * 0.5, k * 0.4, k * 0.35, k * 0.55 + bein * k * 0.05); g.fillRect(k * 0.15, k * 0.4, k * 0.35, k * 0.55 - bein * k * 0.05);
-      FZ.ell(g, 0, wipp, k * 0.8, k * 0.7, FZ.lin(g, -k, 0, k, 0, [[0, '#5e7262'], [1, '#90a894']]));
-      g.fillStyle = '#7a5a3a'; g.fillRect(-k * 0.8, k * 0.25 + wipp, k * 1.6, k * 0.22);
-      for (const [wx, wy, wr] of [[-0.4, -0.1, 0.07], [0.3, 0.15, 0.06], [-0.1, 0.3, 0.05], [0.5, -0.2, 0.05]]) FZ.kreis(g, k * wx, k * wy + wipp, k * wr, 'rgba(60,80,60,.55)');   // Warzen und Flecken
-      FZ.ell(g, -k * 0.2, -k * 0.3 + wipp, k * 0.35, k * 0.12, 'rgba(255,255,255,.12)', -0.3);
-      FZ.kreis(g, k * 0.35, -k * 0.6 + wipp, k * 0.42, '#86a08a');
-      FZ.ell(g, k * 0.25, -k * 0.82 + wipp, k * 0.18, k * 0.07, 'rgba(255,255,255,.18)', -0.2);
-      g.fillStyle = '#f2ead0'; for (const ox of [0.35, 0.6]) { g.beginPath(); g.moveTo(k * ox, -k * 0.38 + wipp); g.lineTo(k * (ox + 0.05), -k * 0.62 + wipp); g.lineTo(k * (ox + 0.12), -k * 0.38 + wipp); g.fill(); }
-      FZ.auge(g, k * 0.5, -k * 0.75 + wipp, k * 0.09, true);
-      // Keule über der Schulter
-      g.save(); g.translate(-k * 0.3, -k * 0.1 + wipp); g.rotate(-0.9 + Math.sin(t * 4 + id) * 0.1);
-      g.fillStyle = '#6a4424'; g.fillRect(-k * 0.08, -k * 1.1, k * 0.16, k * 1.1);
-      FZ.ell(g, 0, -k * 1.15, k * 0.26, k * 0.32, '#8a5a30'); g.restore();
-      break;
-    }
-    case 'drache': {
-      const k = s * 0.5, fl = Math.sin(t * 7 + id);
-      for (const seite of [-1, 1]) {   // Flügel: Haut mit Verlauf, Knochen als Linien
-        const sp = (seite > 0 ? 1 : 0.8), tx = -k * 0.6, ty = -k * (1.3 + fl * 0.35) * sp, mx = k * 0.2, my = -k * (1.1 + fl * 0.3);
-        g.fillStyle = FZ.lin(g, 0, ty, 0, -k * 0.3, [[0, seite > 0 ? '#a8281a' : '#7a1a10'], [1, '#4a0a08']]);
-        g.beginPath(); g.moveTo(-k * 0.1, -k * 0.3); g.lineTo(tx, ty); g.quadraticCurveTo(-k * 0.1, ty * 0.75, mx, my); g.quadraticCurveTo(k * 0.25, -k * 0.6, k * 0.4, -k * 0.3); g.fill();
-        g.strokeStyle = '#3a0806'; g.lineWidth = Math.max(1, k * 0.04);
-        for (const [ex, ey] of [[tx, ty], [mx, my], [(tx + mx) / 2, (ty + my) / 2 - k * 0.05]]) { g.beginPath(); g.moveTo(-k * 0.05, -k * 0.32); g.lineTo(ex, ey); g.stroke(); }
-      }
-      g.fillStyle = '#b02a1a'; g.beginPath(); g.moveTo(-k * 0.6, 0); g.quadraticCurveTo(-k * 1.4, k * 0.1, -k * 1.5, -k * 0.4 + fl * k * 0.1); g.lineTo(-k * 1.2, -k * 0.1); g.lineTo(-k * 0.5, k * 0.3); g.fill();
-      FZ.ell(g, 0, wipp, k * 0.85, k * 0.55, FZ.lin(g, 0, -k * 0.5, 0, k * 0.5, [[0, '#e04a2a'], [1, '#8a1a10']]));
-      FZ.ell(g, k * 0.1, k * 0.2 + wipp, k * 0.55, k * 0.25, '#f0c060');
-      g.strokeStyle = 'rgba(160,100,30,.6)'; g.lineWidth = 1;   // Bauchschuppen
-      for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(k * (0.1 + i * 0.18), k * 0.0 + wipp); g.quadraticCurveTo(k * (0.13 + i * 0.18), k * 0.2 + wipp, k * (0.1 + i * 0.18), k * 0.42 + wipp); g.stroke(); }
-      for (let i = 0; i < 4; i++) { g.fillStyle = '#f2ead0'; g.beginPath(); g.moveTo(-k * (0.5 - i * 0.3), -k * 0.48 + wipp); g.lineTo(-k * (0.4 - i * 0.3), -k * 0.7 + wipp); g.lineTo(-k * (0.3 - i * 0.3), -k * 0.5 + wipp); g.fill(); }   // Rückenzacken
-      g.fillStyle = '#c03a20'; g.beginPath(); g.moveTo(k * 0.6, -k * 0.2 + wipp); g.lineTo(k * 1.0, -k * 0.75 + wipp); g.lineTo(k * 1.25, -k * 0.55 + wipp); g.lineTo(k * 0.85, k * 0.1 + wipp); g.fill();
-      FZ.ell(g, k * 1.25, -k * 0.65 + wipp, k * 0.35, k * 0.25, '#d04028');
-      g.fillStyle = '#f2ead0'; g.beginPath(); g.moveTo(k * 1.1, -k * 0.85 + wipp); g.lineTo(k * 1.0, -k * 1.15 + wipp); g.lineTo(k * 1.25, -k * 0.88 + wipp); g.fill();
-      FZ.auge(g, k * 1.3, -k * 0.72 + wipp, k * 0.08, true);
-      if (Math.sin(t * 2 + id) > 0.7) { g.fillStyle = FZ.rad(g, k * 1.7, -k * 0.6, k * 0.5, [[0, 'rgba(255,240,180,.9)'], [1, 'rgba(255,120,30,0)']]); g.beginPath(); g.arc(k * 1.7, -k * 0.6 + wipp, k * 0.5, 0, Math.PI * 2); g.fill(); }
-      break;
-    }
-    default: g.restore(); return false;
-  }
-  g.restore();
-  return true;
-}
+// 👾 Monster: js/plastik.js (MONSTER_BILD, malGegner)
 
 // --- 👾 Monsterbuch: beim ersten Auftauchen eine Karte (Nacht steht), später über ☰ nachlesen ---
 // Jedes Monster wird auch als Python-Klasse gezeigt (Nutzerwunsch: „als Code der Klasse“) – Vorbereitung auf OOP.
@@ -233,7 +56,7 @@ function monsterKarte(art, weiter) {
   const g = GEGNER[art];
   P.gesehen.monster = true;   // steht danach im Heft (ERKL 'monster')
   karte(`<h2>👾 Neues Monster: ${g.name}</h2>
-    <div class="monsterkarte"><canvas width="160" height="120" data-monster="${art}"></canvas>
+    <div class="monsterkarte"><canvas width="480" height="360" data-monster="${art}"></canvas>
       <div><p>${esc(MONSTER_TIPP[art] || g.tip)}</p>
         <p class="hinweis">❤️ ${g.hp} Leben · 🏃 Tempo ${g.tempo} · 💥 ${g.schaden} Schaden${g.ruestung ? ` · 🛡️ Rüstung ${g.ruestung}` : ''}</p></div></div>
     <details><summary>🐍 So steht es im Code</summary><pre class="mono">${esc(monsterCode(art))}</pre>
@@ -246,272 +69,291 @@ function monsterBuch() {
   const gesehen = Object.keys(GEGNER).filter((a) => (P.monster || []).includes(a));
   karte(`<h2>👾 Monsterbuch</h2><p class="hinweis">${gesehen.length} von ${Object.keys(GEGNER).length} Monstern gesehen. Neue tauchen in späteren Nächten auf.</p>
     <div class="monsterbuch">${Object.keys(GEGNER).map((a) => gesehen.includes(a)
-      ? `<div class="mbkarte"><canvas width="120" height="90" data-monster="${a}"></canvas><b>${GEGNER[a].name}</b><span class="hinweis">${esc(MONSTER_TIPP[a] || '')}</span>
+      ? `<div class="mbkarte"><canvas width="480" height="360" data-monster="${a}"></canvas><b>${GEGNER[a].name}</b><span class="hinweis">${esc(MONSTER_TIPP[a] || '')}</span>
           <details><summary>🐍 Code</summary><pre class="mono">${esc(monsterCode(a))}</pre></details></div>`
       : '<div class="mbkarte zu"><span class="sico">❔</span><b>???</b></div>').join('')}</div>`, [{ label: 'Schließen' }]);
   $('#overlay .sheet').classList.add('breit');
   for (const c of document.querySelectorAll('[data-monster]')) monsterBild(c, c.dataset.monster);
 }
 
-// --- 🗼 Türme: Steinsockel, je Art ein Aufsatz; Stufe zeigt sich an Fahne (ab 3), Goldrand (ab 5), Krone mit Glanz (6) ---
-function malTurm(g, art, stufe, x, y, a, t, schuss = false, wahl = []) {
-  // Sockel: runder Steinturm mit Zinnen
-  FZ.ell(g, x, y + a * 1.0, a * 1.15, a * 0.32, 'rgba(0,0,0,.35)');
-  const steinFarbe = { eis: ['#7aa4c4', '#c8e4f4', '#5a84a4'], blitz: ['#5a4a8a', '#9a88d4', '#3e3070'] }[art] || ['#6e7584', '#b4bccb', '#525868'];
-  // Körper rund wirken lassen: Licht von links oben, dunkle Kante rechts; Fundament etwas breiter
-  g.fillStyle = FZ.lin(g, x - a, 0, x + a, 0, [[0, steinFarbe[2]], [0.18, steinFarbe[0]], [0.42, steinFarbe[1]], [0.75, steinFarbe[0]], [1, steinFarbe[2]]]);
-  g.fillRect(x - a * 0.85, y - a * 0.55, a * 1.7, a * 1.5);
-  g.fillStyle = 'rgba(20,24,34,.35)'; g.fillRect(x - a * 0.95, y + a * 0.72, a * 1.9, a * 0.23);   // Fundament
-  g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x - a * 0.95, y + a * 0.72, a * 1.9, a * 0.04);
-  g.save(); g.beginPath(); g.rect(x - a * 0.85, y - a * 0.55, a * 1.7, a * 1.5); g.clip();   // Fugen nur auf dem Turm
-  g.strokeStyle = 'rgba(30,34,46,.35)'; g.lineWidth = 1;
-  for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) g.strokeRect(x - a * 0.85 + c * a * 0.57 + (r % 2) * a * 0.28, y - a * 0.55 + r * a * 0.375, a * 0.57, a * 0.375);
+// --- 🗼 Türme: runder Steinturm in Schrägansicht (von vorn und etwas von oben, wie Mauer und Torturm), Licht von links;
+// oben eine Plattform mit Zinnenkranz, darauf je Art ein Aufsatz. Stufe: Fahne ab 3, Wappen ab 4, Goldrand ab 5, Krone 6 ---
+// Bausteine für jeden runden Turm (Baumeister-Türme, Torturm des Helden, Ecktürme):
+// o = { x, unten, oben: Mitte der Boden- und der Deckfläche, r: Radius, fl: Höhe/Breite der Ellipsen, stein: Farbe }
+function turmRumpf(g, o) {
+  const { x, unten, oben, r, fl, stein } = o, ru = r * 1.06, reihen = o.reihen || 5;
+  const wand = () => { g.beginPath(); g.moveTo(x - r, oben); g.lineTo(x - ru, unten); g.ellipse(x, unten, ru, ru * fl, 0, Math.PI, 0, true); g.lineTo(x + r, oben); g.closePath(); };
+  g.fillStyle = FZ.lin(g, x - ru, 0, x + ru, 0, [[0, dunkelFarbe(stein, 0.18)], [0.1, hellFarbe(stein, 0.22)], [0.28, hellFarbe(stein, 0.5)], [0.55, stein], [0.82, dunkelFarbe(stein, 0.42)], [1, dunkelFarbe(stein, 0.6)]]);
+  wand(); g.fill();
+  g.save(); wand(); g.clip();
+  const hoehe = (unten - oben) / reihen;
+  for (let i = 0; i <= reihen; i++) {   // Steinlagen folgen der Rundung
+    const y = oben + i * hoehe;
+    g.strokeStyle = 'rgba(24,18,52,.38)'; g.lineWidth = Math.max(0.7, r * 0.035); g.beginPath(); g.ellipse(x, y, ru, ru * fl, 0, 0, Math.PI); g.stroke();
+    g.strokeStyle = 'rgba(255,248,220,.2)'; g.beginPath(); g.ellipse(x, y + r * 0.04, ru, ru * fl, 0, Math.PI * 0.35, Math.PI); g.stroke();
+    for (let j = 0; j < 7; j++) {
+      const w = ((j + (i % 2 ? 0.5 : 0)) / 7) * Math.PI, sx = x + Math.cos(w) * ru, sy = y + Math.sin(w) * ru * fl;
+      g.strokeStyle = 'rgba(24,18,52,.3)'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx, sy + hoehe); g.stroke();
+      if (rausch(i * 17 + j * 5 + 3) > 0.72) { g.fillStyle = rausch(i + j * 9) > 0.5 ? 'rgba(255,250,230,.14)' : 'rgba(20,14,50,.16)'; g.fillRect(sx - r * 0.3, sy, r * 0.3, hoehe); }
+    }
+  }
   g.restore();
-  // Rundbogenfenster mit warmem Licht (flackert leicht)
-  const fl = 0.75 + 0.25 * Math.sin(t * 7 + x * 0.3);
-  g.fillStyle = '#1a1420'; g.beginPath(); g.moveTo(x - a * 0.16, y + a * 0.22); g.lineTo(x - a * 0.16, y - a * 0.12); g.arc(x, y - a * 0.12, a * 0.16, Math.PI, 0); g.lineTo(x + a * 0.16, y + a * 0.22); g.fill();
-  g.fillStyle = FZ.rad(g, x, y + a * 0.02, a * 0.26, [[0, `rgba(255,236,170,${fl})`], [0.6, `rgba(255,170,70,${fl * 0.85})`], [1, 'rgba(255,120,40,0)']]);
-  g.beginPath(); g.moveTo(x - a * 0.11, y + a * 0.18); g.lineTo(x - a * 0.11, y - a * 0.1); g.arc(x, y - a * 0.1, a * 0.11, Math.PI, 0); g.lineTo(x + a * 0.11, y + a * 0.18); g.fill();
-  g.fillStyle = '#2a2030'; g.fillRect(x - a * 0.012, y - a * 0.2, a * 0.024, a * 0.38); g.fillRect(x - a * 0.11, y - a * 0.02, a * 0.22, a * 0.024);   // Fensterkreuz
-  // Moos am Fuß
-  FZ.ell(g, x - a * 0.6, y + a * 0.7, a * 0.28, a * 0.09, 'rgba(90,150,60,.85)', -0.1);
-  FZ.ell(g, x + a * 0.55, y + a * 0.72, a * 0.16, a * 0.06, 'rgba(110,170,70,.75)', 0.2);
-  // Wehrgang mit Zinnen: Oberkante hell, Unterseite mit Schatten
-  g.fillStyle = steinFarbe[1]; g.fillRect(x - a, y - a * 0.75, a * 2, a * 0.25);
-  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - a * 0.85, y - a * 0.5, a * 1.7, a * 0.08);
-  for (let i = 0; i < 4; i++) {
-    g.fillStyle = steinFarbe[1]; g.fillRect(x - a + i * a * 0.55, y - a * 1.0, a * 0.35, a * 0.28);
-    g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x - a + i * a * 0.55, y - a * 1.0, a * 0.35, a * 0.05);
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x - a + i * a * 0.55 + a * 0.27, y - a * 1.0, a * 0.08, a * 0.28);
+}
+// Plattform mit Kragen; danach hintere Zinnen – der Aufsatz steht dazwischen, turmZinnen(…, true) malt die vorderen davor
+function turmPlattform(g, o) {
+  const { x, oben, r, fl, stein } = o, R = r * 1.16, dick = r * 0.24;
+  g.fillStyle = 'rgba(14,8,40,.4)'; g.beginPath(); g.ellipse(x, oben + dick * 1.5, r, r * fl, 0, 0, Math.PI); g.ellipse(x, oben + dick * 0.5, r, r * fl, 0, Math.PI, 0, true); g.fill();   // Schatten unter dem Kragen
+  const v = FZ.lin(g, x - R, 0, x + R, 0, [[0, dunkelFarbe(stein, 0.1)], [0.2, hellFarbe(stein, 0.55)], [0.55, hellFarbe(stein, 0.08)], [1, dunkelFarbe(stein, 0.55)]]);
+  g.fillStyle = v; g.beginPath(); g.ellipse(x, oben + dick, R, R * fl, 0, 0, Math.PI); g.lineTo(x - R, oben); g.ellipse(x, oben, R, R * fl, 0, Math.PI, 0, true); g.closePath(); g.fill();
+  g.fillStyle = hellFarbe(stein, 0.35); g.beginPath(); g.ellipse(x, oben, R, R * fl, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = o.boden || FZ.lin(g, x - r, 0, x + r, 0, [[0, dunkelFarbe(stein, 0.5)], [1, dunkelFarbe(stein, 0.25)]]); g.beginPath(); g.ellipse(x, oben, r * 0.9, r * 0.9 * fl, 0, 0, Math.PI * 2); g.fill();
+  if (o.gold) { g.strokeStyle = '#ffcf3a'; g.lineWidth = r * 0.09; g.beginPath(); g.ellipse(x, oben + dick * 0.6, R, R * fl, 0, 0.02, Math.PI - 0.02); g.stroke(); g.strokeStyle = 'rgba(255,250,210,.8)'; g.lineWidth = r * 0.03; g.beginPath(); g.ellipse(x, oben + dick * 0.5, R, R * fl, 0, Math.PI * 0.6, Math.PI * 0.95); g.stroke(); }
+}
+function turmZinnen(g, o, vorn) {
+  const { x, oben, r, fl, stein } = o, n = o.zinnen || 10, R = r * 1.04, b = r * (o.zinneB || 0.27), h = r * (o.zinneH || 0.34);
+  for (let i = 0; i < n; i++) {
+    const w = ((i + 0.5) / n) * Math.PI * 2, unten = Math.sin(w) > 0;
+    if (unten !== vorn || (o.luecke && o.luecke(w))) continue;
+    const zx = x + Math.cos(w) * R, zy = oben + Math.sin(w) * R * fl, zb = b * (0.62 + 0.38 * Math.abs(Math.sin(w))), q = (Math.cos(w) + 1) / 2;
+    g.fillStyle = q < 0.5 ? hellFarbe(stein, 0.5 - q * 0.7) : dunkelFarbe(stein, (q - 0.5) * 0.9); g.fillRect(zx - zb / 2, zy - h, zb, h + r * 0.05);   // Vorderseite
+    g.fillStyle = 'rgba(20,12,50,.32)'; g.fillRect(zx + zb * 0.24, zy - h, zb * 0.26, h + r * 0.05);                                             // Schattenkante
+    g.fillStyle = hellFarbe(stein, 0.72 - q * 0.3); g.fillRect(zx - zb / 2, zy - h - b * 0.24, zb, b * 0.26);                                     // Oberseite
   }
-  if (stufe >= 5) { g.strokeStyle = '#e0b030'; g.lineWidth = Math.max(2, a * 0.08); g.strokeRect(x - a, y - a * 0.75, a * 2, a * 0.25); }
-  // ab Stufe 4: Wappenschild in der Farbe des Wegs unter dem Wehrgang
-  if (stufe >= 4) {
-    const wc = wahl.at(-1) === 'b' ? '#3ac8c0' : '#e0b030';
-    g.fillStyle = wc; g.strokeStyle = '#3a2a10'; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(x - a * 0.62, y - a * 0.42); g.lineTo(x - a * 0.38, y - a * 0.42); g.lineTo(x - a * 0.38, y - a * 0.22); g.quadraticCurveTo(x - a * 0.5, y - a * 0.08, x - a * 0.5, y - a * 0.08); g.quadraticCurveTo(x - a * 0.62, y - a * 0.18, x - a * 0.62, y - a * 0.22); g.closePath(); g.fill(); g.stroke();
-  }
-  // Fahne ab Stufe 3 (Farbe = letzte Wahl: A gold, B türkis)
+}
+function turmFenster(g, x, y, b, licht = 1) {   // b = halbe Breite
+  const bogen = (r, u) => { g.beginPath(); g.moveTo(x - r, y + u); g.lineTo(x - r, y - b * 0.5); g.arc(x, y - b * 0.5, r, Math.PI, 0); g.lineTo(x + r, y + u); g.closePath(); };
+  g.fillStyle = '#2a1c34'; bogen(b * 1.35, b * 1.7); g.fill();
+  g.fillStyle = FZ.lin(g, 0, y - b * 1.5, 0, y + b * 1.5, [[0, `rgba(255,190,80,${licht})`], [0.6, `rgba(255,232,150,${licht})`], [1, `rgba(255,170,70,${licht})`]]); bogen(b, b * 1.4); g.fill();
+  g.fillStyle = '#4a2a20'; g.fillRect(x - b * 0.1, y - b * 1.5, b * 0.2, b * 2.9); g.fillRect(x - b, y - b * 0.1, b * 2, b * 0.2);
+}
+const TURM_STEIN = { eis: '#7fb6dc', blitz: '#8a72d0', gift: '#7f9a72', wind: '#93b3a6' };
+function malTurm(g, art, stufe, x, y, a, t, schuss = false, wahl = []) {
+  const wahlB = wahl.at(-1) === 'b', fahne = wahlB ? '#3ad6cc' : '#ffc02e', stein = TURM_STEIN[art] || '#8f98b4';
+  const o = { x: 0, unten: 0.72, oben: -0.62, r: 0.82, fl: 0.3, stein, gold: stufe >= 5, zinnen: 10, reihen: 5 };
+  const s = a * 2;   // Bildspeicher (plastik.js) rechnet in halben Größen: 1 Einheit = a
+  // Schlagschatten nach rechts unten
+  g.fillStyle = FZ.lin(g, x, 0, x + a * 2.6, 0, [[0, 'rgba(6,6,24,.42)'], [1, 'rgba(6,6,24,0)']]);
+  g.beginPath(); g.moveTo(x - a * 0.6, y + a * 0.95); g.lineTo(x + a * 0.7, y + a * 0.5); g.lineTo(x + a * 2.4, y + a * 1.0); g.lineTo(x + a * 1.9, y + a * 1.5); g.lineTo(x + a * 0.1, y + a * 1.0); g.fill();
+  const rumpf = figurBild(g, `t|${stein}|${stufe >= 4 ? fahne : ''}|${stufe >= 5}|${stufe >= 6}`, s, (h) => {
+    form(h, dunkelFarbe2(stein), [[-1.0, 0.7], [1.0, 0.7], [1.04, 0.84], [0, 1.2, -1.04, 0.84]]);   // Fundament
+    turmRumpf(h, o);
+    for (const [mx, my, mr] of [[-0.62, 0.86, 0.24], [-0.36, 0.97, 0.16], [0.6, 0.88, 0.15]]) kugel(h, mx, my, mr, mr * 0.42, '#6cb04a');   // Moos am Fuß
+    turmFenster(h, 0, 0.2, 0.15);
+    if (stufe >= 4) { form(h, fahne, [[-0.66, -0.12], [-0.3, -0.05], [-0.31, 0.22], [-0.36, 0.38, -0.48, 0.42], [-0.62, 0.34, -0.66, 0.14]]); h.strokeStyle = '#4a2a10'; h.lineWidth = 0.05; h.stroke(); kugel(h, -0.48, 0.12, 0.07, 0.07, '#fff3c0'); }
+    turmPlattform(h, o); turmZinnen(h, o, false);
+    if (stufe >= 6) { form(h, '#ffd03a', [[-0.34, 0.78], [-0.38, 0.48], [-0.18, 0.62], [0, 0.4], [0.18, 0.62], [0.38, 0.48], [0.34, 0.78]]); for (const cx of [-0.2, 0, 0.2]) kugel(h, cx, 0.7, 0.05, 0.05, '#ff5a6a'); }
+  }, { kasten: 1.5 });
+  if (stufe >= 6) { const gl = 0.5 + 0.3 * Math.sin(t * 3 + x); g.fillStyle = FZ.rad(g, x, y - a * 0.5, a * 2.1, [[0, `rgba(255,220,120,${gl * 0.5})`], [1, 'rgba(255,220,120,0)']]); g.beginPath(); g.arc(x, y - a * 0.5, a * 2.1, 0, Math.PI * 2); g.fill(); }
+  figurZeichnen(g, rumpf, x, y, s);
+  // Fenster flackert leicht nach
+  g.fillStyle = FZ.rad(g, x, y + a * 0.2, a * 0.5, [[0, `rgba(255,200,100,${0.22 + 0.1 * Math.sin(t * 7 + x * 0.3)})`], [1, 'rgba(255,170,60,0)']]); g.beginPath(); g.arc(x, y + a * 0.2, a * 0.5, 0, Math.PI * 2); g.fill();
+  // Fahne hinten rechts auf dem Zinnenkranz (Farbe = letzte Wahl: A gold, B türkis)
   if (stufe >= 3) {
-    const fx = x + a * 0.75, fy = y - a * 1.0, wehen = Math.sin(t * 4 + x) * a * 0.1;
-    g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - a * 1.1); g.stroke();
-    g.fillStyle = wahl.at(-1) === 'b' ? '#3ac8c0' : '#e0b030';
-    g.beginPath(); g.moveTo(fx, fy - a * 1.1); g.quadraticCurveTo(fx + a * 0.3, fy - a * 1.0 + wehen, fx + a * 0.55, fy - a * 0.95 + wehen); g.lineTo(fx, fy - a * 0.75); g.fill();
+    const fx = x + a * 0.8, fy = y - a * 0.72, w1 = Math.sin(t * 4 + x) * a * 0.1, w2 = Math.sin(t * 4 + x - 1) * a * 0.12;
+    g.strokeStyle = '#2a1a14'; g.lineWidth = Math.max(2, a * 0.1); g.lineCap = 'round'; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - a * 1.25); g.stroke();
+    g.fillStyle = FZ.lin(g, fx, 0, fx + a * 0.7, 0, [[0, dunkelFarbe(fahne, 0.3)], [0.35, hellFarbe(fahne, 0.4)], [0.7, fahne], [1, dunkelFarbe(fahne, 0.25)]]); g.strokeStyle = '#2a1a14'; g.lineWidth = Math.max(1, a * 0.045);
+    g.beginPath(); g.moveTo(fx, fy - a * 1.22); g.bezierCurveTo(fx + a * 0.22, fy - a * 1.3 + w1, fx + a * 0.44, fy - a * 1.05 + w2, fx + a * 0.7, fy - a * 1.0 + w2); g.lineTo(fx + a * 0.5, fy - a * 0.88 + w2); g.lineTo(fx + a * 0.66, fy - a * 0.68 + w2);
+    g.bezierCurveTo(fx + a * 0.4, fy - a * 0.72 + w2, fx + a * 0.2, fy - a * 0.9 + w1, fx, fy - a * 0.76); g.closePath(); g.fill(); g.stroke();
+    FZ.kreis(g, fx, fy - a * 1.28, a * 0.08, '#ffe9a0');
   }
-  const oy = y - a * 1.05, ruck = schuss ? a * 0.12 : 0;
+  malAufsatz(g, art, x, y - a * 0.62, a, t, schuss);
+  figurZeichnen(g, figurBild(g, `tz|${stein}`, s, (h) => turmZinnen(h, o, true), { kasten: 1.5 }), x, y, s);
+}
+// Aufsatz auf der Plattform: (x, oy) = Mitte der Plattform. Bewegliche Teile als wenige gespeicherte Bilder, Leuchten live
+function malAufsatz(g, art, x, oy, a, t, schuss) {
+  const s = a * 2, bild = (key, mal, kasten = 1.5) => figurZeichnen(g, figurBild(g, `w|${art}|${key}`, s, mal, { kasten }), x + (schuss ? a * 0.1 : 0), oy, s);
+  const takt = (hz, n = 12) => Math.floor((((t * hz + x * 0.01) % 1) + 1) % 1 * n) / n;
+  const schein = (yy, r, stops) => { g.fillStyle = FZ.rad(g, x, yy, r, stops); g.beginPath(); g.arc(x, yy, r, 0, Math.PI * 2); g.fill(); };
   switch (art) {
-    case 'pfeil': {   // Balliste: Bogen, Sehne, Bolzen – zeigt zu den Gegnern (links)
-      g.save(); g.translate(x + ruck, oy); g.rotate(-Math.PI / 2 - 0.35);
-      g.fillStyle = '#6a4424'; g.fillRect(-a * 0.12, -a * 0.2, a * 0.24, a * 0.9);
-      g.strokeStyle = '#3a2410'; g.lineWidth = Math.max(2, a * 0.14); g.beginPath(); g.arc(0, a * 0.55, a * 0.62, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-      g.strokeStyle = '#e8e0c8'; g.lineWidth = 1; g.beginPath(); g.moveTo(-a * 0.52, a * 0.2); g.lineTo(0, schuss ? a * 0.15 : a * 0.45); g.lineTo(a * 0.52, a * 0.2); g.stroke();
-      if (!schuss) { g.fillStyle = '#d8d0b0'; g.fillRect(-a * 0.04, -a * 0.25, a * 0.08, a * 0.7); g.fillStyle = '#ddd'; g.beginPath(); g.moveTo(-a * 0.1, -a * 0.25); g.lineTo(0, -a * 0.45); g.lineTo(a * 0.1, -a * 0.25); g.fill(); }
-      g.restore();
+    case 'pfeil': bild(schuss ? 1 : 0, (h) => {   // Balliste auf Drehgestell, zielt nach links zu den Gegnern
+      glied(h, '#7a4a24', 0.14, [-0.34, 0.12], [0, -0.3], [0.34, 0.12]); glied(h, '#7a4a24', 0.16, [0, 0.16], [0, -0.3]);
+      h.save(); h.translate(0, -0.42); h.rotate(0.2);
+      glied(h, '#a86a34', 0.2, [-0.62, 0], [0.62, 0]);
+      const sx = schuss ? -0.4 : 0.34;
+      h.strokeStyle = '#fff6da'; h.lineWidth = 0.05; h.beginPath(); h.moveTo(-0.28, -0.62); h.lineTo(sx, -0.02); h.lineTo(-0.28, 0.5); h.stroke();
+      glied(h, '#d08a3c', 0.13, [-0.24, -0.66], [-0.46, -0.4], [-0.54, -0.04], [-0.46, 0.3], [-0.24, 0.54]);
+      if (!schuss) { glied(h, '#f0e2bc', 0.07, [0.34, -0.03], [-0.86, -0.03]); form(h, '#dfe8fa', [[-0.82, -0.15], [-1.12, -0.03], [-0.82, 0.09]]); form(h, '#ff5a4a', [[0.4, -0.13], [0.18, -0.03], [0.4, 0.07]]); }
+      h.restore();
+    }); break;
+    case 'katapult': bild(schuss ? 1 : 0, (h) => {   // Holzgestell mit Wurfarm; beim Schuss schnellt der Arm nach vorn
+      glied(h, '#8a5628', 0.16, [-0.6, 0.12], [0.6, 0.12]); glied(h, '#8a5628', 0.15, [-0.4, 0.1], [0.02, -0.56], [0.42, 0.1]);
+      h.save(); h.translate(0.02, -0.5); h.rotate(schuss ? -0.75 : 0.95);
+      glied(h, '#b87a3e', 0.16, [0, 0.36], [0, -0.86]); kugel(h, 0, 0.4, 0.2, 0.18, '#6b7088');
+      form(h, '#6a3e1e', [[-0.26, -0.98], [0.26, -0.98], [0.16, -0.72, 0, -0.72], [-0.16, -0.72, -0.26, -0.98]]); if (!schuss) kugel(h, 0, -1.02, 0.2, 0.19, '#a9a6b4');
+      h.restore(); kugel(h, 0.02, -0.5, 0.1, 0.1, '#ffcf6a');
+    }); break;
+    case 'kanone': bild(schuss ? 1 : 0, (h) => {   // Eisenrohr auf Lafette
+      form(h, '#8a5628', [[-0.42, 0.2], [-0.34, -0.2], [0.44, -0.12], [0.6, 0.2]]);
+      h.save(); h.translate(0.06, -0.34); h.rotate(0.26);
+      kugel(h, 0.52, 0, 0.13, 0.13, '#5a6080'); form(h, '#5d6484', [[0.46, -0.27], [0.5, 0, 0.46, 0.27], [-0.72, 0.2], [-0.72, -0.2]]); form(h, '#ffb52e', [[0.16, -0.27], [0.28, -0.27], [0.28, 0.27], [0.16, 0.27]]);
+      form(h, '#474d6c', [[-0.68, -0.28], [-0.9, -0.28], [-0.9, 0.28], [-0.68, 0.28]]); FZ.ell(h, -0.9, 0, 0.08, 0.2, '#100a20'); FZ.ell(h, -0.1, -0.13, 0.42, 0.05, 'rgba(255,255,255,.55)');
+      h.restore();
+      kugel(h, 0.08, 0.12, 0.26, 0.26, '#6a3e1e'); kugel(h, 0.08, 0.12, 0.09, 0.09, '#ffcf6a'); h.strokeStyle = '#3a200e'; h.lineWidth = 0.05; for (let i = 0; i < 3; i++) { h.beginPath(); h.moveTo(0.08 + Math.cos(i * 1.05) * 0.2, 0.12 + Math.sin(i * 1.05) * 0.2); h.lineTo(0.08 - Math.cos(i * 1.05) * 0.2, 0.12 - Math.sin(i * 1.05) * 0.2); h.stroke(); }
+    });
+      if (schuss) { g.fillStyle = FZ.rad(g, x - a * 0.95, oy - a * 0.62, a * 0.7, [[0, '#fffbe0'], [0.4, '#ffb040'], [1, 'rgba(255,90,20,0)']]); g.beginPath(); g.arc(x - a * 0.95, oy - a * 0.62, a * 0.7, 0, Math.PI * 2); g.fill(); }
       break;
-    }
-    case 'katapult': {   // Holzgestell mit Wurfarm; beim Schuss schnellt der Arm nach vorn
-      g.fillStyle = '#6a4424'; g.fillRect(x - a * 0.7, oy - a * 0.1, a * 1.4, a * 0.2);
-      g.fillStyle = '#5a3a1a'; g.beginPath(); g.moveTo(x - a * 0.25, oy); g.lineTo(x, oy - a * 0.6); g.lineTo(x + a * 0.25, oy); g.fill();
-      g.save(); g.translate(x, oy - a * 0.5); g.rotate(schuss ? -0.3 : 0.9);
-      g.fillStyle = '#8a5a30'; g.fillRect(-a * 0.07, -a * 1.0, a * 0.14, a * 1.25);
-      g.fillStyle = '#4a3020'; g.beginPath(); g.arc(0, -a * 1.0, a * 0.2, 0, Math.PI); g.fill();
-      if (!schuss) FZ.kreis(g, 0, -a * 1.05, a * 0.15, '#8a8070');
-      g.restore();
-      break;
-    }
-    case 'kanone': {   // Eisenrohr auf Lafette; Mündungsfeuer beim Schuss
-      g.fillStyle = '#5a3a1a'; g.fillRect(x - a * 0.45, oy - a * 0.15, a * 0.9, a * 0.3);
-      FZ.kreis(g, x - a * 0.3, oy + a * 0.15, a * 0.18, '#3a2410'); FZ.kreis(g, x + a * 0.3, oy + a * 0.15, a * 0.18, '#3a2410');
-      g.save(); g.translate(x + ruck, oy - a * 0.2); g.rotate(Math.PI + 0.25);
-      g.fillStyle = FZ.lin(g, 0, -a * 0.2, 0, a * 0.2, [[0, '#5a5f6e'], [0.4, '#a0a6b4'], [1, '#2a2e38']]); g.fillRect(-a * 0.2, -a * 0.2, a * 1.05, a * 0.4);
-      g.fillStyle = '#2a2e38'; g.fillRect(a * 0.8, -a * 0.24, a * 0.12, a * 0.48);
-      if (schuss) { g.fillStyle = FZ.rad(g, a * 1.1, 0, a * 0.55, [[0, '#fff6c0'], [0.5, '#ffa040'], [1, 'rgba(255,90,20,0)']]); g.beginPath(); g.arc(a * 1.1, 0, a * 0.55, 0, Math.PI * 2); g.fill(); }
-      g.restore();
-      break;
-    }
     case 'eis': {   // schwebender Eiskristall, dreht sich und leuchtet
-      const sw = Math.sin(t * 2.5 + x) * a * 0.1;
-      g.fillStyle = FZ.rad(g, x, oy - a * 0.5, a * 1.1, [[0, 'rgba(190,240,255,.55)'], [1, 'rgba(190,240,255,0)']]); g.beginPath(); g.arc(x, oy - a * 0.5, a * 1.1, 0, Math.PI * 2); g.fill();
-      g.save(); g.translate(x, oy - a * 0.55 + sw); g.scale(Math.cos(t * 1.5 + x) * 0.35 + 0.75, 1);
-      g.fillStyle = FZ.lin(g, -a * 0.4, 0, a * 0.4, 0, [[0, '#9fe3ff'], [0.5, '#ffffff'], [1, '#5fb8e8']]);
-      g.beginPath(); g.moveTo(0, -a * 0.7); g.lineTo(a * 0.35, -a * 0.1); g.lineTo(0, a * 0.45); g.lineTo(-a * 0.35, -a * 0.1); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.stroke();
-      g.restore();
+      schein(oy - a * 0.6, a * 1.2, [[0, 'rgba(170,236,255,.6)'], [1, 'rgba(170,236,255,0)']]);
+      const p = takt(0.35);
+      bild(p, (h) => {
+        const sw = Math.sin(p * Math.PI * 2) * 0.08 - 0.62, q = ((p * 4) % 1) * 0.8 - 0.4;   // Kante wandert: wirkt gedreht
+        const fl = (c, pts) => { h.fillStyle = c; h.beginPath(); pts.forEach(([X, Y], i) => h[i ? 'lineTo' : 'moveTo'](X, Y + sw)); h.fill(); };
+        fl('#bff2ff', [[0, -0.74], [q, -0.06], [-0.42, -0.1]]); fl('#5cbcf0', [[0, -0.74], [0.42, -0.1], [q, -0.06]]); fl('#7fdcff', [[-0.42, -0.1], [q, -0.06], [0, 0.52]]); fl('#2f86d0', [[q, -0.06], [0.42, -0.1], [0, 0.52]]);
+        fl('rgba(255,255,255,.9)', [[-0.05, -0.54], [q * 0.6 - 0.05, -0.16], [-0.26, -0.14]]);
+        for (const [X, Y, r] of [[-0.42, 0.12, 0.12], [0.4, 0.1, 0.14], [0.02, 0.16, 0.1]]) { h.fillStyle = X < 0 ? '#d4f6ff' : '#7fd0f8'; h.beginPath(); h.moveTo(X - r * 0.6, Y); h.lineTo(X, Y - r * 2.6); h.lineTo(X + r * 0.6, Y); h.fill(); }
+      });
       break;
     }
-    case 'gift': {   // 🧪 brodelnder Giftkessel mit aufsteigenden grünen Blasen
-      g.fillStyle = FZ.rad(g, x, oy - a * 0.45, a * 0.9, [[0, 'rgba(140,255,90,.35)'], [1, 'rgba(140,255,90,0)']]); g.beginPath(); g.arc(x, oy - a * 0.45, a * 0.9, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#3a3440'; g.beginPath(); g.ellipse(x, oy - a * 0.3, a * 0.42, a * 0.32, 0, 0, Math.PI); g.fill();
-      g.fillStyle = '#7ad84a'; g.beginPath(); g.ellipse(x, oy - a * 0.32, a * 0.4, a * 0.12, 0, 0, Math.PI * 2); g.fill();
-      for (let i = 0; i < 3; i++) {
-        const p = (t * 0.8 + i / 3) % 1;
-        FZ.kreis(g, x + Math.sin(t * 3 + i * 2) * a * 0.2, oy - a * (0.4 + p * 0.8), a * (0.08 + 0.05 * (1 - p)), `rgba(150,255,100,${0.9 - p * 0.8})`);
-      }
+    case 'gift': {   // 🧪 brodelnder Giftkessel mit aufsteigenden Blasen
+      schein(oy - a * 0.5, a * 1.05, [[0, 'rgba(150,255,90,.42)'], [1, 'rgba(150,255,90,0)']]);
+      bild(0, (h) => {
+        for (const X of [-0.32, 0.32]) glied(h, '#3a3450', 0.12, [X, -0.02], [X * 1.2, 0.18]);
+        kugel(h, 0, -0.26, 0.56, 0.42, '#5a5478'); kugel(h, 0, -0.52, 0.56, 0.17, '#746e96'); FZ.ell(h, 0, -0.53, 0.46, 0.12, '#1c3a10'); kugel(h, 0, -0.51, 0.43, 0.1, '#8cf03a');
+      });
+      for (let i = 0; i < 4; i++) { const p = (t * 0.7 + i / 4) % 1, r = a * (0.13 - p * 0.05), bx = x + Math.sin(t * 2.4 + i * 2) * a * 0.24, by = oy - a * (0.52 + p * 0.85); FZ.kreis(g, bx, by, r, `rgba(150,240,70,${0.9 - p * 0.85})`); FZ.kreis(g, bx - r * 0.3, by - r * 0.3, r * 0.3, `rgba(255,255,230,${0.9 - p * 0.9})`); }
       break;
     }
     case 'blitz': {   // Kupferspule mit Kugel und knisternden Bögen
-      g.fillStyle = '#8a5a2a'; g.fillRect(x - a * 0.12, oy - a * 0.8, a * 0.24, a * 0.8);
-      g.strokeStyle = '#d8904a'; g.lineWidth = Math.max(1.5, a * 0.06);
-      for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x, oy - a * (0.15 + i * 0.17), a * 0.24, a * 0.06, 0, 0, Math.PI * 2); g.stroke(); }
+      bild(0, (h) => {
+        kugel(h, 0, 0.08, 0.42, 0.16, '#6a4aa8'); glied(h, '#8a5a34', 0.2, [0, 0.04], [0, -0.7]);
+        for (let i = 0; i < 4; i++) { kugel(h, 0, -0.06 - i * 0.17, 0.32 - i * 0.025, 0.095, '#ff9a4a'); }
+        kugel(h, 0, -0.96, 0.27, 0.27, '#cfc0ff');
+      });
       const gl = 0.6 + 0.4 * Math.sin(t * 12 + x);
-      g.fillStyle = FZ.rad(g, x, oy - a * 1.0, a * 0.7, [[0, `rgba(255,255,255,${gl})`], [0.3, `rgba(190,160,255,${gl})`], [1, 'rgba(140,100,255,0)']]); g.beginPath(); g.arc(x, oy - a * 1.0, a * 0.7, 0, Math.PI * 2); g.fill();
-      FZ.kreis(g, x, oy - a * 1.0, a * 0.22, '#e8e0ff');
-      g.strokeStyle = 'rgba(230,220,255,.9)'; g.lineWidth = 1.2;
-      for (let i = 0; i < 2; i++) {
-        const w = t * 7 + i * 3 + x;
-        g.beginPath(); g.moveTo(x, oy - a); g.lineTo(x + Math.cos(w) * a * 0.35, oy - a + Math.sin(w * 1.3) * a * 0.3); g.lineTo(x + Math.cos(w + 1) * a * 0.6, oy - a + Math.sin(w) * a * 0.45); g.stroke();
-      }
+      schein(oy - a * 0.96, a * 0.85, [[0, `rgba(255,255,255,${gl * 0.8})`], [0.35, `rgba(180,150,255,${gl * 0.6})`], [1, 'rgba(140,100,255,0)']]);
+      g.strokeStyle = 'rgba(244,238,255,.95)'; g.lineWidth = Math.max(1.2, a * 0.05); g.lineJoin = 'round';
+      for (let i = 0; i < (schuss ? 4 : 2); i++) { const w = Math.floor(t * 14) * 1.7 + i * 2.6 + x; g.beginPath(); g.moveTo(x + Math.cos(w) * a * 0.24, oy - a * 0.96 + Math.sin(w) * a * 0.24); g.lineTo(x + Math.cos(w + 0.4) * a * 0.46, oy - a * 0.96 + Math.sin(w + 0.4) * a * 0.42); g.lineTo(x + Math.cos(w - 0.1) * a * 0.74, oy - a * 0.96 + Math.sin(w - 0.1) * a * 0.66); g.stroke(); }
       break;
     }
-    case 'wind': {   // 🌪️ Sturmturm: Mast mit vier Windflügeln, die sich drehen (beim Pusten schneller), dazu Windstriche
-      g.fillStyle = '#6a4a2a'; g.fillRect(x - a * 0.08, oy - a * 0.95, a * 0.16, a * 0.95);
-      g.save(); g.translate(x, oy - a * 0.95); g.rotate(t * (schuss ? 9 : 2.5) + x);
-      for (let i = 0; i < 4; i++) {
-        g.rotate(Math.PI / 2);
-        g.fillStyle = i % 2 ? '#eef8f0' : '#bfe4cc'; g.strokeStyle = '#5a7a66'; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(a * 0.3, -a * 0.12, a * 0.8, -a * 0.1); g.lineTo(a * 0.78, a * 0.08); g.quadraticCurveTo(a * 0.3, a * 0.06, 0, 0); g.fill(); g.stroke();
-      }
-      g.restore();
-      FZ.kreis(g, x, oy - a * 0.95, a * 0.12, '#d0a050');
-      g.strokeStyle = 'rgba(230, 255, 240, .6)'; g.lineWidth = 1.5;
-      for (let i = 0; i < 3; i++) {
-        const p = (t * 1.2 + i / 3) % 1, wy = oy - a * (0.3 + i * 0.35);
-        g.beginPath(); g.moveTo(x - a * (0.4 + p), wy); g.quadraticCurveTo(x - a * (0.7 + p), wy - a * 0.15, x - a * (1.0 + p), wy); g.stroke();
-      }
+    case 'wind': {   // 🌪️ Mast mit vier Windflügeln (beim Pusten schneller), dazu Windstriche
+      const p = takt(schuss ? 1.6 : 0.45, 24) % 0.25;   // vier gleiche Flügel: eine Viertelumdrehung genügt
+      bild(p, (h) => {
+        glied(h, '#8a5e34', 0.2, [0, 0.12], [0, -0.8]);
+        h.save(); h.translate(0, -0.8); h.rotate(-p * Math.PI * 2);
+        for (let i = 0; i < 4; i++) { h.rotate(Math.PI / 2); form(h, i % 2 ? '#f4fff6' : '#8fe0b8', [[0.06, -0.04], [0.3, -0.26, 0.86, -0.2], [0.82, 0.06], [0.3, 0.08, 0.06, 0.04]]); glied(h, '#8a5e34', 0.06, [0, 0], [0.84, 0.02]); }
+        h.restore(); kugel(h, 0, -0.8, 0.14, 0.14, '#ffcf3a');
+      }, 1.8);
+      g.strokeStyle = 'rgba(230, 255, 240, .7)'; g.lineWidth = Math.max(1.2, a * 0.05); g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { const q = (t * 1.2 + i / 3) % 1, wy = oy - a * (0.2 + i * 0.4); g.globalAlpha *= 1; g.beginPath(); g.moveTo(x - a * (0.7 + q), wy); g.quadraticCurveTo(x - a * (1.0 + q), wy - a * 0.15, x - a * (1.3 + q), wy); g.stroke(); }
       break;
     }
     default: break;
   }
-  // Stufe 6: Krone mit Glanz
-  if (stufe >= 6) {
-    const gl = 0.5 + 0.3 * Math.sin(t * 3 + x);
-    g.fillStyle = FZ.rad(g, x, y - a * 0.9, a * 1.6, [[0, `rgba(255,220,120,${gl * 0.35})`], [1, 'rgba(255,220,120,0)']]); g.beginPath(); g.arc(x, y - a * 0.9, a * 1.6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffd84a'; g.strokeStyle = '#8a6200'; g.lineWidth = 1;
-    const cy = y + a * 0.62;   // unter dem Fenster
-    g.beginPath(); g.moveTo(x - a * 0.35, cy); g.lineTo(x - a * 0.35, cy - a * 0.25); g.lineTo(x - a * 0.18, cy - a * 0.12); g.lineTo(x, cy - a * 0.32); g.lineTo(x + a * 0.18, cy - a * 0.12); g.lineTo(x + a * 0.35, cy - a * 0.25); g.lineTo(x + a * 0.35, cy); g.closePath(); g.fill(); g.stroke();
-  }
 }
 
-// --- 🧙 Held: Zauberer mit Hut, Bart, wehendem Umhang und Stab; beim Zaubern hebt er den Stab, die Kugel strahlt ---
+// --- 🧙 Held: Zauberer mit Hut, Bart, wehendem Umhang und Stab; beim Zaubern hebt er den Stab, der Kristall strahlt ---
+const HELD_BILDER = 12;
+function heldFigur(g, s, p, zaubert) {
+  const frau = PROFIL.figur === 'w', i = Math.floor((((p % 1) + 1) % 1) * HELD_BILDER);
+  return figurBild(g, `h|${frau ? 'w' : 'm'}|${i}|${zaubert ? 1 : 0}`, s, (h) => {
+    const w = i / HELD_BILDER * Math.PI * 2, weh = Math.sin(w) * 0.08, b = Math.sin(w) * 0.02, hub = zaubert ? -0.34 : 0;
+    const robe = frau ? '#a24ae0' : '#4656f0', dunkel = frau ? '#6a22a4' : '#2a34b4';
+    // Umhang (hinten, weht) mit rotem Futter
+    form(h, '#d02a5a', [[-0.2, -0.5], [0.95 - weh, 0.1, 0.86 - weh * 1.6, 0.98], [-0.1, 0.92]]); form(h, dunkelFarbe2(dunkel), [[-0.2, -0.5], [0.82 - weh, 0.1, 0.74 - weh * 1.5, 0.95], [-0.1, 0.9]]);
+    if (frau) { kugel(h, 0.12, -0.3 + b, 0.46, 0.56, '#f4b83e'); }
+    // Robe: weit fallend, mit Falten
+    form(h, robe, [[-0.26, -0.46 + b], [-0.62, 0.1, -0.66, 0.92], [0, 1.08, 0.62, 0.92], [0.6, 0.1, 0.28, -0.46 + b]]);
+    h.strokeStyle = 'rgba(16,8,60,.35)'; h.lineWidth = 0.05; h.lineCap = 'round'; for (const [x0, x1] of [[-0.12, -0.3], [0.1, 0.12], [0.24, 0.42]]) { h.beginPath(); h.moveTo(x0, 0.32); h.quadraticCurveTo((x0 + x1) / 2 + weh * 0.4, 0.6, x1 + weh * 0.5, 0.92); h.stroke(); }
+    h.strokeStyle = '#ffd03a'; h.lineWidth = 0.09; h.beginPath(); h.moveTo(-0.63, 0.9); h.quadraticCurveTo(0, 1.05, 0.6, 0.9); h.stroke();
+    form(h, '#ffc52e', [[-0.46, 0.16], [0.46, 0.16], [0.49, 0.29], [-0.49, 0.29]]); kugel(h, -0.04, 0.22, 0.1, 0.1, '#ff6a5a');
+    for (const [sx, sy, r] of [[-0.36, 0.55, 0.08], [0.16, 0.66, 0.07], [-0.12, 0.8, 0.05], [0.4, 0.5, 0.05]]) stern(h, sx, sy, r, '#ffe88a');
+    glied(h, dunkel, 0.24, [0.3, -0.3 + b], [0.5, 0.0], [0.3, 0.16]); kugel(h, 0.26, 0.16, 0.11, 0.1, '#f6cba4');
+    // Stab (links, Richtung Feld) mit Arm
+    glied(h, '#8a5a2e', 0.12, [-0.7, 0.95 + hub * 0.4], [-0.86, -0.84 + hub]);
+    h.strokeStyle = '#c08a4a'; h.lineWidth = 0.09; h.beginPath(); h.arc(-0.88, -1.02 + hub, 0.2, Math.PI * 0.2, Math.PI * 1.15); h.stroke();
+    h.fillStyle = '#f4e8ff'; h.beginPath(); h.moveTo(-0.88, -1.3 + hub); h.lineTo(-0.74, -1.04 + hub); h.lineTo(-0.88, -0.8 + hub); h.lineTo(-1.02, -1.04 + hub); h.fill(); h.fillStyle = '#a36aff'; h.beginPath(); h.moveTo(-0.88, -1.3 + hub); h.lineTo(-0.74, -1.04 + hub); h.lineTo(-0.88, -0.8 + hub); h.fill();
+    glied(h, robe, 0.27, [-0.24, -0.3 + b], [-0.52, -0.08 + hub * 0.6], [-0.7, -0.14 + hub]); kugel(h, -0.77, -0.16 + hub, 0.13, 0.12, '#f6cba4');
+    // Kopf, Bart oder Haare
+    kugel(h, -0.03, -0.6 + b, 0.31, 0.29, '#f8d0aa');
+    if (frau) { form(h, '#f4b83e', [[-0.3, -0.72 + b], [0.3, -0.76 + b], [0.34, -0.5 + b], [0.1, -0.68 + b, -0.28, -0.56 + b]]); FZ.ell(h, -0.2, -0.47 + b, 0.06, 0.04, '#ff9a90'); h.strokeStyle = '#a0403a'; h.lineWidth = 0.035; h.beginPath(); h.arc(-0.1, -0.46 + b, 0.07, 0.3, 2.4); h.stroke(); }
+    else { form(h, '#fbfaff', [[-0.33, -0.56 + b], [-0.4, -0.1, -0.12 + weh * 0.6, 0.14 + b], [0.24, -0.1, 0.27, -0.56 + b], [0, -0.42 + b, -0.33, -0.56 + b]]); kugel(h, -0.1, -0.5 + b, 0.18, 0.07, '#ffffff'); }
+    kugel(h, -0.2, -0.56 + b, 0.075, 0.065, '#ffb898');
+    for (const x of [-0.17, 0.05]) { FZ.ell(h, x, -0.65 + b, 0.05, 0.065, '#1a1020'); FZ.kreis(h, x - 0.015, -0.67 + b, 0.018, '#fff'); }
+    // Hut mit umgeknickter Spitze
+    form(h, robe, [[-0.4, -0.76 + b], [-0.2, -1.05, -0.02, -1.42 + b], [0.12, -1.62, 0.42 + weh, -1.5 + b], [0.24, -1.4, 0.26, -1.2 + b], [0.28, -0.95, 0.4, -0.76 + b]]);
+    kugel(h, 0, -0.76 + b, 0.58, 0.13, dunkel, 0.04); form(h, '#ffc52e', [[-0.36, -0.88 + b], [0, -0.78 + b, 0.35, -0.88 + b], [0.37, -0.79 + b], [0, -0.68 + b, -0.39, -0.79 + b]]);
+    stern(h, 0.04, -1.08 + b, 0.1, '#ffe88a'); kugel(h, 0.42 + weh, -1.5 + b, 0.07, 0.07, '#ffd03a');
+  }, { kasten: 1.75 });
+}
+function stern(g, x, y, r, farbe) { g.fillStyle = farbe; g.beginPath(); for (let i = 0; i < 10; i++) { const w = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = r * (i % 2 ? 0.45 : 1); g.lineTo(x + Math.cos(w) * rr, y + Math.sin(w) * rr); } g.fill(); }
 function malHeld(g, x, y, s, t, zaubert = false, klon = false) {
-  const k = s * 0.5, weh = Math.sin(t * 3) * k * 0.08, hub = zaubert ? -k * 0.35 : 0;
+  const k = s * 0.5, hub = zaubert ? -0.34 : 0, ox = x - k * 0.88, oy = y + k * (-1.04 + hub);
   g.save();
-  if (klon) { g.globalAlpha = 0.5; g.filter = 'hue-rotate(60deg)'; }
+  if (klon) { g.globalAlpha = 0.55; g.filter = 'hue-rotate(60deg)'; }
   g.fillStyle = FZ.rad(g, x, y, k * 2.2, [[0, zaubert ? 'rgba(255,220,140,.45)' : 'rgba(160,130,255,.3)'], [1, 'rgba(160,130,255,0)']]); g.beginPath(); g.arc(x, y, k * 2.2, 0, Math.PI * 2); g.fill();
-  FZ.ell(g, x, y + k * 0.95, k * 0.7, k * 0.2, 'rgba(0,0,0,.4)');
-  // Umhang (hinten, weht): außen dunkel, innen rotes Futter, das an der Kante hervorschaut
-  g.fillStyle = '#8a1a3a'; g.beginPath(); g.moveTo(x - k * 0.3, y - k * 0.5); g.quadraticCurveTo(x - k * 1.08 + weh, y + k * 0.2, x - k * 0.82 + weh * 1.6, y + k * 0.98); g.lineTo(x + k * 0.1, y + k * 0.9); g.fill();
-  g.fillStyle = FZ.lin(g, x - k, 0, x, 0, [[0, '#3a0e4a'], [1, '#6a2280']]); g.beginPath(); g.moveTo(x - k * 0.3, y - k * 0.5); g.quadraticCurveTo(x - k * 0.98 + weh, y + k * 0.2, x - k * 0.72 + weh * 1.5, y + k * 0.94); g.lineTo(x + k * 0.1, y + k * 0.9); g.fill();
-  // Zauberin (PROFIL.figur = 'w'): lange Haare, violette Robe, kein Bart
-  const frau = PROFIL.figur === 'w', robe = frau ? ['#5a1a7a', '#a050d8'] : ['#2a2f8a', '#5a62e0'];
-  if (frau) { g.fillStyle = '#e8c070'; g.beginPath(); g.ellipse(x + k * 0.05, y - k * 0.35, k * 0.38, k * 0.5, 0, 0, Math.PI * 2); g.fill(); }
-  // Robe
-  g.fillStyle = FZ.lin(g, x - k * 0.6, 0, x + k * 0.6, 0, [[0, robe[0]], [1, robe[1]]]);
-  g.beginPath(); g.moveTo(x - k * 0.6, y + k * 0.95); g.quadraticCurveTo(x - k * 0.7, y, x - k * 0.25, y - k * 0.45); g.lineTo(x + k * 0.25, y - k * 0.45); g.quadraticCurveTo(x + k * 0.7, y + k * 0.1, x + k * 0.55, y + k * 0.95); g.fill();
-  // Glanz auf der Robe, Gürtel mit Schnalle, goldene Borte am Saum, kleine Sterne im Stoff
-  g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x + k * 0.05, y - k * 0.4); g.quadraticCurveTo(x + k * 0.45, y + k * 0.2, x + k * 0.35, y + k * 0.9); g.lineTo(x + k * 0.2, y + k * 0.9); g.quadraticCurveTo(x + k * 0.28, y + k * 0.2, x + k * 0.05, y - k * 0.4); g.fill();
-  g.fillStyle = '#e0b030'; g.fillRect(x - k * 0.45, y + k * 0.2, k * 0.9, k * 0.1);
-  FZ.kreis(g, x + k * 0.05, y + k * 0.25, k * 0.07, '#ffe9a0'); FZ.kreis(g, x + k * 0.05, y + k * 0.25, k * 0.035, '#a0522d');
-  g.strokeStyle = '#e0b030'; g.lineWidth = Math.max(1.5, k * 0.07); g.beginPath(); g.moveTo(x - k * 0.6, y + k * 0.93); g.quadraticCurveTo(x, y + k * 1.02, x + k * 0.55, y + k * 0.93); g.stroke();
-  for (const [sx, sy, r] of [[-0.25, 0.55, 0.06], [0.25, 0.62, 0.05], [-0.05, 0.75, 0.04], [0.3, 0.05, 0.04]]) {
-    g.fillStyle = '#ffe27a'; g.beginPath();
-    for (let i = 0; i < 10; i++) { const w = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = k * r * (i % 2 ? 0.45 : 1); g.lineTo(x + k * sx + Math.cos(w) * rr, y + k * sy + Math.sin(w) * rr); }
-    g.fill();
-  }
-  // Kopf, Bart, Hut mit Sternen
-  FZ.kreis(g, x + k * 0.05, y - k * 0.6, k * 0.26, '#f2c9a0');
-  if (frau) { FZ.kreis(g, x + k * 0.2, y - k * 0.5, k * 0.05, '#f0a090'); g.fillStyle = '#e8c070'; g.fillRect(x - k * 0.22, y - k * 0.82, k * 0.55, k * 0.1); }
-  else { g.fillStyle = '#ecebf4'; g.beginPath(); g.moveTo(x - k * 0.2, y - k * 0.55); g.quadraticCurveTo(x + k * 0.05, y + k * 0.15, x + k * 0.3, y - k * 0.55); g.fill(); }
-  FZ.kreis(g, x + k * 0.15, y - k * 0.65, k * 0.04, '#1a1020');
-  g.fillStyle = FZ.lin(g, x, y - k * 1.6, x, y - k * 0.75, frau ? [[0, '#c070f0'], [1, '#5a1a7a']] : [[0, '#6a72f0'], [1, '#2a2f8a']]);
-  g.beginPath(); g.moveTo(x - k * 0.5, y - k * 0.75); g.quadraticCurveTo(x - k * 0.05, y - k * 1.0, x + k * 0.15 + weh, y - k * 1.65); g.quadraticCurveTo(x + k * 0.25, y - k * 1.0, x + k * 0.55, y - k * 0.75); g.fill();
-  g.fillStyle = robe[0]; g.fillRect(x - k * 0.55, y - k * 0.8, k * 1.1, k * 0.1);
-  FZ.kreis(g, x + k * 0.02, y - k * 1.15, k * 0.05, '#ffe27a'); FZ.kreis(g, x + k * 0.2, y - k * 0.95, k * 0.035, '#ffe27a');
-  // Stab mit Leuchtkugel (vorne, Richtung Feld = links)
-  const sx = x - k * 0.75, sy = y + k * 0.95, ox = x - k * 0.95, oy = y - k * 0.95 + hub;
-  g.strokeStyle = '#6a4424'; g.lineWidth = Math.max(2, k * 0.12); g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ox, oy); g.stroke();
-  FZ.kreis(g, x - k * 0.62, y - k * 0.1 + hub * 0.6, k * 0.13, '#f2c9a0');
-  const gl = zaubert ? 1 : 0.65 + 0.2 * Math.sin(t * 5);
-  // Stabkopf: gebogene Halterung mit einem Kristall darin, der leuchtet
-  g.strokeStyle = '#8a5a30'; g.lineWidth = Math.max(1.5, k * 0.08); g.beginPath(); g.arc(ox, oy + k * 0.05, k * 0.2, Math.PI * 0.15, Math.PI * 1.05); g.stroke();
-  g.fillStyle = FZ.rad(g, ox, oy, k * (zaubert ? 1.0 : 0.6), [[0, `rgba(255,255,255,${gl})`], [0.3, `rgba(200,160,255,${gl * 0.8})`], [1, 'rgba(140,90,255,0)']]); g.beginPath(); g.arc(ox, oy, k * (zaubert ? 1.0 : 0.6), 0, Math.PI * 2); g.fill();
-  g.save(); g.translate(ox, oy); g.rotate(Math.sin(t * 2) * 0.15);
-  g.fillStyle = FZ.lin(g, -k * 0.12, -k * 0.2, k * 0.12, k * 0.2, [[0, '#ffffff'], [0.4, '#d8b8ff'], [1, '#7a4ad8']]);
-  g.beginPath(); g.moveTo(0, -k * 0.24); g.lineTo(k * 0.11, -k * 0.04); g.lineTo(0, k * 0.16); g.lineTo(-k * 0.11, -k * 0.04); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.moveTo(0, -k * 0.2); g.lineTo(k * 0.05, -k * 0.05); g.lineTo(0, -k * 0.02); g.fill();
-  g.restore();
+  FZ.ell(g, x + k * 0.1, y + k * 0.95, k * 0.8, k * 0.2, 'rgba(6,4,24,.45)');
+  figurZeichnen(g, heldFigur(g, s, t / 2.1, zaubert), x, y, s);
+  const gl = zaubert ? 1 : 0.65 + 0.2 * Math.sin(t * 5), R = k * (zaubert ? 1.1 : 0.62);
+  g.fillStyle = FZ.rad(g, ox, oy, R, [[0, `rgba(255,255,255,${gl * 0.85})`], [0.3, `rgba(200,160,255,${gl * 0.6})`], [1, 'rgba(140,90,255,0)']]); g.beginPath(); g.arc(ox, oy, R, 0, Math.PI * 2); g.fill();
   // drei Funkelsterne kreisen um den Hut (nicht beim Schattenklon)
   if (!klon) for (let i = 0; i < 3; i++) {
-    const w = t * 1.6 + i * 2.094, sx2 = x + Math.cos(w) * k * 0.75, sy2 = y - k * 1.0 + Math.sin(w) * k * 0.22, z = 0.5 + 0.5 * Math.sin(t * 6 + i * 2);
-    g.fillStyle = `rgba(255,240,180,${0.4 + 0.6 * z})`; g.beginPath();
-    for (let j = 0; j < 8; j++) { const ww = (j / 8) * Math.PI * 2, rr = k * (j % 2 ? 0.03 : 0.1) * (0.6 + z * 0.5); g.lineTo(sx2 + Math.cos(ww) * rr, sy2 + Math.sin(ww) * rr); }
-    g.fill();
+    const w = t * 1.6 + i * 2.094, z = 0.5 + 0.5 * Math.sin(t * 6 + i * 2);
+    stern(g, x + Math.cos(w) * k * 0.8, y - k * 1.05 + Math.sin(w) * k * 0.22, k * 0.11 * (0.6 + z * 0.5), `rgba(255,240,180,${0.4 + 0.6 * z})`);
   }
   g.restore();
 }
 
-// --- 🏰 Magierturm des Helden (mitten im Feld): runder Steinturm, violette Zinnen, zwei Banner; oben steht der Held ---
-// (x, y) = Platz des Helden oben auf dem Turm; der Turm reicht nach unten bis y + 1,3·k
-// Torturm des Helden mitten auf der Mauer, von oben wie die Ecktürme: das Tor führt unter ihm durch, oben steht der Held
+// --- 🏰 Torturm des Helden mitten auf der Mauer, in derselben Schrägansicht wie die Türme: unten links das Tor zum Weg,
+// oben auf der Plattform steht der Held. (x, y) = Stelle, an der der Weg ankommt; HELD_OBEN = so viele Felder höher steht der Held.
+const HELD_OBEN = 1.32;   // nur fürs Bild: Reichweite und Treffer rechnen weiter mit HELD (nacht.js)
+const torturmMasse = (x, y, k) => ({ x, unten: y + k * 0.38, oben: y - k * 0.82, r: k * 1.12, fl: 0.34, stein: '#9aa2c2', zinnen: 14, zinneB: 0.24, zinneH: 0.26, reihen: 6, gold: true,
+  boden: undefined });
 function malHeldenturm(g, x, y, k) {
-  const r = k * 1.3;
-  FZ.ell(g, x + k * 0.14, y + k * 0.16, r * 1.05, r, 'rgba(0,0,0,.4)');
-  // violette Banner hängen oben und unten über die Mauer
-  for (const s of [-1, 1]) {
-    const by = y + s * r * 0.95;
-    g.fillStyle = '#5a2088'; g.beginPath(); g.moveTo(x - k * 0.2, by); g.lineTo(x + k * 0.2, by); g.lineTo(x + k * 0.2, by + s * k * 0.55); g.lineTo(x, by + s * k * 0.42); g.lineTo(x - k * 0.2, by + s * k * 0.55); g.fill();
-    FZ.kreis(g, x, by + s * k * 0.22, k * 0.07, '#ffd84a');
-  }
-  // äußerer Ring aus Steinblöcken, jeder etwas anders getönt
-  for (let i = 0; i < 16; i++) {
-    const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2 - 0.04, v = rausch(i + 300) * 26 - 13;
-    g.fillStyle = `rgb(${150 + v},${157 + v},${176 + v})`;
-    g.beginPath(); g.arc(x, y, r, a0, a1); g.arc(x, y, r * 0.72, a1, a0, true); g.closePath(); g.fill();
-  }
-  g.strokeStyle = '#3d4456'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
-  // Zinnen mit hellem Rand
-  for (let i = 0; i < 10; i++) {
-    const w = ((i + 0.5) / 10) * Math.PI * 2; if (Math.cos(w) < -0.9) continue;   // zur Feldseite liegt der Torbogen
-    const cx = x + Math.cos(w) * r * 0.86, cy = y + Math.sin(w) * r * 0.86;
-    g.fillStyle = '#d4dae6'; g.fillRect(cx - k * 0.1, cy - k * 0.1, k * 0.2, k * 0.2); g.strokeStyle = '#5d6578'; g.lineWidth = 1; g.strokeRect(cx - k * 0.1, cy - k * 0.1, k * 0.2, k * 0.2);
-  }
-  // Torbogen zur Feldseite mit Fallgitter: hier laufen die Monster hinein
-  g.fillStyle = '#1e140c'; g.beginPath(); g.ellipse(x - r * 0.9, y, k * 0.2, k * 0.4, 0, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#8a92a4'; g.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x - r * 0.9 - k * 0.12, y + i * k * 0.15); g.lineTo(x - r * 0.9 + k * 0.12, y + i * k * 0.15); g.stroke(); }
-  // Plattform mit goldenem Rand
-  g.fillStyle = FZ.rad(g, x - k * 0.2, y - k * 0.2, r * 0.8, [[0, '#7a5aa8'], [0.7, '#4a2e78'], [1, '#2e1a50']]); g.beginPath(); g.arc(x, y, r * 0.72, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#e8b830'; g.lineWidth = 2.5; g.stroke();
+  const o = torturmMasse(x, y, k), r = o.r;
+  // Schlagschatten auf die Mauer
+  g.fillStyle = FZ.lin(g, x, 0, x + k * 2.4, 0, [[0, 'rgba(6,6,30,.5)'], [1, 'rgba(6,6,30,.12)']]); g.beginPath(); g.moveTo(x, y + k * 0.75); g.lineTo(x + r, y); g.lineTo(x + k * 3, y + k * 0.7); g.lineTo(x + k * 3, y + k * 1.5); g.closePath(); g.fill();
+  FZ.ell(g, x + k * 0.06, o.unten + k * 0.08, r * 1.16, r * 0.46, 'rgba(6,6,30,.4)');
+  turmRumpf(g, o);
+  // Tor: Rundbogen links vorn, dort kommt der Weg an; die Rundung verkürzt ihn seitlich
+  const tx = x - r * 0.6, ty = o.unten + r * 0.2, tb = k * 0.31, th = k * 0.52;
+  const bogen = (e) => { g.beginPath(); g.moveTo(tx - tb - e, ty - k * 0.06); g.lineTo(tx - tb - e, ty - th); g.ellipse(tx, ty - th, tb + e, k * 0.34 + e, 0, Math.PI, 0); g.lineTo(tx + tb + e, ty + k * 0.1); g.closePath(); };
+  g.fillStyle = dunkelFarbe('#8a8fae', 0.25); bogen(k * 0.1); g.fill(); g.strokeStyle = 'rgba(255,248,220,.5)'; g.lineWidth = k * 0.03; g.stroke();
+  g.fillStyle = FZ.lin(g, 0, ty - th - k * 0.3, 0, ty, [[0, '#120a14'], [0.7, '#3a1e10'], [1, '#7a4418']]); bogen(0); g.fill();
+  g.save(); bogen(0); g.clip(); g.strokeStyle = '#aab2c8'; g.lineWidth = Math.max(1.5, k * 0.045);   // hochgezogenes Fallgitter
+  for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(tx + i * k * 0.17, ty - k); g.lineTo(tx + i * k * 0.17, ty - th - k * 0.02); g.stroke(); } g.beginPath(); g.moveTo(tx - tb, ty - th - k * 0.14); g.lineTo(tx + tb, ty - th - k * 0.14); g.stroke(); g.restore();
+  // violettes Banner mit Stern
+  const bx = x + r * 0.22, by = o.oben + r * 0.52;
+  g.fillStyle = FZ.lin(g, bx - k * 0.24, 0, bx + k * 0.24, 0, [[0, '#a45ae8'], [0.4, '#7a34c4'], [1, '#4a1a86']]); g.beginPath(); g.moveTo(bx - k * 0.24, by - k * 0.02); g.lineTo(bx + k * 0.24, by - k * 0.02); g.lineTo(bx + k * 0.24, by + k * 0.66); g.lineTo(bx, by + k * 0.5); g.lineTo(bx - k * 0.24, by + k * 0.68); g.closePath(); g.fill();
+  g.strokeStyle = '#ffcf3a'; g.lineWidth = k * 0.035; g.stroke(); stern(g, bx, by + k * 0.24, k * 0.13, '#ffe27a');
+  o.boden = FZ.rad(g, x - k * 0.2, o.oben - k * 0.05, r, [[0, '#8a5ad0'], [0.7, '#5a32a0'], [1, '#341a68']]);
+  turmPlattform(g, o); turmZinnen(g, o, false);
 }
-// leuchtende Teile des Torturms, jedes Bild neu: drehender Runenkreis und vier schwebende Kristalle
+// vor dem Held: leuchtender Runenkreis auf der Plattform …
 function malHeldenturmGlanz(g, x, y, k, t) {
-  const r = k * 0.72, p = 0.5 + 0.5 * Math.sin(t * 2.5);
-  g.save(); g.translate(x, y); g.rotate(t * 0.4);
-  g.strokeStyle = `rgba(200,170,255,${0.5 + 0.3 * p})`; g.lineWidth = 1.5;
+  const o = torturmMasse(x, y, k), r = o.r * 0.78, p = 0.5 + 0.5 * Math.sin(t * 2.5);
+  g.save(); g.translate(x, o.oben); g.scale(1, o.fl); g.rotate(t * 0.4);
+  g.strokeStyle = `rgba(215,190,255,${0.55 + 0.35 * p})`; g.lineWidth = k * 0.05;
   g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
-  g.beginPath(); for (let i = 0; i <= 5; i++) { const w = (i * 2 / 5) * Math.PI * 2 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(w) * r, Math.sin(w) * r); } g.stroke();   // Stern
+  g.beginPath(); for (let i = 0; i <= 5; i++) { const w = (i * 2 / 5) * Math.PI * 2 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(w) * r, Math.sin(w) * r); } g.stroke();
   g.restore();
-  for (let i = 0; i < 4; i++) {
-    const w = (i / 4) * Math.PI * 2 + Math.PI / 4 - t * 0.3, cx = x + Math.cos(w) * k * 0.8, cy = y + Math.sin(w) * k * 0.8 - Math.sin(t * 2 + i) * k * 0.04;
-    g.fillStyle = FZ.rad(g, cx, cy, k * 0.22, [[0, `rgba(190,150,255,${0.35 + 0.25 * p})`], [1, 'rgba(190,150,255,0)']]); g.beginPath(); g.arc(cx, cy, k * 0.22, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#d8c4ff'; g.beginPath(); g.moveTo(cx, cy - k * 0.11); g.lineTo(cx + k * 0.06, cy); g.lineTo(cx, cy + k * 0.11); g.lineTo(cx - k * 0.06, cy); g.fill();
-    g.fillStyle = '#ffffff'; g.fillRect(cx - k * 0.015, cy - k * 0.07, k * 0.03, k * 0.05);
+}
+// … und nach ihm: vordere Zinnen und zwei schwebende Kristalle
+function malHeldenturmVorn(g, x, y, k, t) {
+  const o = torturmMasse(x, y, k), p = 0.5 + 0.5 * Math.sin(t * 2.5);
+  turmZinnen(g, o, true);
+  for (const s of [-1, 1]) {
+    const cx = x + s * o.r * 0.98, cy = o.oben - k * 0.62 - Math.sin(t * 2 + s) * k * 0.05;
+    g.fillStyle = FZ.rad(g, cx, cy, k * 0.34, [[0, `rgba(190,150,255,${0.4 + 0.3 * p})`], [1, 'rgba(190,150,255,0)']]); g.beginPath(); g.arc(cx, cy, k * 0.34, 0, Math.PI * 2); g.fill();
+    for (const [d, c] of [[-1, '#efe2ff'], [1, '#a47af0']]) { g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy - k * 0.17); g.lineTo(cx + d * k * 0.09, cy); g.lineTo(cx, cy + k * 0.17); g.fill(); }
   }
 }
 
-// --- 🛡️ Torwache: Helm, Rock, runder Schild, Speer ---
-function malSoldat(g, x, y, s, t, hieb = 0, links = false) {
-  const k = s * 0.5;
-  g.save(); g.translate(x + hieb, y); if (links) g.scale(-1, 1);
-  FZ.ell(g, 0, k * 0.8, k * 0.5, k * 0.15, 'rgba(0,0,0,.35)');
-  g.fillStyle = '#4a3a2a'; g.fillRect(-k * 0.25, k * 0.35, k * 0.18, k * 0.45); g.fillRect(k * 0.07, k * 0.35, k * 0.18, k * 0.45);
-  g.fillStyle = FZ.lin(g, -k * 0.4, 0, k * 0.4, 0, [[0, '#2a4a8a'], [1, '#4a7ad0']]); g.fillRect(-k * 0.38, -k * 0.2, k * 0.76, k * 0.62);
-  FZ.kreis(g, 0, -k * 0.42, k * 0.24, '#f2c9a0');
-  g.fillStyle = FZ.lin(g, 0, -k * 0.8, 0, -k * 0.4, [[0, '#e0e6f0'], [1, '#7a8090']]); g.beginPath(); g.arc(0, -k * 0.48, k * 0.27, Math.PI, 0); g.fill();
-  g.strokeStyle = '#6a4424'; g.lineWidth = Math.max(1.5, k * 0.08); g.beginPath(); g.moveTo(k * 0.45, k * 0.7); g.lineTo(k * 0.45 + hieb * 0.5, -k * 0.9); g.stroke();
-  g.fillStyle = '#d8dee8'; g.beginPath(); g.moveTo(k * 0.37 + hieb * 0.5, -k * 0.88); g.lineTo(k * 0.45 + hieb * 0.5, -k * 1.15); g.lineTo(k * 0.53 + hieb * 0.5, -k * 0.88); g.fill();
-  g.fillStyle = FZ.rad(g, -k * 0.35, k * 0.05, k * 0.35, [[0, '#e8c050'], [0.6, '#b08020'], [1, '#6a4a10']]); g.beginPath(); g.arc(-k * 0.35, k * 0.08, k * 0.3, 0, Math.PI * 2); g.fill();
-  FZ.kreis(g, -k * 0.35, k * 0.08, k * 0.08, '#fff2b0');
-  g.restore();
+// --- 🛡️ Torwache: Helm mit Busch, blauer Rock, runder Schild, Speer; im Kampf sticht sie zu ---
+function malSoldat(g, x, y, s, t, hieb = 0, links = false, laeuft = false) {
+  const i = laeuft ? Math.floor((t * 2 % 1) * 8) : 0, stoss = Math.round(Math.max(0, hieb) * 4) / 4;
+  const b = figurBild(g, `s|${i}|${stoss}`, s, (h) => {
+    const w = i / 8 * Math.PI * 2, bb = laeuft ? -Math.abs(Math.sin(w)) * 0.07 : 0;
+    beinPaar(h, '#5a3e28', 0.2, [[-0.16, 0], [0.16, 0.5]], 0.36, 0.8, laeuft ? i / 8 : 0, 0.2);
+    form(h, '#3c78ee', [[-0.36, -0.22 + bb], [0.36, -0.22 + bb], [0.44, 0.5 + bb], [0, 0.6 + bb, -0.44, 0.5 + bb]]); form(h, '#7a4a24', [[-0.39, 0.16 + bb], [0.39, 0.16 + bb], [0.4, 0.26 + bb], [-0.4, 0.26 + bb]]);
+    kugel(h, 0.04, -0.46 + bb, 0.29, 0.28, '#f8d0aa'); FZ.ell(h, 0.14, -0.46 + bb, 0.04, 0.06, '#1a1020'); FZ.ell(h, 0.27, -0.46 + bb, 0.03, 0.05, '#1a1020');
+    form(h, '#ff5040', [[-0.12, -0.8 + bb], [-0.42, -1.14 + bb, -0.5, -0.66 + bb], [-0.3, -0.72 + bb, 0.06, -0.72 + bb]]);
+    form(h, '#c4d0ea', [[-0.31, -0.44 + bb], [-0.34, -0.88 + bb, 0.04, -0.88 + bb], [0.4, -0.86 + bb, 0.37, -0.54 + bb], [0.1, -0.62 + bb, -0.08, -0.5 + bb]]);
+    h.save(); h.translate(0.34 + stoss * 0.34, 0.06 + bb); h.rotate(0.25 + stoss * 1.15); glied(h, '#a06a34', 0.09, [0, 0.72], [0, -0.84]); form(h, '#eef4ff', [[-0.12, -0.8], [0, -1.16], [0.12, -0.8]]); h.restore();
+    glied(h, '#2f62cc', 0.2, [0.26, -0.08 + bb], [0.36 + stoss * 0.3, 0.1 + bb]); kugel(h, 0.38 + stoss * 0.32, 0.1 + bb, 0.1, 0.1, '#f8d0aa');
+    kugel(h, -0.16, 0.14 + bb, 0.34, 0.36, '#ffb52e'); kugel(h, -0.16, 0.14 + bb, 0.24, 0.26, '#e04a3a'); kugel(h, -0.16, 0.14 + bb, 0.09, 0.09, '#fff0b0');
+  }, { kasten: 1.7, spiegeln: links });
+  figurSchatten(g, b, x, y, s, 0.42, 0.3);
+  figurZeichnen(g, b, x, y, s);
 }
 
 // --- 🌲 Hintergrund einmal malen (Gras, Weg, Bäume, Steine, Mauer) und dann nur kopieren ---
@@ -605,10 +447,6 @@ function malBauplatz(g, x, y, a, mauer, leer, sel, t, gelaender = false) {
     g.fillStyle = sel ? '#ffd84a' : `rgba(255,255,255,${0.7 * puls})`; g.font = `${Math.round(a * 0.9)}px "Lilita One", sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+', x, y + a * 0.8);
   }
-}
-// ✏️ Dunkler Umriss für Figuren und Türme (gut erkennbar auf jedem Untergrund): weicher Schatten ohne Versatz
-function mitUmriss(g, fn) {
-  g.save(); g.shadowColor = 'rgba(8,10,20,.85)'; g.shadowBlur = 3; fn(); g.restore();
 }
 // 🔥 Fackeln an der Mauer: flackerndes Licht (jedes Bild neu)
 function malFackeln(g, k, H, t) {

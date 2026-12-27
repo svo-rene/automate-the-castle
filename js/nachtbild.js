@@ -84,7 +84,7 @@ function zeichneMomente(g, k, px, W, H, dt, N) {
   for (const m of MOMENTE) {
     m.t += dt;
     if (m.typ !== 'levelup') continue;
-    const hx = px(HELD.x), hy = px(HELD.y), sammeln = 0.8;
+    const hx = px(HELD.x), hy = px(HELD.y - HELD_OBEN), sammeln = 0.8;
     if (m.t < sammeln) {
       // Kugeln fliegen beschleunigt zum Helden, mit Leuchtschweif
       for (const o of m.kugeln) {
@@ -100,8 +100,8 @@ function zeichneMomente(g, k, px, W, H, dt, N) {
     } else {
       if (!m.knall) {
         m.knall = true;
-        funken(HELD.x, HELD.y, 50, { v: 7, life: 1.1, size: 0.08, farben: ['#ffffff', '#fff3b0', '#ffd84a', '#c9a0ff'], reib: 0.9 });
-        funken(HELD.x, HELD.y, 12, { v: 4, life: 1.4, ico: '✨', size: 0.08, reib: 0.9 });
+        funken(HELD.x, HELD.y - HELD_OBEN, 50, { v: 7, life: 1.1, size: 0.08, farben: ['#ffffff', '#fff3b0', '#ffd84a', '#c9a0ff'], reib: 0.9 });
+        funken(HELD.x, HELD.y - HELD_OBEN, 12, { v: 4, life: 1.4, ico: '✨', size: 0.08, reib: 0.9 });
         if (N) N.wackeln = Math.max(N.wackeln || 0, 0.35);
       }
       const e = (m.t - sammeln) / 1.2;
@@ -245,44 +245,51 @@ function guterPlatz(art) {
   return best;
 }
 
-// --- Burgmauer am rechten Rand: Zinnen, Steine, Tor, zwei Ecktürme mit Fahnen ---
+// --- Burgmauer am rechten Rand, von schräg oben wie alle Türme: links die Außenwand, Brustwehr mit Zinnen als Blöcke,
+// dahinter der Wehrgang aus Steinplatten; in den Ecken runde Türme mit rotem Dach ---
 function zeichneMauer(g, k, W, H, jetzt) {
-  const x0 = MAUER_X * k, torY = (BURG.y + 0.5) * k;
-  const wand = g.createLinearGradient(x0, 0, W, 0);
-  wand.addColorStop(0, '#9aa3b8'); wand.addColorStop(1, '#6f788d');
-  g.fillStyle = wand; g.fillRect(x0, 0, W - x0, H);
-  // einzelne Steine, jeder etwas anders getönt, mit hellem Rand oben (Licht) und dunklem Fugenstrich
-  const st = k * 0.35;
-  for (let y = 0, r = 0; y < H; y += st, r++) {
-    for (let x = x0 + (r % 2 ? -st * 0.8 : 0), i = 0; x < W; x += st * 1.6, i++) {
-      const v = rausch(r * 31 + i * 7) * 30 - 15;
-      g.fillStyle = `rgb(${145 + v},${152 + v},${170 + v})`; g.fillRect(x + 1, y + 1, st * 1.6 - 2, st - 2);
-      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 1, y + 1, st * 1.6 - 2, 2);
-      g.fillStyle = 'rgba(30,34,46,.25)'; g.fillRect(x + 1, y + st - 3, st * 1.6 - 2, 2);
+  const x0 = MAUER_X * k, wand = x0 - k * 0.3, stein = '#959dbc';
+  // Schatten der Mauer aufs Gras, Außenwand im Halbdunkel mit Steinlagen
+  g.fillStyle = FZ.lin(g, wand - k * 0.55, 0, wand, 0, [[0, 'rgba(6,8,24,0)'], [1, 'rgba(6,8,24,.5)']]); g.fillRect(wand - k * 0.55, 0, k * 0.55, H);
+  g.fillStyle = FZ.lin(g, wand, 0, x0, 0, [[0, dunkelFarbe(stein, 0.62)], [1, dunkelFarbe(stein, 0.35)]]); g.fillRect(wand, 0, x0 - wand + 1, H);
+  g.strokeStyle = 'rgba(14,8,40,.45)'; g.lineWidth = 1.2; for (let y = 0, i = 0; y < H; y += k * 0.24, i++) { g.beginPath(); g.moveTo(wand, y); g.lineTo(x0, y); g.moveTo(wand + (i % 2 ? 0.1 : 0.2) * k, y); g.lineTo(wand + (i % 2 ? 0.1 : 0.2) * k, y + k * 0.24); g.stroke(); }
+  // Wehrgang: große, unregelmäßige Platten
+  g.fillStyle = dunkelFarbe(stein, 0.55); g.fillRect(x0, 0, W - x0 + 40, H);
+  const ph = k * 0.62;
+  for (let r = 0, y = -k * 0.2; y < H; r++, y += ph) {
+    for (let x = x0 + k * 0.28, i = 0; x < W + 40; i++) {
+      const b = k * (0.62 + rausch(r * 13 + i * 7 + 40) * 0.42), v = rausch(r * 31 + i * 7), f = v > 0.5 ? hellFarbe(stein, Math.round((v - 0.5) * 6) / 14) : dunkelFarbe(stein, Math.round((0.5 - v) * 6) / 12);
+      g.fillStyle = f; g.beginPath(); g.roundRect(x + 1, y + 1, b - 2.5, ph - 2.5, k * 0.06); g.fill();
+      g.fillStyle = 'rgba(255,250,225,.24)'; g.fillRect(x + 3, y + 1.5, b - 7, Math.max(1, k * 0.03)); g.fillRect(x + 1.5, y + 3, Math.max(1, k * 0.03), ph - 7);
+      g.fillStyle = 'rgba(16,10,50,.22)'; g.fillRect(x + 3, y + ph - k * 0.07, b - 7, k * 0.04);
+      if (v > 0.86) { g.strokeStyle = 'rgba(20,12,50,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + b * 0.3, y + ph * 0.2); g.lineTo(x + b * 0.45, y + ph * 0.5); g.lineTo(x + b * 0.38, y + ph * 0.8); g.stroke(); }
+      if (v < 0.1) FZ.ell(g, x + b * 0.2, y + ph * 0.85, k * 0.14, k * 0.05, 'rgba(110,170,80,.6)');
+      x += b;
     }
   }
-  g.fillStyle = F_WAND_SCHATTEN; g.fillRect(x0, 0, W - x0, H);
-  // Wehrgang und Zinnen zur Feldseite
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x0 + k * 0.3, 0, k * 0.12, H);
-  g.fillStyle = '#a7afc2'; g.strokeStyle = '#4d5568'; g.lineWidth = 1.5;
-  for (let y = k * 0.1; y < H; y += k * 0.62) { g.fillRect(x0 - k * 0.2, y, k * 0.24, k * 0.36); g.strokeRect(x0 - k * 0.2, y, k * 0.24, k * 0.36); }
-  g.strokeStyle = '#3d4456'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, H); g.stroke();
-  // Torturm des Helden: das Tor führt unter ihm durch
+  // Brustwehr: Sockel, darauf Zinnen mit heller Oberseite, Vorderseite und Schlagschatten auf dem Gang
+  g.fillStyle = 'rgba(8,4,34,.3)'; g.fillRect(x0 + k * 0.1, 0, k * 0.34, H);
+  g.fillStyle = hellFarbe(stein, 0.2); g.fillRect(x0 - k * 0.12, 0, k * 0.24, H); g.fillStyle = hellFarbe(stein, 0.6); g.fillRect(x0 - k * 0.12, 0, k * 0.05, H);
+  for (let y = k * 0.05; y < H; y += k * 0.66) {
+    g.fillStyle = 'rgba(8,4,34,.34)'; g.beginPath(); g.moveTo(x0 + k * 0.16, y); g.lineTo(x0 + k * 0.5, y + k * 0.2); g.lineTo(x0 + k * 0.5, y + k * 0.52); g.lineTo(x0 + k * 0.16, y + k * 0.44); g.fill();
+    const zb = k * 0.36, zx = x0 - k * 0.2;
+    g.fillStyle = FZ.lin(g, zx, 0, zx + zb, 0, [[0, hellFarbe(stein, 0.68)], [1, hellFarbe(stein, 0.3)]]); g.fillRect(zx, y - k * 0.18, zb, k * 0.34);          // Oberseite
+    g.fillStyle = FZ.lin(g, zx, 0, zx + zb, 0, [[0, stein], [1, dunkelFarbe(stein, 0.5)]]); g.fillRect(zx, y + k * 0.16, zb, k * 0.28);                    // Vorderseite
+    g.strokeStyle = '#241a44'; g.lineWidth = Math.max(1, k * 0.03); g.strokeRect(zx, y - k * 0.18, zb, k * 0.62); g.beginPath(); g.moveTo(zx, y + k * 0.16); g.lineTo(zx + zb, y + k * 0.16); g.stroke();
+  }
+  for (const ty of ECKTURM_Y) eckturm(g, ECKTURM_X * k, ty * k, k);
+  // Torturm des Helden: der Weg endet an seinem Tor
   malHeldenturm(g, HELD.x * k + k / 2, HELD.y * k + k / 2, k);
-  // Ecktürme
-  for (const ty of ECKTURM_Y) {
-    const cx = ECKTURM_X * k, cy = ty * k;
-    g.fillStyle = '#868fa4'; g.strokeStyle = '#4d5568'; g.lineWidth = 2;
-    g.beginPath(); g.arc(cx, cy, k * 0.75, 0, Math.PI * 2); g.fill(); g.stroke();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      g.fillStyle = '#a7afc2'; g.fillRect(cx + Math.cos(a) * k * 0.63 - k * 0.09, cy + Math.sin(a) * k * 0.63 - k * 0.09, k * 0.18, k * 0.18);
-    }
-    g.fillStyle = FZ.rad(g, cx - k * 0.1, cy - k * 0.1, k * 0.45, [[0, '#e05a4a'], [1, '#8a2a20']]); g.beginPath(); g.arc(cx, cy, k * 0.4, 0, Math.PI * 2); g.fill();
-  }
 }
-const ECKTURM_X = NFELD.w - 0.35, ECKTURM_Y = [0.55, 9.45];   // ganz in den Ecken, damit Held und Türme Platz haben
-const F_WAND_SCHATTEN = 'rgba(10, 14, 30, .12)';
+const ECKTURM_X = NFELD.w - 0.35, ECKTURM_Y = [1.5, 9.7];   // Fußpunkt; ganz in den Ecken, damit Held und Türme Platz haben
+function eckturm(g, x, y, k) {
+  const o = { x, unten: y, oben: y - k * 0.75, r: k * 0.62, fl: 0.32, stein: '#959dbc', reihen: 4, zinnen: 10 };
+  FZ.ell(g, x + k * 0.1, y + k * 0.06, k * 0.8, k * 0.3, 'rgba(6,4,30,.45)');
+  turmRumpf(g, o); turmPlattform(g, o); turmZinnen(g, o, false); turmZinnen(g, o, true);
+  g.fillStyle = FZ.lin(g, x - k * 0.6, 0, x + k * 0.6, 0, [[0, '#ff8a6a'], [0.35, '#e0443a'], [1, '#7a1a34']]);   // Kegeldach
+  g.beginPath(); g.moveTo(x, o.oben - k * 1.15); g.lineTo(x + k * 0.6, o.oben - k * 0.14); g.ellipse(x, o.oben - k * 0.14, k * 0.6, k * 0.2, 0, 0, Math.PI); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(80,10,30,.4)'; g.lineWidth = 1; for (const q of [0.35, 0.65]) { g.beginPath(); g.ellipse(x, o.oben - k * 1.15 + k * 1.01 * q, k * 0.6 * q, k * 0.2 * q, 0, 0, Math.PI); g.stroke(); }
+}
 
 // --- Portal: wirbelndes Tor ---
 function zeichnePortal(g, k, x, y, jetzt, neu) {
@@ -299,9 +306,17 @@ function zeichnePortal(g, k, x, y, jetzt, neu) {
   }
 }
 
+// Geschosse des Helden starten oben auf dem Torturm, die der Türme an der Waffe auf der Plattform (nur fürs Bild, einmal je Effekt)
+function vonOben(f) {
+  if (f.hochgesetzt || f.y1 === undefined) return;
+  f.hochgesetzt = true;
+  if (f.x1 === HELD.x && (f.y1 === HELD.y || f.y1 === HELD.y + 1.1)) f.y1 -= HELD_OBEN;
+  else if (Object.values(P.tuerme).some((t) => t.x === f.x1 && t.y === f.y1)) f.y1 -= 0.45;
+}
 // --- Effekte: k = Fortschritt 0…1 (warte = Verzögerung am Anfang, z. B. Einschlag nach dem Flug) ---
 function zeichneEffekt(g, k0, f, px, jetzt, W, H, N) {
   if (f.dauer == null) f.dauer = f.t + DT;
+  vonOben(f);
   let k = 1 - f.t / f.dauer;
   if (f.warte) { const w = f.warte / f.dauer; if (k < w) return; k = (k - w) / (1 - w); }
   const K = k0;   // Feldgröße in Pixeln
@@ -616,6 +631,13 @@ function zeichneEffekt(g, k0, f, px, jetzt, W, H, N) {
     }
     case 'tot': {
       const x = px(f.x), y = px(f.y);
+      // Das Monster fällt nach hinten um, blitzt auf und sinkt weg (statt einfach zu verschwinden)
+      if (f.g && MONSTER_BILD[f.g]) {
+        const s = K * gegnerGroesse(f.g, f.chef), vorn = f.links ? -1 : 1, q = Math.min(1, k * 1.5), hoch = GEGNER[f.g].fliegt ? K * 0.55 * (1 - q) : Math.sin(q * Math.PI) * s * 0.22;
+        const b = monsterFigur(g, f.g, s, 0.15, f.links);
+        g.save(); g.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.45) * 1.9); g.translate(x - vorn * s * 0.22 * q, y + s * 0.4 - hoch); g.rotate(-vorn * 1.45 * q * q); g.scale(1, 1 - Math.max(0, k - 0.55) * 0.9);
+        if (b) figurZeichnen(g, b, 0, -s * 0.4, s, 0.8 * (1 - k)); g.restore();
+      }
       if (einmal) funken(f.x, f.y, 8, { v: 2.5, hoch: 1, life: 0.5, size: 0.05, farben: ['#ffffff', '#ffd84a', '#ff9a5a'] });
       g.globalAlpha = Math.max(0, 1 - k);
       for (let i = 0; i < 8; i++) {
@@ -751,10 +773,10 @@ function zeichneEffekt(g, k0, f, px, jetzt, W, H, N) {
     }
     case 'durch': {
       // 🚪 Ein Monster rennt ins Tor: es läuft weiter Richtung Torbogen, wird kleiner und verschwindet darin
-      const gg = GEGNER[f.g], s = K * (gg.gross || (f.g === 'drache' ? 1.45 : f.g === 'troll' ? 1.0 : 0.6)) * (f.chef ? 2.1 : 1) * (1 - k * 0.6);
-      const zx = px(HELD.x - 1.2), zy = px(HELD.y), x = px(f.x) + (zx - px(f.x)) * k, y = px(f.y) + (zy - px(f.y)) * k;
+      const gg = GEGNER[f.g], s = K * gegnerGroesse(f.g, f.chef) * (1 - k * 0.6);
+      const zx = px(HELD.x - 0.67), zy = px(HELD.y + 0.2), x = px(f.x) + (zx - px(f.x)) * k, y = px(f.y) + (zy - px(f.y)) * k;
       g.globalAlpha = Math.max(0, 1 - k * k);
-      if (!malGegner(g, f.g, x, y, s, jetzt, true, 7)) malSprite(g, gg.ico, x, y, s);
+      if (!malGegner(g, f.g, x, y, s, jetzt * 2, true, 7)) malSprite(g, gg.ico, x, y, s);
       break;
     }
     case 'tor': {
@@ -873,7 +895,7 @@ function nachtLicht(g, k, px, W, H, jetzt, N, tuerme) {
   // Lichtquellen sammeln: [x, y, Radius in Pixeln, Stärke 0..1, Farbe 'r,g,b' oder null]
   const L = [], fl = (s) => 0.88 + 0.12 * Math.sin(jetzt * 13 + s) + 0.05 * Math.sin(jetzt * 31 + s * 2);
   for (const fy of [2.6, 7.4]) L.push([MAUER_X * k, fy * k, k * 2.6 * fl(fy), 0.95, '255,170,80']);   // Fackeln
-  L.push([px(HELD.x), px(HELD.y), k * 3.2, 1, '170,130,255']);                                        // Held auf dem Torturm
+  L.push([px(HELD.x), px(HELD.y - HELD_OBEN * 0.6), k * 3.2, 1, '170,130,255']);                                        // Held auf dem Torturm
   L.push([px(BURG.tor.x), px(BURG.y), k * 2.2, 0.7, '255,190,110']);                                // Tor
   for (const p of PORTALE) if (portalOffen(p, N.n)) L.push([px(p.weg[0][0]), px(p.weg[0][1]), k * 2.2, 0.75, '200,110,255']);
   for (const tw of tuerme) {
@@ -887,6 +909,7 @@ function nachtLicht(g, k, px, W, H, jetzt, N, tuerme) {
   }
   // Zauber und Einschläge leuchten (je nach Fortschritt des Effekts)
   for (const f of N.fx) {
+    vonOben(f);
     const kk = f.dauer ? 1 - f.t / f.dauer : 0, aus = Math.max(0, 1 - kk);
     if (f.typ === 'feuerball') {
       if (kk < 0.38) { const p = kk / 0.38; L.push([px(f.x1 + (f.x2 - f.x1) * p), px(f.y1 + (f.y2 - f.y1) * p) - Math.sin(p * Math.PI) * k * 1.6, k * 2.0, 1, '255,150,60']); }
@@ -1041,10 +1064,10 @@ function zeichneNacht(cv, N, opt = {}) {
     const bau = TURM_BAU[i] && !opt.mini ? (performance.now() / 1000 - TURM_BAU[i]) / 0.7 : 1;   // die kleine Vorschau malt nur einmal – dort fertig zeigen
     if (bau < 1) {
       g.save(); g.beginPath(); g.rect(x - a * 2.5, y - a * 4, a * 5, a * 5.05); g.clip();
-      mitUmriss(g, () => malTurm(g, tw.art, turmStufe(tw), x, y + a * 0.2 + (1 - bau) * (1 - bau) * a * 2.6, a, jetzt, false, tw.wahl));
+      malTurm(g, tw.art, turmStufe(tw), x, y + a * 0.2 + (1 - bau) * (1 - bau) * a * 2.6, a, jetzt, false, tw.wahl);
       g.restore();
       for (let j = 0; j < 7; j++) { const w = (j / 7) * Math.PI * 2; FZ.kreis(g, x + Math.cos(w) * a * (0.8 + bau), y + a * 1.0 + Math.sin(w) * a * 0.3 * (1 + bau), a * (0.25 + bau * 0.2), `rgba(210,190,150,${0.6 * (1 - bau)})`); }
-    } else mitUmriss(g, () => malTurm(g, tw.art, turmStufe(tw), x, y + a * 0.2, a, jetzt, schuss, tw.wahl));   // gezeichnet (figuren.js)
+    } else malTurm(g, tw.art, turmStufe(tw), x, y + a * 0.2, a, jetzt, schuss, tw.wahl);   // gezeichnet (figuren.js)
     // 🐉 Vom Feueratem getroffen: verkohlt, Rauch steigt auf, schießt nicht
     const nt = N?.tuerme?.find((t) => t.slot === tw.slot && !t.burg);
     if (nt?.verkohlt > 0 && !opt.mini) {
@@ -1078,9 +1101,10 @@ function zeichneNacht(cv, N, opt = {}) {
   // Held auf der Mauer, Uralter Baum daneben
   const held = N ? N.held : null, gross = held && held.anim > 0 ? 1.1 : 1;
   malHeldenturmGlanz(g, px(HELD.x), px(HELD.y), k, jetzt);
-  mitUmriss(g, () => malHeld(g, px(HELD.x), px(HELD.y), k * 1.3 * gross, jetzt, gross > 1));   // gezeichnete Figur (figuren.js)
+  malHeld(g, px(HELD.x), px(HELD.y - HELD_OBEN) - (gross - 1) * k * 0.6, k * 1.3 * gross, jetzt, gross > 1);   // gezeichnete Figur (figuren.js)
   // 👥 Schattenklon neben dem Helden: durchsichtig und lila
-  if (N ? N.T.klon : talentWerte().klon) malHeld(g, px(HELD.x + 0.35), px(HELD.y + 0.5), k * 0.75, jetzt + 1, false, true);
+  if (N ? N.T.klon : talentWerte().klon) malHeld(g, px(HELD.x + 0.62), px(HELD.y - HELD_OBEN + 0.3), k * 0.8, jetzt + 1, false, true);
+  malHeldenturmVorn(g, px(HELD.x), px(HELD.y), k, jetzt);
   if (N ? N.T.baum : talentWerte().baum) malSprite(g, '🌳', px(BURG.x - 1.3), px(BURG.y + 1.5), k * 1.05);
   // 🦉 Wächtereule (Wunder): kreist über der Burg
   if (N ? N.T.drachling : schatzSumme('drachling')) malSprite(g, '🐲', px(BURG.x - 1 + Math.sin(jetzt * 1.3) * 0.4), px(BURG.y + 2 + Math.cos(jetzt * 1.1) * 0.3), k * 0.65, false);
@@ -1089,33 +1113,41 @@ function zeichneNacht(cv, N, opt = {}) {
   // 🌙 Nachtstimmung mit echtem Licht (2026-11-13, Nutzerwunsch „auf Hochglanz“): dunkle Nacht, Lichtinseln an Fackeln,
   // Held, Türmen, Portalen, brennendem Boden – und jeder Zauber erhellt beim Einschlag die Umgebung (nachtLicht)
   nachtLicht(g, k, px, W, H, jetzt, N, tuerme);
-  // Gegner (von oben nach unten, damit vordere vorne stehen)
-  for (const e of N.feinde.slice().sort((a, b) => (GEGNER[a.g].fliegt ? 99 : 0) + a.y - (GEGNER[b.g].fliegt ? 99 : 0) - b.y)) {   // 🦇 Flieger über allen anderen
-    // dicke Bosse: Drache, Troll und Anführer deutlich größer (Nutzerwunsch)
-    const gg = GEGNER[e.g], s = k * (gg.gross || (e.g === 'drache' ? 1.45 : e.g === 'troll' ? 1.0 : 0.6)) * (e.chef ? 2.1 : 1), x = px(e.x);
+  // Gegner (von oben nach unten, damit vordere vorne stehen): erst alle Schatten, dann alle Figuren
+  for (const e of N.feinde) {
+    const gg = GEGNER[e.g], s = k * gegnerGroesse(e.g, e.chef);
     // 🦇 Flieger schweben hoch über ihrem Schatten; liegen sie am Boden (betäubt, eingefroren, weggepustet), sinken sie herab
-    const hoehe = gg.fliegt ? (amBoden(e) ? 0 : k * (0.55 + Math.sin(jetzt * 2.5 + e.id) * 0.08)) : 0, y = px(e.y) - hoehe;
-    const hupf = e.stun > 0 || gg.fliegt ? 0 : Math.abs(Math.sin(jetzt * 8 + e.id)) * k * 0.07;
-    g.fillStyle = gg.fliegt && hoehe ? 'rgba(0,0,0,.2)' : 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + hoehe + s * 0.42, s * (hoehe ? 0.3 : 0.42), s * (hoehe ? 0.09 : 0.13), 0, 0, Math.PI * 2); g.fill();
+    const hoehe = gg.fliegt ? (amBoden(e) ? 0 : k * (0.55 + Math.sin(jetzt * 2.5 + e.id) * 0.08)) : 0;
+    const kampf = !(e.stun > 0) && (e.amMauer || (e.gehalten && e.gehalten.ziel === e && Math.hypot(e.gehalten.x - e.x, e.gehalten.y - e.y) < 0.7));
+    // Ausholen und Zuschlagen: Bosse am Tor im Takt ihrer Schläge, im Nahkampf fortlaufend
+    const uhr = (jetzt * 1.6 + e.id * 0.3) % 1, hieb = !kampf ? 0 : e.amMauer ? Math.max(0, 1 - Math.abs((e.torUhr ?? 1) - 0.15) * 3) : uhr < 0.5 ? Math.sin(uhr * Math.PI * 2) : 0;
+    const p = SCHRITT_ZEIT[e.g] ? (e.stun > 0 ? 0 : jetzt * SCHRITT_ZEIT[e.g]) + e.id * 0.37 : e.d * SCHRITT_WEG[e.g] / (e.chef ? 1.8 : 1) + e.id * 0.37;
+    const figur = monsterFigur(g, e.g, s, p, e.rechts === false, hieb);
+    e.bild = { gg, s, hoehe, kampf, hieb, figur };
+    if (figur) figurSchatten(g, figur, px(e.x), px(e.y), s, hoehe ? 0.42 : 0.41, hoehe ? 0.2 : 0.34, hoehe ? 0.6 : 1);
+  }
+  for (const e of N.feinde.slice().sort((a, b) => (GEGNER[a.g].fliegt ? 99 : 0) + a.y - (GEGNER[b.g].fliegt ? 99 : 0) - b.y)) {   // 🦇 Flieger über allen anderen
+    const { gg, s, hoehe, kampf } = e.bild, x = px(e.x), y = px(e.y) - hoehe, hupf = 0;
     if (e.stun > 0 && e.eis) { g.fillStyle = 'rgba(180,240,255,.65)'; g.beginPath(); g.arc(x, y, s * 0.62, 0, Math.PI * 2); g.fill(); }
     else if (e.bremse > 0) { g.fillStyle = 'rgba(120,200,255,.35)'; g.beginPath(); g.arc(x, y, s * 0.56, 0, Math.PI * 2); g.fill(); }
     if (e.fluch > 0) { g.strokeStyle = 'rgba(190, 120, 255, .8)'; g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); g.arc(x, y, s * 0.5, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
     if (e.gift > 0 || e.gifS > 0) { g.fillStyle = 'rgba(150,230,70,.35)'; g.beginPath(); g.arc(x, y, s * 0.5, 0, Math.PI * 2); g.fill(); }
     if (e.gifS > 0) { g.font = `bold ${Math.round(k * 0.26)}px sans-serif`; g.fillStyle = '#b8ff8a'; g.textAlign = 'center'; g.fillText(`🧪${Math.round(e.gifS)}`, x, y + s * 0.62); }   // Giftschichten
     if (e.stun > 0 && !e.eis) { g.fillStyle = 'rgba(190,160,255,.4)'; g.beginPath(); g.arc(x, y, s * 0.58, 0, Math.PI * 2); g.fill(); }
-    let gemalt = false;
     // 👑 Boss-Eigenheiten (nacht.js BOSS_ART) sichtbar: Nebelgestalt halb durchsichtig, Luftholen glüht, Schildwall, Rasen
     if (e.atem > 0) { const gl = g.createRadialGradient(x, y, 0, x, y, s * 0.9); gl.addColorStop(0, `rgba(255,140,40,${0.35 + 0.25 * Math.sin(jetzt * 14)})`); gl.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, s * 0.9, 0, Math.PI * 2); g.fill(); }
     if (e.nebel > 0) g.globalAlpha = 0.35;
-    mitUmriss(g, () => { gemalt = malGegner(g, e.g, x, y - hupf, s, jetzt, e.rechts !== false, e.id); });   // gezeichnet mit Umriss (figuren.js)
-    if (!gemalt) malSprite(g, gg.ico, x, y - hupf, s, e.rechts);
+    // Körpersprache: Treffer stößt die Figur zurück und staucht sie, beim Hieb wirft sie sich nach vorn (beides nur Bild)
+    const tr = Math.max(0, e.getroffen || 0) / 0.12, vorn = e.rechts === false ? -1 : 1, hieb = e.bild.hieb;
+    g.save(); g.translate(x + vorn * s * (hieb * 0.12 - tr * 0.07), y + s * 0.42);
+    g.rotate(vorn * (hieb * 0.14 - tr * 0.1)); g.scale(1 + tr * 0.07, 1 - tr * 0.09);
+    if (e.bild.figur) figurZeichnen(g, e.bild.figur, 0, -s * 0.42, s, tr * 0.75);
+    else malSprite(g, gg.ico, 0, -s * 0.42, s, e.rechts);
+    g.restore();
     g.globalAlpha = 1;
     if (e.schildwall > 0) { g.strokeStyle = 'rgba(160,210,255,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, s * 0.6, Math.PI * 0.6, Math.PI * 1.4); g.stroke(); malSprite(g, '🛡️', x - s * 0.55, y, k * 0.4); }
     if (e.atem > 0) malSprite(g, '🔥', x + s * 0.45, y - s * 0.25, k * (0.3 + 0.1 * Math.sin(jetzt * 12)));
     if (e.rasend > 0) malSprite(g, '💢', x + s * 0.4, y - s * 0.5, k * 0.24);
-    if (e.getroffen > 0) {   // Treffer: kurz weiß aufblitzen
-      g.fillStyle = `rgba(255, 255, 255, ${e.getroffen * 4})`; g.beginPath(); g.arc(x, y - hupf, s * 0.42, 0, Math.PI * 2); g.fill();
-    }
     if (e.stun > 0 && !e.eis) malSprite(g, e.wurzel > 0 ? '🪢' : '💫', x + Math.cos(jetzt * 9) * s * 0.3, y - s * 0.6, k * 0.3);
     if (gg.boss || e.chef) malSprite(g, '👑', x, y - s * 0.72, k * 0.32);
     if (e.elite) { g.strokeStyle = 'rgba(255,216,74,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, s * 0.55, 0, Math.PI * 2); g.stroke(); malSprite(g, ELITE_INFO[e.elite].ico, x + s * 0.42, y - s * 0.55, k * 0.24); }   // ⭐ Elite: goldener Ring + Eigenschaft
@@ -1128,7 +1160,7 @@ function zeichneNacht(cv, N, opt = {}) {
       malSprite(g, '🛡️', x + s * 0.42, y - s * 0.5, k * 0.24);
     }
     if (e.brand > 0) malSprite(g, '🔥', x + s * 0.25, y - s * 0.2 - Math.abs(Math.sin(jetzt * 10 + e.id)) * 3, k * 0.24);
-    const bw = Math.max(k * 0.6, s * 0.9), r = Math.max(0, e.hp / e.max), by = y - s * 0.62 - 6;
+    const bw = Math.min(k * 1.6, Math.max(k * 0.5, s * 0.72)), r = Math.max(0, e.hp / e.max), by = y - s * 0.66 - 6;
     g.fillStyle = '#1b0f14'; g.fillRect(x - bw / 2 - 1, by, bw + 2, 6);
     g.fillStyle = farbe(r > 0.5 ? 'gut' : r > 0.25 ? 'mittel' : 'schlecht'); g.fillRect(x - bw / 2, by + 1, bw * r, 4);
   }
@@ -1138,11 +1170,12 @@ function zeichneNacht(cv, N, opt = {}) {
     const x = px(s.x), y = px(s.y);
     // Erschöpfter Soldat: ruht sich am Posten aus, bis er wieder aufsteht
     if (s.tot > 0) { g.globalAlpha = 0.45; malSprite(g, '💤', px(s.px), px(s.py), k * 0.42); g.globalAlpha = 1; continue; }
-    const kampf = s.ziel && Math.hypot(s.ziel.x - s.x, s.ziel.y - s.y) < 0.5, hieb = kampf ? Math.sin(jetzt * 14 + s.id) * k * 0.06 : 0;
-    malSoldat(g, x, y, k * 0.55, jetzt, hieb, s.ziel ? s.ziel.x < s.x : true);   // gezeichnet (figuren.js)
+    const kampf = s.ziel && Math.hypot(s.ziel.x - s.x, s.ziel.y - s.y) < 0.5, hieb = kampf ? Math.max(0, Math.sin(jetzt * 11 + s.id)) : 0;
+    const geht = !kampf && Math.hypot((s.bx ?? s.x) - s.x, (s.by ?? s.y) - s.y) > 0.002; s.bx = s.x; s.by = s.y;
+    malSoldat(g, x, y, k * 0.72, jetzt + s.id * 0.3, hieb, s.ziel ? s.ziel.x < s.x : true, geht);   // gezeichnet (figuren.js)
     const r = Math.max(0, s.hp / s.max), bw = k * 0.5;
-    g.fillStyle = '#10203a'; g.fillRect(x - bw / 2 - 1, y - k * 0.45, bw + 2, 5);
-    g.fillStyle = '#6ec6ff'; g.fillRect(x - bw / 2, y - k * 0.45 + 1, bw * r, 3);
+    g.fillStyle = '#10203a'; g.fillRect(x - bw / 2 - 1, y - k * 0.6, bw + 2, 5);
+    g.fillStyle = '#6ec6ff'; g.fillRect(x - bw / 2, y - k * 0.6 + 1, bw * r, 3);
   }
   // 👑 Turm-Fähigkeit bereit (von Hand): pulsierender Knopf über dem Turm
   for (const tw of N.tuerme) {

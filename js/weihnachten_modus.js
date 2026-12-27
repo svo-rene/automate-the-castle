@@ -235,12 +235,7 @@ if (WEIHNACHTEN) {
   };
 
   // ⛄ Eisbart zeichnen (alle Trolle dieser Nacht sind Eisbart)
-  const malGegner0 = malGegner;
-  malGegner = function (g, art, x, y, s, t, rechts = true, id = 0) {
-    if (art !== 'troll') return malGegner0(g, art, x, y, s, t, rechts, id);
-    xmasSchneemann(g, x, y, s, t);
-    return true;
-  };
+  MONSTER_BILD.troll = xmasSchneemann;
 }
 
 // Tipps nach einer Niederlage: erst allgemein, dann immer genauer (kein fertiger Bauplan – den kennt nur die Lehrkraft)
@@ -250,19 +245,21 @@ const XMAS_TIPPS = [
   'Schaut, wo die Monster durchkommen: Türme gehören in die Kurven nah am Weg, dort treffen sie am längsten. Ein 🧊 Eisturm vor euren stärksten Türmen hält die Gegner dort fest. Und prüft, ob jeder Turm wirklich ausgebaut ist, bevor ihr einen neuen kauft.',
 ];
 
-function xmasSchneemann(g, x, y, s, t) {
-  const wipp = Math.sin(t * 6) * s * 0.02;
-  const kreis = (cx, cy, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); };
-  const schnee = (cy, r) => { const v = g.createRadialGradient(x - r * 0.3, cy - r * 0.3, r * 0.1, x, cy, r); v.addColorStop(0, '#ffffff'); v.addColorStop(1, '#bcd3f0'); kreis(x, cy, r, v); };
-  schnee(y + s * 0.22, s * 0.3);
-  schnee(y - s * 0.12 + wipp, s * 0.22);
-  schnee(y - s * 0.4 + wipp, s * 0.16);
-  g.fillStyle = '#c0392b'; g.fillRect(x - s * 0.17, y - s * 0.3 + wipp, s * 0.34, s * 0.06);   // Schal
-  g.fillRect(x + s * 0.06, y - s * 0.28 + wipp, s * 0.07, s * 0.18);
-  g.fillStyle = '#1d1d2b'; g.fillRect(x - s * 0.17, y - s * 0.58 + wipp, s * 0.34, s * 0.05); g.fillRect(x - s * 0.11, y - s * 0.78 + wipp, s * 0.22, s * 0.22);   // Hut
-  kreis(x - s * 0.06, y - s * 0.43 + wipp, s * 0.025, '#111'); kreis(x + s * 0.06, y - s * 0.43 + wipp, s * 0.025, '#111');
-  g.fillStyle = '#ff8c1a'; g.beginPath(); g.moveTo(x, y - s * 0.39 + wipp); g.lineTo(x + s * 0.17, y - s * 0.37 + wipp); g.lineTo(x, y - s * 0.35 + wipp); g.fill();   // Möhre
-  for (const k of [-0.05, 0.05, 0.15]) kreis(x, y - s * 0.12 + k * s + wipp, s * 0.02, '#111');
+// Maße und Phase wie in plastik.js: (0, 0) = Mitte, p = Schritt 0…1, hieb = 0…1 Zuschlagen
+function xmasSchneemann(g, p, hieb) {
+  const w = p * TAU, b = -Math.abs(Math.sin(w)) * 0.07;
+  g.save(); g.translate(0, b); g.rotate(Math.sin(w) * 0.05 - hieb * 0.1);
+  glied(g, '#8a5a34', 0.09, [-0.4, -0.2], [-0.92, -0.42 + Math.sin(w) * 0.06], [-1.12, -0.72]); glied(g, '#8a5a34', 0.07, [-0.92, -0.42 + Math.sin(w) * 0.06], [-1.2, -0.42]);
+  kugel(g, 0, 0.42 - b, 0.68, 0.5, '#d4e6ff'); kugel(g, 0, -0.18, 0.5, 0.44, '#dcebff');
+  for (const y of [-0.24, -0.02, 0.24]) kugel(g, 0.14, y, 0.06, 0.06, '#2a2440');
+  g.save(); g.translate(0.38, -0.2); g.rotate(-hieb * 0.9); glied(g, '#8a5a34', 0.09, [0, 0], [0.5, -0.12 + Math.sin(w) * 0.06], [0.78, -0.42]); glied(g, '#8a5a34', 0.07, [0.5, -0.12 + Math.sin(w) * 0.06], [0.84, -0.1]); g.restore();
+  kugel(g, 0.03, -0.72, 0.4, 0.36, '#e6f0ff');
+  form(g, '#ee3a3a', [[-0.36, -0.52], [0, -0.34, 0.42, -0.52], [0.42, -0.38], [0, -0.2, -0.36, -0.38]]); form(g, '#ee3a3a', [[0.16, -0.36], [0.36, -0.38], [0.42 + Math.sin(w) * 0.05, 0.08], [0.2 + Math.sin(w) * 0.05, 0.1]]);   // Schal
+  form(g, '#ff8c1a', [[0.12, -0.76], [0.62, -0.64], [0.12, -0.6]]);   // Möhre
+  blick(g, -0.04, -0.82, 0.09, { boese: true, iris: '#2a6ad0', braue: '#4a5a90' }); blick(g, 0.26, -0.82, 0.08, { iris: '#2a6ad0' });
+  for (const x of [-0.14, 0, 0.14, 0.26]) form(g, '#c8ecff', [[x - 0.06, -0.58], [x + 0.06, -0.58], [x, -0.3 - Math.abs(x - 0.06) * -0.3]]);   // Eiszapfen-Bart
+  kugel(g, 0.02, -1.02, 0.48, 0.1, '#3a3f6a'); form(g, '#3a3f6a', [[-0.28, -1.02], [-0.32, -1.5], [0.02, -1.58, 0.36, -1.5], [0.32, -1.02]]); form(g, '#ee3a3a', [[-0.29, -1.08], [0.33, -1.08], [0.335, -1.2], [-0.3, -1.2]]);   // Hut
+  g.restore();
 }
 
 function xmasZahlKarte(mauer) {
