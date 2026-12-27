@@ -78,7 +78,11 @@ const schatzSchonWunder = (id) => {
 };
 function schatzMods() {
   if (typeof P === 'undefined' || !P) return [];
-  return Object.keys(SCHAETZE).filter(schatzHat).map((id) => SCHAETZE[id].mod);
+  // Abzeichenlisten nur einmal je Aufruf aufbauen (nicht je Schatz über schatzHat): läuft in jedem Bild und bei jeder Platzprüfung,
+  // der Finger zum ersten Turm ließ das Spiel sonst über eine Sekunde stehen, auf Tablets über fünf
+  const frei = new Set();
+  for (const art of ['stern', 'kampf']) if (abzLeiterDa(art)) { const w = abzWert(art); for (const a of abzListe(art)) if (w >= a.ab) frei.add(a.schatz); }
+  return Object.keys(SCHAETZE).filter((id) => frei.has(id) && (SCHAETZE[id].preis === 0 || !!P.schaetze?.[id])).map((id) => SCHAETZE[id].mod);
 }
 const schatzSumme = (key) => schatzMods().reduce((s, m) => s + (typeof m[key] === 'number' ? m[key] : 0), 0);
 
