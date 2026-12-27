@@ -185,7 +185,7 @@ const heftFragen = (h) => {
   const z = (h.fragen || []).map((f) => {
     let soll = '';
     try { soll = f.art === 'wahl' ? f.optionen[f.richtig] : f.art === 'zahl' ? f.soll() : ''; } catch (e) { soll = ''; }
-    return soll === '' || soll == null ? '' : `<li>${esc(f.text)} <b>✔ ${esc(String(soll))}</b></li>`;
+    return soll === '' || soll == null ? '' : `<li>${esc(f.text)} <b>✔&nbsp;${esc(String(soll))}</b></li>`;
   }).filter(Boolean);
   return z.length ? `<ul class="hfragen">${z.join('')}</ul>` : '';
 };

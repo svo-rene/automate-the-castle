@@ -807,7 +807,7 @@ textarea.codefeld { font-size: .8em; word-break: break-all; resize: none; }
 .hmpfeil { font: 12px 'JetBrains Mono', monospace; color: #1a2040; text-align: center; line-height: 1.3; }
 .hfragen { margin: 4px 0; padding-left: 20px; font-size: 13px; }
 .hfragen li { margin: 2px 0; }
-.hfragen b { color: #1d6a2a; white-space: nowrap; }
+.hfragen b { color: #1d6a2a; overflow-wrap: anywhere; }
 .hmpfeil span { font-size: 22px; line-height: 1; }
 .hmneu { background: #ffe27a; border-radius: 3px; padding: 0 2px; }
 .hmbild .umlklasse, .hmbild .objkarte { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
