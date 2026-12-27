@@ -3,6 +3,9 @@
 // Feste Schritte von DT Sekunden: Vorschau (simNacht) und Live-Nacht rechnen genau gleich.
 
 const DT = 0.05;
+// 🔥 So viele brennende Felder wirken höchstens gleichzeitig auf ein Monster (die stärksten zuerst). Vorher zählte jedes Feld voll:
+// Steinregen und schnelle Katapulte stapelten sie, und kein Ruhm der Welt machte die Nacht noch schwer (gemessen 2026-12-27).
+const FEUER_STAPEL = 3;
 for (const p of PORTALE) {
   p.len = 0;
   for (let i = 1; i < p.weg.length; i++) p.len += Math.hypot(p.weg[i][0] - p.weg[i - 1][0], p.weg[i][1] - p.weg[i - 1][1]);
@@ -194,7 +197,7 @@ function nachtZustand(n) {
   // ⭐ Ruhm: stärkere Monster, dafür mehr XP, Kopfgeld und Beute (data.js). In der Kampagne höchstens ×RUHM_KAMPAGNE_MAX
   // (Nutzer 2026-11-15: „im Endlosspiel darf es eng werden, in der Kampagne nicht“)
   const rf = n <= KAMPAGNE ? Math.min(RUHM_KAMPAGNE_MAX, ruhmFaktor()) : ruhmFaktor();
-  const ruhmTempo = n <= KAMPAGNE || ENDLOS ? 1 : 1 + RUHM_TEMPO * ruhm();
+  const ruhmTempo = n <= KAMPAGNE || ENDLOS ? 1 : Math.min(RUHM_TEMPO_MAX, 1 + RUHM_TEMPO * ruhm() + RUHM_TEMPO_STEIL * Math.max(0, ruhm() - RUHM_STEIL_AB));
   const schwach = (n === P.nacht ? 1 - schwaechung() : 1) * schwierig().leben * rf;   // ⚔️ Schwierigkeit (data.js)
   const wellen = wellenFuer(n).map((gruppen) => {
     const spawns = [];
@@ -203,7 +206,7 @@ function nachtZustand(n) {
   });
   const N = { n, t: 0, wt: 0, hp: 0, max: 0, wellen, welle: 0, spawns: wellen[0], si: 0, nr: 0, feinde: [], fx: [], feuer: [], tuerme: [], soldaten: [], meteore: [], regen: [],
     zauber: [], schaden: {}, besiegt: 0, xp: 0, uhr: {}, ende: null, luecke: 0, halt: false, spaeher: spaeherAktiv(),
-    gold: 0, goldGezahlt: 0, goldJe: nachtGoldJe() * ruhmLohn(), ruhm: ruhmLohn(), ruhmLeben: rf, elite: { anteil: ENDLOS || n <= KAMPAGNE ? 0 : eliteAnteil(), art: ELITE_ARTEN[n % ELITE_ARTEN.length] }, ruhmTempo,
+    gold: 0, goldGezahlt: 0, goldJe: nachtGoldJe() * ruhmLohn(), ruhm: ruhmLohn(), ruhmLeben: rf, anteil: anteilFaktor(rf), elite: { anteil: ENDLOS || n <= KAMPAGNE ? 0 : eliteAnteil(), art: ELITE_ARTEN[n % ELITE_ARTEN.length] }, ruhmTempo,
     levelStart: heldLevel().level };   // XP kommen schon in der Pause aufs Konto – die Ergebniskarte vergleicht mit dem Level vom Nachtbeginn
   // 🎯 Erzfeind (Wegknoten): die häufigste Monsterart dieser Nacht
   const zahl = {};
@@ -573,7 +576,7 @@ function meteorSchritt(N) {
     if ((m.t -= DT) > 0) continue;
     const dmg = METEOR_DMG * (1 + (T.met_dmg || 0)) * m.mal, treffer = nahe(N, m.x, m.y, m.r);
     for (const e of treffer) {
-      treffe(N, e, dmg + e.max * ZAUBER_PROZ.meteor * Math.min(1, m.mal), 'feuer', 'meteor');
+      treffe(N, e, dmg + e.max * ZAUBER_PROZ.meteor * N.anteil * Math.min(1, m.mal), 'feuer', 'meteor');
       if (T.met_stun) betaeube(e, T.met_stun);              // 💫 Wuchtiger Einschlag
       if (T.met_zuend) brennen(e, 3, T.met_zuend);          // 🌶️ Zünder
       if (T.hoelle) e.fluch = Math.max(e.fluch || 0, 3);    // 🟣 Schattenflamme
@@ -588,7 +591,7 @@ function meteorSchritt(N) {
 function eisbombe(N, x, y, r, mal = 1) {
   const T = N.T, dauer = (EIS_DAUER + (T.eb_dauer || 0)) * (mal < 1 ? 0.5 : 1), dmg = 5 * (1 + (T.alle_dmg || 0)) * mal;
   for (const e of nahe(N, x, y, r)) {
-    treffe(N, e, dmg + e.max * ZAUBER_PROZ.eisbombe, 'eis', 'eisbombe');
+    treffe(N, e, dmg + e.max * ZAUBER_PROZ.eisbombe * N.anteil, 'eis', 'eisbombe');
     betaeube(e, dauer, true); e.eis = true;
     if (fliegt(e)) e.unten = Math.max(e.unten || 0, dauer);
     bremse(e, { bremse: dauer + 2, bremsFaktor: 0.5 });
@@ -607,7 +610,7 @@ function kettenblitz(N, erstes, kraft) {
   // 🔱 Gabelblitz: eine zweite Kette ab dem ersten Ziel
   if (T.kb_gabel) blitzkette(N, erstes, laenge - 1, getroffen, erstes);
   for (const e of getroffen) {
-    treffe(N, e, dmg + e.max * ZAUBER_PROZ.kettenblitz, 'blitz', 'kettenblitz');   // Prozent-Teil fest (nicht × Heldenstärke – sonst wächst er schneller als jedes Monster)
+    treffe(N, e, dmg + e.max * ZAUBER_PROZ.kettenblitz * N.anteil, 'blitz', 'kettenblitz');   // Prozent-Teil fest (nicht × Heldenstärke – sonst wächst er schneller als jedes Monster)
     betaeube(e, 0.6);   // kurzer Schlag
     if (fliegt(e)) e.unten = Math.max(e.unten || 0, BLITZ_UNTEN);
     if (T.funkenflug) N.feuer.push({ x: e.x, y: e.y, r: 0.55, t: 1.5, dps: T.funkenflug, q: 'funken' });   // 🎇 Funkenflug
@@ -632,7 +635,7 @@ function regenSchritt(N) {
     p.uhr = SALVEN_TAKT; p.i++;
     const letzte = p.i >= p.salven, ziele = nahe(N, p.x, p.y, p.r);
     for (const e of ziele) {
-      treffe(N, e, 6 * p.mal + e.max * ZAUBER_PROZ.pfeilregen, 'pfeil', 'pfeilregen', true);
+      treffe(N, e, 6 * p.mal + e.max * ZAUBER_PROZ.pfeilregen * N.anteil, 'pfeil', 'pfeilregen', true);
       if (T.frostpfeile) { bremse(e, { bremse: T.frostpfeile, bremsFaktor: 0.5 }); kombo(N, 'frostpfeile', e.x, e.y, 8); }
       if (T.wechselpfeile) { if (p.i % 2) brennen(e, 3, 4); else { betaeube(e, 0.4, true); e.eis = true; } kombo(N, 'wechsel', e.x, e.y, 6); }
       if (N.schild > 0 && T.eisfestung) { betaeube(e, T.eisfestung, true); e.eis = true; kombo(N, 'eisfestung', e.x, e.y, 6); }
@@ -744,7 +747,7 @@ function treffe(N, e, dmg, art, quelle, durch = false, tick = false) {
     // 💥 Zündgas: Feuer lässt das Gift explodieren – Schaden wie einige Sekunden Gift (je Gegner höchstens einmal je s)
     if (N.T.zuendgas && art === 'feuer' && e.gifS > 0 && quelle !== 'zuendgas' && (e.gasUhr ?? -9) < N.t - 1) {
       e.gasUhr = N.t;
-      for (const o of nahe(N, e.x, e.y, 1.2)) treffe(N, o, e.gifDps * e.gifS * N.T.zuendgas, 'gift', 'zuendgas');
+      for (const o of nahe(N, e.x, e.y, 1.2)) treffe(N, o, e.gifDps * e.gifS * N.T.zuendgas * (o === e ? 1 : 0.4), 'gift', 'zuendgas');   // Nachbarn weniger, sonst wächst es mit der Gruppe im Quadrat
       N.fx.push({ typ: 'boom', x: e.x, y: e.y, r: 1.2, t: 0.35, farbe: '140, 255, 90' });
     }
     // 🌀 Überladung: der 3. Blitztreffer betäubt
@@ -772,7 +775,16 @@ function treffe(N, e, dmg, art, quelle, durch = false, tick = false) {
 function betaeube(e, s, eis = false) {
   const g = GEGNER[e.g];
   s *= (g.boss && !e.stunVoll ? 0.3 : e.chef && !e.stunVoll ? 0.5 : 1) * (eis ? 1 - (g.res.eis || 0) / 100 : 1) * (g.flink ? 0.5 : 1);   // 🦊 flink: schüttelt Betäuben schneller ab
-  e.stun = Math.max(e.stun, s);
+  // 🪨 Abgehärtet (data.js haerte, erst bei höherem Ruhm): je länger ein Monster schon stillstand, desto kürzer wirkt das nächste Mal
+  if (e.haerte) s /= 1 + e.haerte * (e.stunSumme || 0) * 0.5;
+  if (s > e.stun) { e.stunSumme = (e.stunSumme || 0) + s - Math.max(0, e.stun); e.stun = s; }
+}
+// 💨 Zurückstoßen: jeder weitere Stoß beim selben Monster wirkt schwächer – sonst schieben zwei schnelle Kanonen alles
+// endlos zurück und keine Nacht wird je schwer (gemessen: drei Viertel des Wegs wurden zurückgeschoben)
+const STOSS_MUEDE = 0.25;
+function stosse(e, weit) {
+  e.d = Math.max(0, e.d - weit / (1 + STOSS_MUEDE * (e.stossN || 0)));
+  e.stossN = (e.stossN || 0) + 1;
 }
 function bremse(e, s) {
   const dauer = s.bremse * (1 - (GEGNER[e.g].res.eis || 0) / 100) * (1 + e.bremsPlus);
@@ -828,7 +840,7 @@ function schiesse(N, tw) {
           treffe(N, e, dmg, art, q);
           if (s.stun) betaeube(e, s.stun);
           // 🌬️ Rückstoß
-          if (s.rueckstoss && !istBoss(e)) { e.d = Math.max(0, e.d - s.rueckstoss); e.unten = FLIEGER_UNTEN; }
+          if (s.rueckstoss && !istBoss(e)) { stosse(e, s.rueckstoss); e.unten = FLIEGER_UNTEN; }
         }
       };
       knall(z.x, z.y, s.flaeche, s.dmg);
@@ -862,7 +874,7 @@ function schiesse(N, tw) {
     const ziele = s.front ? inReichweite : nahe(N, ziel.x, ziel.y, s.flaeche).filter((e) => !imPortalNebel(e.x, e.y));
     for (const e of ziele) {
       treffe(N, e, s.dmg, art, q);
-      if (!istBoss(e) && (e.gepustet || 0) < s.stoesse) { e.gepustet = (e.gepustet || 0) + 1; e.d = Math.max(0, e.d - s.rueckstoss); e.unten = FLIEGER_UNTEN; }
+      if (!istBoss(e) && (e.gepustet || 0) < s.stoesse) { e.gepustet = (e.gepustet || 0) + 1; stosse(e, s.rueckstoss); e.unten = FLIEGER_UNTEN; }
       else if (fliegt(e)) e.unten = FLIEGER_UNTEN;   // 🌪️ der Wind drückt Flieger auch ohne Rückstoß kurz zu Boden
       if (s.stun) betaeube(e, s.stun);
       if (s.bremse) bremse(e, s);
@@ -965,7 +977,7 @@ function turmFaehig(N, tw) {
     if (!e) return false;
     for (const o of nahe(N, e.x, e.y, 2)) {
       if (imPortalNebel(o.x, o.y)) continue;
-      o.d = Math.max(0, o.d - (istBoss(o) ? 1.25 : 2.5)); betaeube(o, 0.5); o.unten = FLIEGER_UNTEN;
+      stosse(o, istBoss(o) ? 1.25 : 2.5); betaeube(o, 0.5); o.unten = FLIEGER_UNTEN;
       treffe(N, o, s.dmg * 2, 'wind', String(tw.slot));
     }
     N.fx.push({ typ: 'frostring', x: e.x, y: e.y, r: 2, t: 0.9, farbe: '210, 255, 230' }, { typ: 'text', x: e.x, y: e.y - 0.7, text: '🌪️ Tornado!', farbe: '#dfffe8', t: 1 });
@@ -1089,6 +1101,8 @@ function feindNeu(N, art, weg, mehr = 1, chef = false) {
   // 🛡️ Turmschild ab der ersten Endlosnacht (nicht für die kleine Brut der Bosse)
   const k = N.n - KAMPAGNE;
   e.turmschild = k >= 2 && weg.id !== 'brut' && (chef || id % turmschildJedes(k) === 0);
+  e.anteil = N.anteil ?? 1;   // 💯 Anteil-Schaden wird bei hohem Ruhm kleiner (data.js anteilFaktor)
+  e.haerte = k > 0 && !ENDLOS ? haerte() : 0;   // 🪨 Abgehärtet: erst nach der Kampagne
   // ⭐ Elite (data.js eliteAnteil, steigt mit Ruhm): ein fester Anteil der Monster, je Nacht eine Eigenschaft – nicht Brut, Anführer, Drache
   if (N.elite?.anteil && weg.id !== 'brut' && !chef && art !== 'drache' && ((id * 37) % 100) / 100 < N.elite.anteil) {
     e.elite = N.elite.art; e.max *= ELITE_LEBEN; e.hp = e.max;
@@ -1190,7 +1204,7 @@ function vergifte(e, s, q, n = 1) {
   e.gifS = Math.min(Math.max(e.gifMax || 0, s.giftMax), (e.gifS || 0) + n);
   e.gifMax = Math.max(e.gifMax || 0, s.giftMax);
   e.gifT = s.giftDauer;
-  e.gifDps = Math.max(e.gifDps || 0, s.gift + e.max * (s.giftProz || 0));   // fester Teil + Anteil der max. Leben
+  e.gifDps = Math.max(e.gifDps || 0, s.gift + e.max * (s.giftProz || 0) * (e.anteil ?? 1));   // fester Teil + Anteil der max. Leben
   e.gifQ = q;
   if (s.aetzend) e.aetzend = Math.max(e.aetzend || 0, s.aetzend);
   if (s.laehm) e.laehm = Math.max(e.laehm || 0, s.laehm);
@@ -1232,11 +1246,13 @@ function nachtSchritt(N) {
   }
   wacheSchritt(N);
   // Felder am Boden: brennender Boden, Schnee und Nebel (bremse = Tempo darin, fluch = verflucht)
+  for (const e of N.feinde) e.felder = 0;
+  if (N.feuer.length > FEUER_STAPEL) N.feuer.sort((a, b) => (b.dps || 0) - (a.dps || 0));
   for (const f of N.feuer) {
     f.t -= DT;
     for (const e of N.feinde) {
       if (e.hp <= 0 || Math.hypot(e.x - f.x, e.y - f.y) > f.r || !amBoden(e)) continue;   // 🦇 Boden-Felder erreichen Flieger nicht
-      if (f.dps) treffe(N, e, f.dps * DT, 'feuer', f.q, false, true);
+      if (f.dps && e.felder++ < FEUER_STAPEL) treffe(N, e, f.dps * DT, 'feuer', f.q, false, true);
       if (f.bremse) bremse(e, { bremse: 0.3, bremsFaktor: f.bremse });
       if (f.fluch) e.fluch = Math.max(e.fluch || 0, 0.5);
     }

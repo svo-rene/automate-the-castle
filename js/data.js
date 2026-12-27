@@ -149,19 +149,33 @@ const ruhm = () => Math.max(0, Math.round(P.ruhmWert || 0));
 // Darum ab RUHM_STEIL_AB zusätzlich kubisch (unten bleibt alles wie bisher – trifft Mittlere und Schwache kaum)
 // und eine 🔥 Glanzserie: jede weitere saubere Nacht in Folge bringt +1 extra (höchstens RUHM_SERIE_MAX).
 // 2026-11-13 Spieltest: gute Spieler hielten bei Ruhm 78 jede Nacht ohne Kratzer → steil schon ab 40 (vorher 50 / 0,000006).
-const RUHM_QUAD = 0.0004, RUHM_LOHN = 0.012, RUHM_STEIL_AB = 30, RUHM_KUBIK = 0.00003, RUHM_SERIE_MAX = 3;
+const RUHM_LOHN = 0.012;
+const RUHM_SERIE_MAX = 4;
+// 🔥 Lange Glanzserie (2026-12-27): ab der (RUHM_SERIE_LANG + 1). sauberen Nacht in Folge wächst der Ruhm jedes Mal noch schneller –
+// trifft nur, wer schon länger keinen Kratzer mehr abbekommt, und endet mit dem ersten Kratzer.
+const RUHM_SERIE_LANG = 8, RUHM_SERIE_LANG_MAX = 10;
 // 2026-11-15 Nutzer: „im späten Spiel schießt man auf eine Wand, die keinen Schaden nimmt“ – bei 110 Ruhm hatten Monster ×25 Leben
 // (Ruhm³-Glied). Jetzt wachsen die Leben gleichmäßig und höchstens auf RUHM_LEBEN_MAX; mehr Ruhm bringt stattdessen ⭐ Elite-Monster
 // mit Eigenschaften, die man kontern muss (ELITE in nacht.js). Ruhm-Lohn wächst weiter mit (RUHM_LOHN).
 const RUHM_LEBEN_JE = 0.06, RUHM_LEBEN_MAX = 99;   // gleichmäßig, ohne Deckel: Ruhm 100 → ×7, 200 → ×13 (früher ×25 schon bei 110); Kampagne höchstens ×RUHM_KAMPAGNE_MAX; Gold wächst langsamer (RUHM_LOHN_MAX)   // gleichmäßig: Ruhm 50 → ×2, 100 → ×3, 250 → ×6 (Deckel ×3 war zu leicht: Bot „mittel“ ohne Niederlage bis Ruhm 292)
-const ruhmFaktor = (r = ruhm()) => Math.min(RUHM_LEBEN_MAX, 1 + RUHM_LEBEN_JE * r);
-const RUHM_KAMPAGNE_MAX = 2;   // Nacht 1–10: Ruhm macht Monster höchstens doppelt so zäh (nacht.js nachtZustand)
+// 2026-12-27 Nutzer „wieder mehr mit Ruhm skalieren“: ab RUHM_STEIL_AB zusätzlich steiler – so weit kommen nur Starke (Mittlere pendeln um 50)
+const RUHM_STEIL_AB = 80, RUHM_STEIL_JE = 0.25;
+const ruhmFaktor = (r = ruhm()) => Math.min(RUHM_LEBEN_MAX, 1 + RUHM_LEBEN_JE * r + RUHM_STEIL_JE * Math.max(0, r - RUHM_STEIL_AB));
+const RUHM_KAMPAGNE_MAX = 2.4;   // Nacht 1–10: so viel zäher macht Ruhm die Monster höchstens (nacht.js nachtZustand)
 // Endlos: Monster laufen mit Ruhm schneller (+RUHM_TEMPO je Punkt) – Gift und Kettenblitz treffen einen Anteil der Leben,
 // mehr Leben allein machen es dort kaum schwerer; Tempo sorgt dafür, dass es irgendwann eng wird, ohne die Nacht zu verlängern
-const RUHM_TEMPO = 0.004;   // 2026-11-15 Nutzer: Endlos darf schneller ansteigen (0,002: guter Bot ohne Niederlage bis Ruhm 277)
-// ⭐ Elite-Anteil: ab ELITE_AB Ruhm wird ein wachsender Teil der Monster Elite (höchstens die Hälfte)
-const ELITE_AB = 25;
-const eliteAnteil = (r = ruhm()) => Math.max(0, Math.min(0.5, (r - ELITE_AB) / 120));
+const RUHM_TEMPO = 0.004, RUHM_TEMPO_STEIL = 0.004, RUHM_TEMPO_MAX = 1.8;   // 2026-11-15 Nutzer: Endlos darf schneller ansteigen (0,002: guter Bot ohne Niederlage bis Ruhm 277)
+// ⭐ Elite-Anteil: ab ELITE_AB Ruhm wird ein wachsender Teil der Monster Elite (höchstens ELITE_MAX)
+const ELITE_AB = 30, ELITE_BIS = 90, ELITE_MAX = 0.6;
+const eliteAnteil = (r = ruhm()) => Math.max(0, Math.min(ELITE_MAX, (r - ELITE_AB) / ELITE_BIS));
+// 🪨 Abgehärtet (2026-12-27): Der gute Bot hielt selbst bei Ruhm 400 jede Nacht ohne Kratzer, weil Monster über die Hälfte der Zeit
+// eingefroren oder betäubt waren. Ab HAERTE_AB Ruhm wirkt jedes weitere Betäuben bei demselben Monster kürzer (nacht.js betaeube).
+const HAERTE_AB = 45, HAERTE_BIS = 40, HAERTE_MAX = 3;
+const haerte = (r = ruhm()) => Math.max(0, Math.min(HAERTE_MAX, (r - HAERTE_AB) / HAERTE_BIS));
+// 💯 Anteil-Schaden (Meteor, Eisbombe, Kettenblitz, Pfeilregen, Gift nehmen einen festen Anteil der Leben): Dem war Ruhm egal –
+// Meteor und Zündgas machten bei Ruhm 300 zwei Drittel des Schadens. Ab ANTEIL_AB-fachen Leben wird der Anteil langsam kleiner.
+const ANTEIL_AB = 4, ANTEIL_HOCH = 0.5;
+const anteilFaktor = (rf) => Math.min(1, (ANTEIL_AB / rf) ** ANTEIL_HOCH);
 // 🪙 Tageslohn wächst mit Ruhm und Nacht (Nutzer: „spät 100 Gold für eine perfekte Aufgabe – Türme kosten 200+, Ausbau 400“)
 const TAG_LOHN_RUHM = 0.006, TAG_LOHN_NACHT = 0.02, TAG_LOHN_MAX = 2.5;
 const tagLohnFaktor = () => (ENDLOS ? 1 : Math.min(TAG_LOHN_MAX, (1 + TAG_LOHN_RUHM * ruhm()) * (1 + TAG_LOHN_NACHT * Math.max(0, P.nacht - 1))));
@@ -178,7 +192,7 @@ function ruhmNachNacht(sieg, n, NN = null) {
     if (!NN.wacheGetroffen) { neu += RUHM_WACHE; P.ruhmGrund = 'Mauer ohne Kratzer, Wache unverletzt'; }
     // 🔥 Glanzserie: saubere Nächte hintereinander
     P.ruhmSerie = (P.ruhmSerie || 0) + 1;
-    const extra = Math.min(RUHM_SERIE_MAX, P.ruhmSerie - 1);
+    const extra = Math.min(RUHM_SERIE_MAX, P.ruhmSerie - 1) + Math.min(RUHM_SERIE_LANG_MAX, Math.max(0, P.ruhmSerie - RUHM_SERIE_LANG));
     if (extra > 0) { neu += extra; P.ruhmGrund += ` · 🔥 Glanzserie ${P.ruhmSerie}`; }
   } else P.ruhmSerie = 0;
   P.ruhmWert = neu;
@@ -239,7 +253,7 @@ const TUERME = {
       [{ ico: '🔥', name: 'Brennender Boden', text: 'Der Boden brennt 2,5 s weiter.', mod: { setze: { feuer: 4 } } },
         { ico: '🔭', name: 'Weitschuss', text: 'Reichweite +1,2 und +30 % Schaden.', mod: { plus: { reich: 1.2 }, mal: { dmg: 1.3 } } }],
       [{ ico: '🎇', name: 'Streukugel', text: 'Die Kugel teilt sich in 3 kleine Kugeln, die rund um den Einschlag knallen (halber Schaden).', mod: { setze: { streu: 3 } } },
-        { ico: '🌬️', name: 'Rückstoß', text: 'Die Explosion schleudert Gegner ein Stück zurück (nicht Anführer und Bosse).', mod: { setze: { rueckstoss: 0.8 } } }],
+        { ico: '🌬️', name: 'Rückstoß', text: 'Die Explosion schleudert Gegner ein Stück zurück, jedes Mal etwas weniger (nicht Anführer und Bosse).', mod: { setze: { rueckstoss: 0.8 } } }],
       [{ ico: '💣', name: 'Doppellauf', text: 'Schießt jedes Mal zwei Kugeln auf verschiedene Ziele.', mod: { setze: { doppellauf: true } } },
         { ico: '🔥', name: 'Feuermeer', text: '🪄 Zum Auslösen (alle 8 s): Eine große Fläche um die größte Gruppe brennt 5 s lang (8 Schaden pro Sekunde).', mod: { setze: { feuermeer: 8 } } }],
     ],
