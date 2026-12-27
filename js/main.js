@@ -202,6 +202,14 @@ async function start() {
   // v10: Burg 7 bekommt das kleine Netz (alle großen Kräfte, weniger kleine Knoten) – dort alle Punkte einmal zurück
   baueBaum(BURGNR === 7 && !ENDLOS, LK || ENDLOS);   // 🌌 Sternenring und 💎 Juwel-Fassungen nur im Leistungskurs und im Endlos-Modus   // ♾️ Endlos: immer das große Netz (Spieltest: dort fehlten Funde, Wunder, Meisterschaft)
   if (P.talentVer < 10) { if (BURGNR === 7) P.talente = ['mitte']; P.talentVer = 10; }
+  // v11 (2026-12-27): neues Netz (Turmarten, Tempo, Kosten, Zauber) und Zauber von Hand – alle Punkte einmal zurück, Zauberplätze neu gefüllt
+  if (P.talentVer < 11) {
+    if (P.talente.length > 1 || P.nacht > 1) P.umbau11 = true;   // Karte dazu: startKarten
+    P.talente = ['mitte']; P.meister = {}; P.talentVer = 11;
+    for (const t of BASIS.slice(0, basisZahl())) P.steine[t] ||= true;
+    P.sockel = [...BASIS.filter((t) => P.steine[t]), ...(P.sockel || []).filter((t) => t !== null && !BASIS.includes(t))];
+    delete P.zauberAuto;
+  }
   // Talente, die es im Baum nicht (mehr) gibt, verfallen – der Punkt ist wieder frei
   P.talente = ['mitte', ...P.talente.filter((id) => id !== 'mitte' && TALENTE[id])];
   if (P.heftGelesen === undefined) P.heftGelesen = heftStand();   // 🔴 ab jetzt zählt Neues im Heft
@@ -260,6 +268,10 @@ function startKarten() {
     // danach keine Regel-Karte mehr (Nutzerwunsch: nur erklären, wenn man es braucht) – der 👆 Finger führt zum ersten Hof
     const weiter = () => { if (!PROFIL.figur) figurWahl(); };
     if (PROFIL.storyGesehen) weiter(); else { PROFIL.storyGesehen = true; profilSpeichern(); storyKarte(weiter); }
+  }
+  else if (P.umbau11) {
+    delete P.umbau11; speichern();
+    lernkarte({ titel: '🧙 Neu: Du zauberst selbst', text: 'Dein Held greift nicht mehr von selbst an. Dafür hat er starke Zauber: Tippe nachts unten auf ☄️, ❄️ oder 🛡️ und dann ins Feld. Danach lädt der Zauber wieder auf. Das ✨ Talentnetz ist auch neu: Es stärkt jetzt vor allem deine Türme und Zauber. Alle deine Talentpunkte sind wieder frei.' });
   }
   else if (!PROFIL.figur) figurWahl(() => { if (P.phase === 'tag' && H && !H.art) zeigeLage(H.start); });
 }

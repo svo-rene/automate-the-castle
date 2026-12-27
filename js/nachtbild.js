@@ -533,9 +533,15 @@ function zeichneEffekt(g, k0, f, px, jetzt, W, H, N) {
       break;
     }
     case 'feuerball': {
-      const flug = 0.38;
+      const flug = f.flug || 0.38;
       if (k < flug) {
-        const p = k / flug, bahn = (q) => [px(f.x1 + (f.x2 - f.x1) * q), px(f.y1 + (f.y2 - f.y1) * q) - Math.sin(q * Math.PI) * K * 1.6];
+        // steil = ☄️ Meteor: fällt gerade von oben; am Boden wächst sein Schatten, damit man sieht, wo er einschlägt
+        const p = k / flug, bahn = (q) => [px(f.x1 + (f.x2 - f.x1) * q), px(f.y1 + (f.y2 - f.y1) * q) - (f.steil ? 0 : Math.sin(q * Math.PI) * K * 1.6)];
+        if (f.steil) {
+          const R = f.r * K, sx = px(f.x2), sy = px(f.y2);
+          g.fillStyle = `rgba(30, 6, 0, ${0.15 + p * 0.3})`; g.beginPath(); g.arc(sx, sy, R * (0.3 + 0.7 * p), 0, Math.PI * 2); g.fill();
+          g.strokeStyle = `rgba(255, 140, 60, ${0.5 + 0.5 * p})`; g.lineWidth = 2.5; g.setLineDash([7, 5]); g.beginPath(); g.arc(sx, sy, R, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+        }
         for (let i = 4; i >= 1; i--) {   // Schweif
           const [tx, ty] = bahn(Math.max(0, p - i * 0.06));
           g.globalAlpha = 0.5 - i * 0.1; g.fillStyle = '#ff9a3c'; g.beginPath(); g.arc(tx, ty, Math.max(1, K * 0.3 - i * 2), 0, Math.PI * 2); g.fill();   // auf kleinen Bildschirmen nie negativ
@@ -867,7 +873,7 @@ function zeichneAnzeige(g, k, W, N, kompakt = false) {
   if (N.welle === N.wellen.length - 1) malSprite(g, '👑', lx + lb + 9, y0 + 36, 12);
   // Abklingzeiten: Kreise mit Uhr-Füllung, bereit = leuchtet gold
   if (!kompakt) N.zauber.forEach((z, i) => {
-    const x = W - 26 - (N.zauber.length - 1 - i) * 38, y = y0 + 64, R = 15, cd = zauberCd(N.T, z.name), rest = Math.max(0, z.t);
+    const x = W - 26 - (N.zauber.length - 1 - i) * 38, y = y0 + 64, R = 15, cd = z.cd || zauberCd(N.T, z.name), rest = z.vorrat > 0 ? 0 : Math.max(0, z.t);
     g.fillStyle = 'rgba(8,16,40,.85)'; g.beginPath(); g.arc(x, y, R + 2, 0, Math.PI * 2); g.fill();
     g.globalAlpha = rest > 0 ? 0.45 : 1; malSprite(g, ZAUBER[z.name].ico, x, y, 17); g.globalAlpha = 1;
     if (rest > 0) {
@@ -912,7 +918,8 @@ function nachtLicht(g, k, px, W, H, jetzt, N, tuerme) {
     vonOben(f);
     const kk = f.dauer ? 1 - f.t / f.dauer : 0, aus = Math.max(0, 1 - kk);
     if (f.typ === 'feuerball') {
-      if (kk < 0.38) { const p = kk / 0.38; L.push([px(f.x1 + (f.x2 - f.x1) * p), px(f.y1 + (f.y2 - f.y1) * p) - Math.sin(p * Math.PI) * k * 1.6, k * 2.0, 1, '255,150,60']); }
+      const fl2 = f.flug || 0.38;
+      if (kk < fl2) { const p = kk / fl2; L.push([px(f.x1 + (f.x2 - f.x1) * p), px(f.y1 + (f.y2 - f.y1) * p) - (f.steil ? 0 : Math.sin(p * Math.PI) * k * 1.6), k * 2.0, 1, '255,150,60']); }
       else L.push([px(f.x2), px(f.y2), f.r * k * 3.2 * (1.2 - kk), Math.min(1, aus * 1.6), '255,140,50']);
     } else if (f.typ === 'boom' || f.typ === 'staub') L.push([px(f.x), px(f.y), (f.r || 1) * k * 2.6, aus, f.farbe || '255,160,70']);
     else if (f.typ === 'frostring') L.push([px(f.x), px(f.y), f.r * k * 2.0, aus * 0.9, f.farbe || '160,225,255']);
@@ -1102,8 +1109,6 @@ function zeichneNacht(cv, N, opt = {}) {
   const held = N ? N.held : null, gross = held && held.anim > 0 ? 1.1 : 1;
   malHeldenturmGlanz(g, px(HELD.x), px(HELD.y), k, jetzt);
   malHeld(g, px(HELD.x), px(HELD.y - HELD_OBEN) - (gross - 1) * k * 0.6, k * 1.3 * gross, jetzt, gross > 1);   // gezeichnete Figur (figuren.js)
-  // 👥 Schattenklon neben dem Helden: durchsichtig und lila
-  if (N ? N.T.klon : talentWerte().klon) malHeld(g, px(HELD.x + 0.62), px(HELD.y - HELD_OBEN + 0.3), k * 0.8, jetzt + 1, false, true);
   malHeldenturmVorn(g, px(HELD.x), px(HELD.y), k, jetzt);
   if (N ? N.T.baum : talentWerte().baum) malSprite(g, '🌳', px(BURG.x - 1.3), px(BURG.y + 1.5), k * 1.05);
   // 🦉 Wächtereule (Wunder): kreist über der Burg
@@ -1189,9 +1194,16 @@ function zeichneNacht(cv, N, opt = {}) {
   $('#nachtCanvas').classList.toggle('zielt', !!ZIELEN);
   // 🎯 Beim Zielen: so weit reicht der Zauber des Helden
   if (ZIELEN) {
-    const R = (ZAUBER[ZIELEN].reich + (N.T?.zauber_reich || 0)) * k;
+    const R = zauberReich(N.T, ZIELEN) * k;
     g.fillStyle = 'rgba(255, 216, 74, .07)'; g.beginPath(); g.arc(px(HELD.x), px(HELD.y), R, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(255, 216, 74, .85)'; g.lineWidth = 3; g.setLineDash([10, 8]); g.beginPath(); g.arc(px(HELD.x), px(HELD.y), R, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    // Zielkreis unter Maus oder Finger: so groß trifft der Zauber; rot = zu weit weg
+    if (ZIELPUNKT) {
+      const zx = px(ZIELPUNKT.x), zy = px(ZIELPUNKT.y), zr = Math.max(0.6, zauberR(N.T, ZIELEN)) * k, weit = Math.hypot(ZIELPUNKT.x - HELD.x, ZIELPUNKT.y - HELD.y) > zauberReich(N.T, ZIELEN);
+      g.fillStyle = weit ? 'rgba(255, 80, 80, .2)' : 'rgba(255, 111, 208, .25)'; g.strokeStyle = weit ? '#ff7070' : '#ff9ae0'; g.lineWidth = 3;
+      g.beginPath(); g.arc(zx, zy, zr, 0, Math.PI * 2); g.fill(); g.stroke();
+      malSprite(g, ZAUBER[ZIELEN].ico, zx, zy, k * 0.45);
+    }
   }
   // ✨ Kombo-Funke: pulsierender Stern mit Ring, der abläuft – antippen!
   if (N.funke) {

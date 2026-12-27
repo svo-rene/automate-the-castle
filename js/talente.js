@@ -1,6 +1,7 @@
 'use strict';
 // --- ✨ Talentbaum (Path of Exile „lite“) ----------------------------------------------
-// Der Baum gehört dem Helden: XP aus der Nacht machen nur ihn stärker. Burg, Türme, Mauer und Torwache kosten Gold vom Tag.
+// v11 (2026-12-27, Nutzerwunsch): Der Held schießt nicht mehr von selbst, er wirkt nur gezielte Zauber mit Abklingzeit. Der Baum
+// dreht sich darum um die Türme (je Turmart eigene Knoten), ihr Tempo, ihre Kosten – und um Abklingzeit und Wirkung der Zauber.
 // Ein Netz um den Helden wie bei Path of Exile (v9): verteilte Gruppen (GRUPPEN, je ein großer Knoten mit drei kleinen),
 // verbunden durch Wege (WEGKNOTEN), außen Schlüsseltalente mit Nachteil (SCHLUESSEL). Alles Gelernte wirkt immer.
 // Die Zauber selbst bringen die 💎 Steine (steine.js); Kombos (2 Steine) und Dreier-Kombos (3 Steine) kosten nichts
@@ -16,7 +17,7 @@ const resetPreis = (l) => Math.max(5, Math.round(0.4 * l * l / 5) * 5);
 // Die 6 Zauber-Richtungen (Index = Stein in steine.js): Farben und Namen für Steine und Kombos
 const THEMEN = [
   { ico: '🔥', name: 'Feuer', farbe: '#ff7a3a' }, { ico: '❄️', name: 'Frost', farbe: '#6fd0ff' }, { ico: '⚡', name: 'Blitz', farbe: '#ffe45a' },
-  { ico: '🛡️', name: 'Schutz', farbe: '#6fe0a0' }, { ico: '🏹', name: 'Schütze', farbe: '#e8a860' }, { ico: '🧿', name: 'Schatten', farbe: '#b67aff' },
+  { ico: '🛡️', name: 'Schutz', farbe: '#6fe0a0' }, { ico: '🏹', name: 'Pfeile', farbe: '#e8a860' }, { ico: '🧿', name: 'Schatten', farbe: '#b67aff' },
 ];
 
 // --- Das Netz (wie bei Path of Exile, v9): ein echtes Geflecht ohne Themen-Seiten. 24 Gruppen liegen verteilt in
@@ -24,80 +25,103 @@ const THEMEN = [
 // die zu ihm passen. Wege aus kleinen Allround-Knoten verbinden die Gruppen kreuz und quer. Die Themen (Zauber, Kontrolle,
 // Tempo, Burg, Held, Türme) sind gemischt – überall gibt es etwas, aber man erreicht nie alles. Ganz außen Schlüsseltalente.
 // Nichts hängt am gewählten Stein: Alles Gelernte wirkt immer.
-const ART = {   // Farbe und kleine Knoten je Thema
-  zauber: { farbe: '#ff7a3a', klein: { ico: '✨', name: 'Zauberkraft', text: 'Zauber +8 % Schaden.', mod: { alle_dmg: 0.08 } } },
-  kontrolle: { farbe: '#6fd0ff', klein: { ico: '🐢', name: 'Zäher Boden', text: 'Alle Monster 2 % langsamer.', mod: { gegner_tempo: 0.02 } } },
-  tempo: { farbe: '#ffe45a', klein: { ico: '⏩', name: 'Schnelle Zauber', text: 'Alle Zauber 4 % schneller bereit.', mod: { cd_alle: 0.04 } } },
-  burg: { farbe: '#6fe0a0', klein: { ico: '🧱', name: 'Dicke Mauer', text: 'Die Mauer hat 1 Leben mehr.', mod: { mauer: 1 } } },
-  held: { farbe: '#e8a860', klein: { ico: '⚔️', name: 'Kraft', text: 'Held +8 % Schaden.', mod: { held_dmg: 0.08 } } },
-  turm: { farbe: '#b0b8e0', klein: { ico: '🗼', name: 'Turmkraft', text: 'Türme +7 % Schaden.', mod: { turm_dmg: 0.07 } } },
+const ART_FARBE = { pfeil: '#e8a860', katapult: '#c9a27a', kanone: '#ff7a3a', eis: '#6fd0ff', blitz: '#ffe45a', gift: '#8cff5a' };
+// Drei kleine Knoten je Turmart: Schaden, Tempo, Kosten (mod-Schlüssel '<art>_dmg' usw., ausgewertet in nacht.js nachtAufstellen und data.js turmRabatt)
+const turmKlein = (art, viele) => [
+  { ico: '⚔️', name: 'Mehr Wucht', text: `${viele} +12 % Schaden.`, mod: { [`${art}_dmg`]: 0.12 } },
+  { ico: '⚙️', name: 'Flinker', text: `${viele} schießen 8 % schneller.`, mod: { [`${art}_tempo`]: 0.08 } },
+  { ico: '🪙', name: 'Günstiger', text: `${viele} kosten 8 % weniger (Bauen und Ausbauen).`, mod: { [`${art}_preis`]: 0.08 } }];
+const turmMeister = (art, viele) => [
+  { ico: '⚔️', name: 'Schwere Geschosse', text: `${viele} +20 % Schaden.`, mod: { [`${art}_dmg`]: 0.2 } },
+  { ico: '⚙️', name: 'Geübte Hände', text: `${viele} schießen 15 % schneller.`, mod: { [`${art}_tempo`]: 0.15 } },
+  { ico: '🔭', name: 'Hoher Stand', text: `${viele} reichen 0,6 Felder weiter.`, mod: { [`${art}_reich`]: 0.6 } }];
+const TURM_VIELE = { pfeil: 'Pfeiltürme', katapult: 'Katapulte', kanone: 'Kanonen', eis: 'Eistürme', blitz: 'Blitztürme', gift: 'Gifttürme' };
+// klein = die (bis zu) drei kleinen Knoten einer Gruppe; das kleine Netz (Burg 7) nimmt nur den ersten
+const ART = {
+  ...Object.fromEntries(Object.entries(ART_FARBE).map(([a, farbe]) => [a, { farbe, klein: turmKlein(a, TURM_VIELE[a]) }])),
+  tempo: { farbe: '#7fe0d0', klein: [{ ico: '⚙️', name: 'Turmtakt', text: 'Alle Türme schießen 4 % schneller.', mod: { turm_tempo: 0.04 } }] },
+  kosten: { farbe: '#ffd84a', klein: [{ ico: '🪙', name: 'Sparsam', text: 'Türme bauen und ausbauen kostet 3 % weniger.', mod: { turm_rabatt: 0.03 } }] },
+  meteor: { farbe: '#ff8a4a', klein: [
+    { ico: '🔥', name: 'Heißer Kern', text: 'Meteor +12 % Schaden.', mod: { met_dmg: 0.12 } },
+    { ico: '⏳', name: 'Schneller Ruf', text: 'Meteor 8 % schneller bereit.', mod: { met_cd: 0.08 } },
+    { ico: '💥', name: 'Größerer Krater', text: 'Meteor trifft eine 10 % größere Fläche.', mod: { met_flaeche: 0.1 } }] },
+  eisbombe: { farbe: '#8fc8ff', klein: [
+    { ico: '⏱️', name: 'Langer Frost', text: 'Eisbombe friert 0,3 s länger ein.', mod: { eb_dauer: 0.3 } },
+    { ico: '⏳', name: 'Schnelle Kälte', text: 'Eisbombe 8 % schneller bereit.', mod: { eb_cd: 0.08 } },
+    { ico: '🌊', name: 'Weite Kälte', text: 'Eisbombe trifft eine 10 % größere Fläche.', mod: { eb_flaeche: 0.1 } }] },
+  schild: { farbe: '#6fe0a0', klein: [
+    { ico: '🧱', name: 'Dicke Mauer', text: 'Die Mauer hat 1 Leben mehr.', mod: { mauer: 1 } },
+    { ico: '⏳', name: 'Wacher Schild', text: 'Schild 10 % schneller bereit.', mod: { sz_cd: 0.1 } },
+    { ico: '🛡️', name: 'Fester Schild', text: 'Der Schild fängt 1 Schaden mehr ab.', mod: { schutz_plus: 1 } }] },
+  zauber: { farbe: '#b67aff', klein: [
+    { ico: '⏳', name: 'Rasche Worte', text: 'Alle Zauber 4 % schneller bereit.', mod: { cd_alle: 0.04 } },
+    { ico: '✨', name: 'Zauberkraft', text: 'Alle Zauber +8 % Schaden.', mod: { alle_dmg: 0.08 } },
+    { ico: '💥', name: 'Weite Zauber', text: 'Alle Zauber treffen eine 6 % größere Fläche.', mod: { zauber_flaeche: 0.06 } }] },
 };
-// Die 24 Gruppen: zuerst die 6 inneren (je Thema eine – jeder Start lohnt sich), dann 12 mittlere, dann 6 äußere (die stärksten).
-// klein = eigene kleine Knoten der Gruppe (sonst die des Themas)
+// Die 24 Gruppen: zuerst die 6 inneren (jeder Start lohnt sich), dann 12 mittlere (bei 15°, 45° …), dann 6 äußere (die stärksten).
+// Nachbarn passen zusammen: oben Pfeil/Eis/Gift, rechts Kanone/Tempo/Katapult/Blitz, unten Kosten und Mauer, links Eisbombe und Meteor.
 const GRUPPEN = [
-  { art: 'zauber', ico: '🏀', name: 'Abpraller', text: 'Zauber prallen einmal ab: Feuerball und Eiswelle treffen noch die nächste Gruppe, der Kettenblitz springt 2-mal weiter, Schilde fangen 1 mehr ab.', mod: { zauber_abprall: true } },
-  { art: 'kontrolle', ico: '🧊', name: 'Schockfrost', text: 'Der erste Treffer auf jeden Gegner friert ihn kurz ein (0,5 s) – auch von Türmen.', mod: { schockfrost: 0.5 },
-    klein: { ico: '⏱️', name: 'Lange Wirkung', text: 'Bremsen und Einfrieren halten 10 % länger.', mod: { brems_dauer: 0.1 } } },
-  { art: 'tempo', ico: '⏩', name: 'Schnellzauber', text: 'Alle Zauber 15 % schneller bereit.', mod: { cd_alle: 0.15 } },
-  { art: 'burg', ico: '🧱', name: 'Bollwerk', text: 'Die Mauer hat 4 Leben mehr.', mod: { mauer: 4 } },
-  { art: 'held', ico: '🪶', name: 'Splitterpfeile', text: 'Trifft der Held, fliegen 2 Splitter auf Gegner dahinter (je 40 % Schaden).', mod: { splitpfeil: 0.4 } },
-  { art: 'turm', ico: '🏹', name: 'Pfeilhagel', text: 'Pfeiltürme schießen einen Pfeil mehr.', mod: { turm_pfeile: 1 } },
+  { art: 'pfeil', ico: '🏹', name: 'Pfeilhagel', text: 'Pfeiltürme schießen einen Pfeil mehr.', mod: { pfeil_pfeile: 1 } },
+  { art: 'tempo', ico: '⚙️', name: 'Geölte Winden', text: 'Alle Türme schießen 12 % schneller.', mod: { turm_tempo: 0.12 } },
+  { art: 'katapult', ico: '🪨', name: 'Steinregen', text: 'Katapulte werfen einen Stein mehr.', mod: { katapult_steine: 1 } },
+  { art: 'kosten', ico: '🪙', name: 'Baumeister', text: 'Türme bauen und ausbauen kostet 12 % weniger.', mod: { turm_rabatt: 0.12 } },
+  { art: 'eisbombe', ico: '❄️', name: 'Tiefer Frost', text: 'Die Eisbombe friert 1 s länger ein.', mod: { eb_dauer: 1 } },
+  { art: 'meteor', ico: '☄️', name: 'Glutkern', text: 'Meteor +30 % Schaden, und sein Krater brennt doppelt so lange.', mod: { met_dmg: 0.3, met_brand: 1 } },
   // mittlerer Ring
-  { art: 'zauber', ico: '🎆', name: 'Funkenregen', text: 'Besiegte Monster zerstieben in Funken: 4 % ihres Lebens als Schaden an bis zu 3 Monstern daneben.', mod: { leiche: 0.04 } },
-  { art: 'turm', ico: '🪨', name: 'Steinregen', text: 'Katapulte werfen einen Stein mehr, Kanonen und Katapulte treffen eine größere Fläche.', mod: { turm_steine: 1, turm_flaeche: 0.3 },
-    klein: { ico: '⚙️', name: 'Turmtakt', text: 'Türme schießen 4 % schneller.', mod: { turm_tempo: 0.04 } } },
-  { art: 'kontrolle', ico: '🌸', name: 'Eisblume', text: 'Verpufft ein gebremster oder gefrorener Gegner, frieren alle um ihn 1 s ein.', mod: { eisblume: 1 } },
-  { art: 'held', ico: '🎯', name: 'Erster Schuss', text: 'Der erste Treffer des Helden auf jeden Gegner macht doppelten Schaden.', mod: { erstschlag: 1 },
-    klein: { ico: '🔭', name: 'Weitblick', text: 'Held +0,2 Reichweite.', mod: { held_reich: 0.2 } } },
-  { art: 'tempo', ico: '🔋', name: 'Aufladen', text: 'Jeder Treffer des Helden lädt alle Zauber 0,1 s schneller auf.', mod: { laden: 0.1 },
-    klein: { ico: '💨', name: 'Flinkheit', text: 'Held greift 5 % schneller an.', mod: { held_tempo: 0.05 } } },
-  { art: 'burg', ico: '🔔', name: 'Burgglocke', text: 'Alle 15 s läutet die Glocke: Alle Gegner nahe der Burg stehen 1 s still.', mod: { glocke: 1 } },
-  { art: 'kontrolle', ico: '✋', name: 'Schattenhand', text: 'Alle 6 s wird der stärkste Gegner 4 s verflucht: Er nimmt 20 % mehr Schaden.', mod: { schattenhand: 4, fluch_dmg: 0.2 },
-    klein: { ico: '🎯', name: 'Riesenjagd', text: '+8 % Schaden gegen große Gegner und Anführer.', mod: { boss_dmg: 0.08 } } },
-  { art: 'turm', ico: '🗼', name: 'Blitzableiter', text: 'Alle 8 s schießt jeder Turm zusätzlich einen Blitz (10 Schaden).', mod: { ableiter: 10 } },
-  { art: 'held', ico: '🌧️', name: 'Pfeilregen', text: 'Alle 10 s regnet es Pfeile auf die größte Gruppe (8 Schaden an alle).', mod: { pfeilregen: 8 } },
-  { art: 'burg', ico: '⛈️', name: 'Gewitterschild', text: 'Trifft ein Gegner die Mauer, schlägt ein Blitz in die 3 nächsten Gegner (10 Schaden).', mod: { gewitter: 10 } },
-  { art: 'kontrolle', ico: '🕳️', name: 'Schattenloch', text: 'Alle 12 s öffnet sich vor dem Tor ein Loch: Alle Gegner darin stehen 2 s still.', mod: { schattenloch: 2 } },
-  { art: 'zauber', ico: '🎇', name: 'Kettenreaktion', text: 'Besiegte Monster zerstieben in Funken (3 % ihres Lebens), und Funkenregen trifft weiter.', mod: { leiche: 0.03, leiche_r: 0.6 } },
+  { art: 'eis', ico: '🧊', name: 'Mürbes Eis', text: 'Wen ein Eisturm trifft, der nimmt 3 s lang 15 % mehr Schaden – von allem.', mod: { eis_sproede: 0.15 } },
+  { art: 'gift', ico: '🧪', name: 'Zähes Gift', text: 'Gift stapelt 2 Schichten mehr und hält 2 s länger.', mod: { gift_max: 2, gift_dauer: 2 } },
+  { art: 'kanone', ico: '💣', name: 'Große Kugeln', text: 'Die Explosionen der Kanonen treffen 0,4 Felder weiter.', mod: { kanone_flaeche: 0.4 } },
+  { art: 'tempo', ico: '🛠️', name: 'Meisterwerkstatt', text: 'Die 🪄 Fähigkeiten der Türme (Meisterstufe) sind 30 % schneller bereit, und alle Türme schießen 6 % schneller.', mod: { turm_cd: 0.3, turm_tempo: 0.06 } },
+  { art: 'blitz', ico: '🌩️', name: 'Lange Kette', text: 'Blitztürme springen auf 2 Gegner mehr.', mod: { blitz_kette: 2 } },
+  { art: 'schild', ico: '🧱', name: 'Bollwerk', text: 'Die Mauer hat 4 Leben mehr.', mod: { mauer: 4 } },
+  { art: 'schild', ico: '🌵', name: 'Stachelschild', text: 'Der Schild fängt 2 Schaden mehr ab. Fängt er etwas ab, nehmen alle Gegner am Tor 10 Schaden.', mod: { schutz_plus: 2, dornschild: 10 } },
+  { art: 'zauber', ico: '⏳', name: 'Schnellzauber', text: 'Alle Zauber 15 % schneller bereit.', mod: { cd_alle: 0.15 } },
+  { art: 'eisbombe', ico: '💠', name: 'Splittereis', text: 'Trifft etwas einen eingefrorenen Gegner, fliegen Eissplitter: 8 Schaden an allen direkt daneben.', mod: { splitter: 8 } },
+  { art: 'zauber', ico: '🎯', name: 'Zielmarke', text: 'Wen ein Zauber trifft, der nimmt danach 5 s lang 25 % mehr Schaden von Türmen.', mod: { zauber_marke: 0.25 } },
+  { art: 'meteor', ico: '💫', name: 'Wuchtiger Einschlag', text: 'Wen der Meteor trifft, der steht 1 s still.', mod: { met_stun: 1 } },
+  { art: 'tempo', ico: '📯', name: 'Kriegsruf', text: 'Nach jedem Zauber schießen alle Türme 4 s lang 35 % schneller.', mod: { kriegsruf: 0.35 } },
   // äußerer Ring
-  { art: 'zauber', ico: '🔁', name: 'Echo', text: 'Jeder Zauber wird 1 s später ein zweites Mal gewirkt.', mod: { echo: true } },
-  { art: 'turm', ico: '🛠️', name: 'Meisterwerkstatt', text: 'Die 🪄 Fähigkeiten der Türme sind 30 % schneller bereit.', mod: { turm_cd: 0.3 } },
-  { art: 'held', ico: '💥', name: 'Wucht', text: 'Jeder 5. Angriff des Helden trifft dreifach.', mod: { held_wucht: 5 } },
-  { art: 'burg', ico: '🌈', name: 'Schutzkuppel', text: 'Fällt die Mauer unter die Hälfte, entsteht einmal pro Nacht ein großer Schild (8).', mod: { kuppel: 8 },
-    klein: { ico: '🛡️', name: 'Wachstube', text: 'Gefallene Torwachen stehen 10 % schneller auf.', mod: { wache_schnell: 0.1 } } },
-  { art: 'tempo', ico: '☁️', name: 'Gewitterwolke', text: 'Alle 10 s schlägt ein Blitz in den Gegner mit dem meisten Leben (25 Schaden).', mod: { wolke: 25 } },
-  { art: 'held', ico: '🔭', name: 'Späherblick', text: 'Held und Türme +0,5 Reichweite.', mod: { held_reich: 0.5, turm_reich: 0.5 } },
+  { art: 'pfeil', ico: '🎯', name: 'Scharfschützen', text: 'Jeder 5. Schuss der Pfeiltürme trifft dreifach, und Rüstung hält ihre Pfeile nicht mehr auf.', mod: { pfeil_wucht: 5 } },
+  { art: 'katapult', ico: '🪨', name: 'Felssturz', text: 'Steine der Katapulte treffen 0,4 Felder weiter, und Getroffene stehen 0,4 s still.', mod: { katapult_flaeche: 0.4, katapult_stun: 0.4 } },
+  { art: 'blitz', ico: '🗼', name: 'Blitzableiter', text: 'Alle 8 s schießt jeder Turm zusätzlich einen Blitz (12 Schaden).', mod: { ableiter: 12 } },
+  { art: 'zauber', ico: '🔁', name: 'Echo', text: 'Jeder Zauber wirkt 1 s später an derselben Stelle noch einmal, halb so stark.', mod: { echo: true } },
+  { art: 'eisbombe', ico: '🌸', name: 'Eisblume', text: 'Verpufft ein gebremster oder gefrorener Gegner, frieren alle direkt um ihn 1 s ein.', mod: { eisblume: 1 } },
+  { art: 'meteor', ico: '🌠', name: 'Meteorschauer', text: 'Neben dem Meteor schlagen zwei kleine ein (je halber Schaden).', mod: { met_neben: 2 } },
 ];
-// Wege zwischen den Gruppen: kleine Knoten (reihum), die sich dem eigenen Spiel anpassen (2026-11-13, Nutzerwunsch: „die anderen
-// Punkte passten nicht zu meinem Build“) – jeder Punkt hilft, egal ob man mit Türmen, Held oder Zaubern spielt. Ausgewertet in talentWerte/nacht.js.
+// Wege zwischen den Gruppen: kleine Knoten (reihum), die jedem Spielstil helfen (2026-11-13, Nutzerwunsch: „die anderen
+// Punkte passten nicht zu meinem Build“). Ausgewertet in talentWerte/nacht.js.
 const WEGKNOTEN = [
-  { ico: '💪', name: 'Deine Stärke', text: 'Was in deiner letzten Nacht am meisten Schaden gemacht hat – Türme, Grundangriff des Helden oder Zauber –, macht 6 % mehr.', mod: { staerke: 0.06 } },
   { ico: '🏰', name: 'Lieblingsturm', text: 'Die Turmart, die du am häufigsten gebaut hast, macht 8 % mehr Schaden.', mod: { lieb_turm: 0.08 } },
+  { ico: '⚙️', name: 'Turmtakt', text: 'Alle Türme schießen 3 % schneller.', mod: { turm_tempo: 0.03 } },
+  { ico: '⏳', name: 'Rasche Worte', text: 'Alle Zauber 3 % schneller bereit.', mod: { cd_alle: 0.03 } },
+  { ico: '💪', name: 'Deine Stärke', text: 'Was in deiner letzten Nacht am meisten Schaden gemacht hat – Türme oder Zauber –, macht 6 % mehr.', mod: { staerke: 0.06 } },
+  { ico: '🪙', name: 'Sparsam', text: 'Türme bauen und ausbauen kostet 2 % weniger.', mod: { turm_rabatt: 0.02 } },
   { ico: '🎯', name: 'Erzfeind', text: '8 % mehr Schaden gegen die Monsterart, die in dieser Nacht am häufigsten kommt.', mod: { erzfeind: 0.08 } },
 ];
-const STAERKE_NAME = { turm: '🏰 Türme', held: '🧙 Grundangriff', zauber: '🪄 Zauber' };
+const STAERKE_NAME = { turm: '🏰 Türme', zauber: '🪄 Zauber' };
 
 // 🏅 Meisterschaft (wie in Path of Exile): Wer eine Gruppe GANZ lernt (großer Knoten + alle 3 kleinen), wählt dort eine von drei
 // Meisterschaften – kostenlos und jederzeit wechselbar (P.meister[gruppe] = Index). Je Thema dieselben drei. Nur im großen Netz.
 const MEISTER = {
-  zauber: [{ ico: '✨', name: 'Zauberkern', text: 'Zauber +15 % Schaden.', mod: { alle_dmg: 0.15 } },
-    { ico: '⏳', name: 'Zauberfluss', text: 'Alle Zauber 10 % schneller bereit.', mod: { cd_alle: 0.1 } },
+  ...Object.fromEntries(Object.entries(TURM_VIELE).map(([a, viele]) => [a, turmMeister(a, viele)])),
+  tempo: [{ ico: '⚙️', name: 'Schnelle Mechanik', text: 'Alle Türme schießen 8 % schneller.', mod: { turm_tempo: 0.08 } },
+    { ico: '🗼', name: 'Turmkraft', text: 'Alle Türme +12 % Schaden.', mod: { turm_dmg: 0.12 } },
+    { ico: '🛠️', name: 'Werkmeister', text: 'Die 🪄 Fähigkeiten der Türme sind 20 % schneller bereit.', mod: { turm_cd: 0.2 } }],
+  kosten: [{ ico: '🪙', name: 'Gutes Handwerk', text: 'Türme bauen und ausbauen kostet 8 % weniger.', mod: { turm_rabatt: 0.08 } },
+    { ico: '💰', name: 'Kopfgeldjäger', text: 'Das Kopfgeld der Nacht ist 15 % höher.', mod: { kopfgeld: 0.15 } },
+    { ico: '🗼', name: 'Solide gebaut', text: 'Alle Türme +10 % Schaden.', mod: { turm_dmg: 0.1 } }],
+  meteor: [{ ico: '🔥', name: 'Weißglut', text: 'Meteor +25 % Schaden.', mod: { met_dmg: 0.25 } },
+    { ico: '⏳', name: 'Sternenruf', text: 'Meteor 15 % schneller bereit.', mod: { met_cd: 0.15 } },
     { ico: '🎯', name: 'Riesenjagd', text: '+15 % Schaden gegen große Gegner und Anführer.', mod: { boss_dmg: 0.15 } }],
-  kontrolle: [{ ico: '🐢', name: 'Sumpfboden', text: 'Alle Monster 6 % langsamer.', mod: { gegner_tempo: 0.06 } },
-    { ico: '⏱️', name: 'Lange Kälte', text: 'Bremsen und Einfrieren halten 25 % länger.', mod: { brems_dauer: 0.25 } },
-    { ico: '🧿', name: 'Tiefer Fluch', text: 'Verfluchte Gegner nehmen 15 % mehr Schaden.', mod: { fluch_dmg: 0.15 } }],
-  tempo: [{ ico: '⏩', name: 'Eilzauber', text: 'Alle Zauber 10 % schneller bereit.', mod: { cd_alle: 0.1 } },
-    { ico: '💨', name: 'Flinke Hand', text: 'Der Held greift 15 % schneller an.', mod: { held_tempo: 0.15 } },
-    { ico: '⚙️', name: 'Schnelle Mechanik', text: 'Alle Türme schießen 8 % schneller.', mod: { turm_tempo: 0.08 } }],
-  burg: [{ ico: '🧱', name: 'Steinmetz', text: 'Die Mauer hat 4 Leben mehr.', mod: { mauer: 4 } },
+  eisbombe: [{ ico: '⏳', name: 'Eishauch', text: 'Eisbombe 15 % schneller bereit.', mod: { eb_cd: 0.15 } },
+    { ico: '🐢', name: 'Sumpfboden', text: 'Alle Monster 5 % langsamer.', mod: { gegner_tempo: 0.05 } },
+    { ico: '⏱️', name: 'Lange Kälte', text: 'Bremsen halten 25 % länger – auch die der Eistürme.', mod: { brems_dauer: 0.25 } }],
+  schild: [{ ico: '🧱', name: 'Steinmetz', text: 'Die Mauer hat 4 Leben mehr.', mod: { mauer: 4 } },
     { ico: '🛡️', name: 'Morgenschild', text: 'Jede Nacht beginnt mit einem Schild auf der Mauer, der 4 Schaden abfängt.', mod: { schild: 4 } },
-    { ico: '🪙', name: 'Kopfgeldjäger', text: 'Das Kopfgeld der Nacht ist 15 % höher.', mod: { kopfgeld: 0.15 } }],
-  held: [{ ico: '⚔️', name: 'Heldenkraft', text: 'Grundangriff des Helden +20 % Schaden.', mod: { held_dmg: 0.2 } },
-    { ico: '🔭', name: 'Adlerblick', text: 'Der Held hat +0,6 Reichweite.', mod: { held_reich: 0.6 } },
-    { ico: '🪶', name: 'Splitter', text: 'Trifft der Held, fliegen Splitter auf 2 Gegner dahinter (20 % Schaden).', mod: { splitpfeil: 0.2 } }],
-  turm: [{ ico: '🗼', name: 'Turmbauer', text: 'Alle Türme +12 % Schaden.', mod: { turm_dmg: 0.12 } },
-    { ico: '📡', name: 'Hohe Türme', text: 'Alle Türme +0,4 Reichweite.', mod: { turm_reich: 0.4 } },
-    { ico: '🛠️', name: 'Werkmeister', text: 'Die 🪄 Fähigkeiten der Türme sind 15 % schneller bereit.', mod: { turm_cd: 0.15 } }],
+    { ico: '⚕️', name: 'Heilender Schild', text: 'Wirkst du den Schild, heilt die Mauer 2 Leben.', mod: { schutz_heil: 2 } }],
+  zauber: [{ ico: '✨', name: 'Zauberkern', text: 'Alle Zauber +15 % Schaden.', mod: { alle_dmg: 0.15 } },
+    { ico: '⏳', name: 'Zauberfluss', text: 'Alle Zauber 10 % schneller bereit.', mod: { cd_alle: 0.1 } },
+    { ico: '💥', name: 'Große Zauber', text: 'Alle Zauber treffen eine 15 % größere Fläche.', mod: { zauber_flaeche: 0.15 } }],
 };
 const gruppeKomplett = (gid, gelernt = P.talente) => !NETZ_KLEIN && gelernt.includes(gid) && [0, 1, 2].every((j) => gelernt.includes(`${gid}_${j}`));
 const meisterMods = () => Object.entries(P.meister || {}).filter(([g, i]) => TALENTE[g] && gruppeKomplett(g) && MEISTER[TALENTE[g].art]?.[i]).map(([g, i]) => MEISTER[TALENTE[g].art][i].mod);
@@ -105,11 +129,11 @@ const meisterMods = () => Object.entries(P.meister || {}).filter(([g, i]) => TAL
 // ✦ Wunder ganz außen zwischen den äußeren Gruppen (Nutzerwunsch: „Neues statt Zahlen, damit es sich lohnt, bis raus zu gehen“):
 // jedes schaltet etwas frei, das es sonst nicht gibt. Nur im großen Netz. Wirkung über mod-Schlüssel (steine.js, data.js, nacht.js).
 const WUNDER = [
-  { ico: '🪄', name: 'Fünfter Zauberplatz', text: 'Dein Held bekommt einen Zauberplatz mehr – egal, welches Level er hat. Mehr Zauber, mehr 🔗 Kombos.', mod: { zauberplatz: 1 } },
-  { ico: '☄️', name: 'Meteor', text: 'Neuer Zauber (ohne Zauberplatz): Alle 25 s stürzt ein Meteor auf die größte Gruppe, egal wo auf dem Feld – 14 Schaden, danach brennt der Boden.', mod: { zauber: 'meteor' } },
+  { ico: '🪄', name: 'Weiterer Zauberplatz', text: 'Dein Held bekommt einen Zauberplatz mehr – egal, welches Level er hat. Mehr Zauber, mehr 🔗 Kombos.', mod: { zauberplatz: 1 } },
+  { ico: '🔋', name: 'Zweite Ladung', text: 'Jeder Zauber speichert eine zweite Ladung: Du kannst ihn zweimal direkt nacheinander wirken.', mod: { ladung: 1 } },
   { ico: '🌪️', name: 'Sturmturm', text: 'Neue Turmart: Der Sturmturm pustet Monster auf dem Weg ein Stück zurück – sie müssen die Kurven noch einmal laufen.', mod: { turm_wind: true } },
-  { ico: '🦉', name: 'Wächtereule', text: 'Eine Eule kreist über der Burg und greift überall auf dem Feld an – auch im Nebel am Portal. Sie wird mit deinem Helden stärker.', mod: { eule: 0.6 } },
-  { ico: '🔔', name: 'Riesenglocke', text: 'Neuer Zauber (ohne Zauberplatz): Alle 30 s dröhnt die Riesenglocke – alle Monster stehen 2 s still (Anführer kürzer).', mod: { zauber: 'riesenglocke' } },
+  { ico: '🦉', name: 'Wächtereule', text: 'Eine Eule kreist über der Burg und greift überall auf dem Feld an – auch im Nebel am Portal. Sie wird mit deinem Level stärker.', mod: { eule: 0.6 } },
+  { ico: '🔔', name: 'Riesenglocke', text: 'Neuer Zauber (braucht keinen Zauberplatz): Die Riesenglocke dröhnt, und alle Monster stehen 2 s still (Anführer kürzer). Bereit alle 30 s.', mod: { zauber: 'riesenglocke' } },
   { ico: '🔆', name: 'Leuchtfeuer', text: 'Ein Leuchtfeuer auf dem Torturm vertreibt Nebel: Dein Bauland ist 2 Felder größer.', mod: { bauland_plus: 2 } },
 ];
 // ✧ Funde (2026-11-13, Nutzer: „die Talente waren schnell wieder langweilig – es muss mehr Gutes an verschiedenen Stellen geben“):
@@ -118,34 +142,34 @@ const WUNDER = [
 // Ihre Zahlen wachsen mit dem Level des Helden (FUND_JE_LEVEL), damit sie auch spät noch zählen. Nur im großen Netz.
 const FUND_JE_LEVEL = 0.05;
 const FUNDE = [
-  { ico: '🌠', name: 'Sternschnuppen', text: 'Alle 10 s fallen 3 Sternschnuppen auf Monster nahe dem Tor (je 6 Schaden), der Boden glüht.', mod: { stern: 6 }, wachsen: ['stern'] },
-  { ico: '🔔', name: 'Glöckchen', text: 'Alle 15 s klingelt ein Glöckchen: Monster nahe der Burg stehen 0,6 s still.', mod: { glocke: 0.6 } },
-  { ico: '🕊️', name: 'Feuervogel', text: 'Alle 20 s fliegt ein Feuervogel über die größte Gruppe: 10 Schaden an allen in seiner Reihe, sie brennen und sind verflucht.', mod: { phoenix: 10 }, wachsen: ['phoenix'] },
-  { ico: '🌱', name: 'Rankenpfeile', text: 'Jeder Treffer des Helden hält das Monster 0,15 s fest.', mod: { held_stun: 0.15 } },
-  { ico: '🔮', name: 'Irrlichter', text: 'Alle 8 s schweben 3 Irrlichter zu Monstern: je 4 Schaden, sie bremsen und verfluchen.', mod: { irrlicht: 4 }, wachsen: ['irrlicht'] },
+  { ico: '❄️', name: 'Eisnadeln', text: 'Eistürme +50 % Schaden und 0,4 Felder mehr Reichweite.', mod: { eis_dmg: 0.5, eis_reich: 0.4 } },
+  { ico: '☠️', name: 'Bitteres Gift', text: 'Das Gift der Gifttürme wirkt 25 % stärker.', mod: { gift_dmg: 0.25 } },
+  { ico: '🔥', name: 'Nachglühen', text: 'Wo eine Kanonenkugel einschlägt, brennt der Boden 2,5 s weiter.', mod: { kanone_feuer: 2 }, wachsen: ['kanone_feuer'] },
+  { ico: '⚙️', name: 'Mehrfachlader', text: 'Katapulte werfen 18 % schneller.', mod: { katapult_tempo: 0.18 } },
+  { ico: '🔋', name: 'Kondensator', text: 'Blitztürme schießen 18 % schneller.', mod: { blitz_tempo: 0.18 } },
   { ico: '🛡️', name: 'Morgenschild', text: 'Jede Nacht beginnt mit einem Schild auf der Mauer, der 3 Schaden abfängt.', mod: { schild: 3 }, wachsen: ['schild'] },
+  { ico: '🔔', name: 'Glöckchen', text: 'Alle 15 s klingelt ein Glöckchen: Monster nahe der Burg stehen 0,6 s still.', mod: { glocke: 0.6 } },
   { ico: '🌿', name: 'Dornenranken', text: 'Alle Monster auf dem Feld nehmen 1 Schaden pro Sekunde.', mod: { dornen: 1 }, wachsen: ['dornen'] },
   { ico: '🍂', name: 'Mürbe', text: 'Monster unter 6 % Leben zerfallen sofort (nicht Bosse und Anführer).', mod: { entropie: 0.06 } },
-  { ico: '☁️', name: 'Regenwolke', text: 'Alle 10 s schlägt ein Blitz in das Monster mit dem meisten Leben (12 Schaden).', mod: { wolke: 12 }, wachsen: ['wolke'] },
-  { ico: '🧪', name: 'Bröckeln', text: 'Jeder Treffer lässt ein Monster 3 s lang bröckeln (1,5 Schaden pro Sekunde).', mod: { gift: 1.5 }, wachsen: ['gift'] },
+  { ico: '🎆', name: 'Funkenregen', text: 'Besiegte Monster zerstieben in Funken: 3 % ihres Lebens als Schaden an bis zu 3 Monstern daneben.', mod: { leiche: 0.03 } },
+  { ico: '🪶', name: 'Doppelsehne', text: 'Pfeiltürme schießen 18 % schneller.', mod: { pfeil_tempo: 0.18 } },
   { ico: '🗼', name: 'Funkenturm', text: 'Alle 8 s schießt jeder Turm zusätzlich einen kleinen Blitz (5 Schaden).', mod: { ableiter: 5 }, wachsen: ['ableiter'] },
-  { ico: '🌸', name: 'Frostblüte', text: 'Verpufft ein gebremstes oder gefrorenes Monster, frieren seine Nachbarn 0,6 s ein.', mod: { eisblume: 0.6 } },
 ];
 // ✦ Kraft-Funde (Nutzerwunsch im selben Spieltest: „wirklich was zu den Spells oder Kombos, besser gegen Bosse, mehr AoE,
 // mehr Reichweite für Spells oder Attacken, weniger Kosten für Türme“): 12 weitere Abstecher zwischen innerem und mittlerem Ring.
 const KRAFT_FUNDE = [
-  { ico: '🎯', name: 'Riesenjäger', text: '+12 % Schaden gegen große Monster, Anführer und Drachen.', mod: { boss_dmg: 0.12 } },
-  { ico: '🔭', name: 'Weite Zauber', text: 'Feuerball, Eiswelle und Kettenblitz reichen 1,5 Felder weiter.', mod: { zauber_reich: 1.5 } },
-  { ico: '💥', name: 'Große Zauber', text: 'Feuerball, Eiswelle, Meteor und 🔗 Kombo-Ausbruch treffen eine 20 % größere Fläche.', mod: { zauber_flaeche: 0.2 } },
+  { ico: '🔭', name: 'Hohe Türme', text: 'Alle Türme reichen 0,4 Felder weiter.', mod: { turm_reich: 0.4 } },
+  { ico: '🏹', name: 'Weitschuss', text: 'Pfeiltürme reichen 0,8 Felder weiter.', mod: { pfeil_reich: 0.8 } },
+  { ico: '⬆️', name: 'Gute Pläne', text: 'Ausbauten kosten 12 % weniger.', mod: { ausbau_rabatt: 0.12 } },
+  { ico: '🎯', name: 'Naher Wurf', text: 'Katapulte treffen jetzt auch ganz nahe Gegner.', mod: { katapult_nah: true } },
+  { ico: '🏗️', name: 'Großbaustelle', text: 'Ab dem 5. Turm wird jeder weitere langsamer teurer.', mod: { turm_teurer: 0.12 } },
+  { ico: '🧱', name: 'Steinmetz', text: 'Die Mauer hat 3 Leben mehr.', mod: { mauer: 3 } },
+  { ico: '👑', name: 'Königsjagd', text: '+12 % Schaden gegen große Monster, Anführer und Drachen.', mod: { boss_dmg: 0.12 } },
+  { ico: '⚡', name: 'Siegesrausch', text: 'Jeder besiegte Anführer und Drache macht alle Zauber sofort bereit.', mod: { chef_laden: true } },
   { ico: '🔗', name: 'Kombo-Kraft', text: '🔗 Kombo-Ausbrüche machen 35 % mehr Schaden.', mod: { kombo_kraft: 0.35 } },
   { ico: '🔋', name: 'Kombo-Leiste', text: 'Die 🔗 Kombo-Leiste lädt 25 % schneller – öfter ein Kombo-Ausbruch.', mod: { kombo_laden: 0.25 } },
-  { ico: '🏹', name: 'Weitschuss', text: 'Der Held hat +0,6 Reichweite.', mod: { held_reich: 0.6 } },
-  { ico: '🔥', name: 'Glutkern', text: 'Feuerball +20 % Schaden und 10 % größere Fläche.', mod: { fb_dmg: 0.2, fb_flaeche: 0.1 } },
-  { ico: '⛓️', name: 'Lange Kette', text: 'Der Kettenblitz springt 2-mal weiter.', mod: { kb_kette: 2 } },
-  { ico: '🌊', name: 'Breite Welle', text: 'Die Eiswelle ist 0,4 Felder breiter und bremst 20 % länger.', mod: { fn_radius: 0.4, fn_dauer: 0.2 } },
-  { ico: '🪶', name: 'Splitterschuss', text: 'Trifft der Held, fliegen Splitter auf 2 Monster dahinter (15 % Schaden) – Flächenschaden für den Grundangriff.', mod: { splitpfeil: 0.15 } },
-  { ico: '🪙', name: 'Baumeisterin', text: 'Türme bauen und ausbauen kostet 10 % weniger.', mod: { turm_rabatt: 0.1 } },
-  { ico: '👑', name: 'Königsjagd', text: '+8 % Schaden gegen Anführer und Drachen, alle Zauber 6 % schneller bereit.', mod: { boss_dmg: 0.08, cd_alle: 0.06 } },
+  { ico: '💥', name: 'Große Zauber', text: 'Alle Zauber und der 🔗 Kombo-Ausbruch treffen eine 20 % größere Fläche.', mod: { zauber_flaeche: 0.2 } },
+  { ico: '🔭', name: 'Weite Zauber', text: 'Dein Held kann Zauber 2 Felder weiter werfen.', mod: { zauber_reich: 2 } },
 ];
 const fundFaktor = () => 1 + FUND_JE_LEVEL * (heldLevel().level - 1);
 // Hat der Held ein Talent mit diesem mod-Schlüssel? (ohne talentWerte – für sockelZahl und baulandR, die talentWerte selbst braucht)
@@ -157,48 +181,48 @@ function lieblingsturm() {
   return Object.entries(z).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 }
 
-// 🔗 Kombos: Jedes Paar aus zwei Richtungen hat eine (15 Stück). Sie kosten keinen Punkt: Sobald die Zauber
-// beider Richtungen gelernt sind (die inneren Cluster c0–c5), ist die Kombo aktiv. Löst sie in der Nacht zum
+// 🔗 Kombos: Jedes Paar aus zwei Richtungen hat eine (15 Stück). Sie kosten keinen Punkt: Sobald Zauber
+// beider Richtungen in den Zauberplätzen stecken, ist die Kombo aktiv. Löst sie in der Nacht zum
 // ersten Mal aus, ist sie entdeckt (P.kombos) und steht im 📖 Kombo-Buch.
 const KOMBO = [
   { id: 'thermo', paar: [0, 1], ico: '💨', name: 'Thermoschock', text: 'Gebremste oder gefrorene Gegner nehmen 50 % mehr Feuerschaden – auch von der Kanone.', mod: { thermo: 0.5 } },
   { id: 'funken', paar: [0, 2], ico: '🎇', name: 'Funkenflug', text: 'Wo der Kettenblitz einschlägt, glüht kurz der Boden (3 Schaden/s).', mod: { funkenflug: 3 } },
-  { id: 'feuerwall', paar: [0, 3], ico: '🏮', name: 'Feuerwall', text: 'Wenn der Schutzzauber wirkt, brennt der Boden vor dem Tor 4 s lang.', mod: { feuerwall: 5 } },
-  { id: 'glut', paar: [0, 4], ico: '🌠', name: 'Glutpfeile', text: 'Jeder 4. Treffer des Helden lässt den Boden unter dem Ziel glühen.', mod: { glutpfeile: 4 } },
-  { id: 'hoelle', paar: [0, 5], ico: '🟣', name: 'Schattenflamme', text: 'Verfluchte Gegner brennen (2,5 Schaden/s). Feuerball verflucht alle Getroffenen.', mod: { hoelle: 2.5 } },
+  { id: 'feuerwall', paar: [0, 3], ico: '🏮', name: 'Feuerwall', text: 'Wenn der Schild wirkt, brennt der Boden vor dem Tor 5 s lang.', mod: { feuerwall: 8 } },
+  { id: 'glut', paar: [0, 4], ico: '🌠', name: 'Glutpfeile', text: 'Der Pfeilregen setzt den Boden in Brand (6 Schaden pro Sekunde).', mod: { glutpfeile: 6 } },
+  { id: 'hoelle', paar: [0, 5], ico: '🟣', name: 'Schattenflamme', text: 'Verfluchte Gegner brennen (3 Schaden/s). Der Meteor verflucht alle Getroffenen.', mod: { hoelle: 3 } },
   { id: 'supra', paar: [1, 2], ico: '🧲', name: 'Supraleiter', text: 'Gebremste Gegner nehmen 40 % mehr Blitzschaden, und Blitze springen weiter.', mod: { supra: 0.4 } },
   { id: 'eispanzer', paar: [1, 3], ico: '💎', name: 'Eispanzer', text: 'Fängt der Schild etwas ab, frieren der Angreifer und alle um ihn 1,2 s ein.', mod: { eispanzer: 1.2 } },
-  { id: 'frostpfeile', paar: [1, 4], ico: '🌨️', name: 'Frostpfeile', text: 'Treffer des Helden bremsen 1 s lang.', mod: { frostpfeile: 1 } },
-  { id: 'eisfluch', paar: [1, 5], ico: '🌫️', name: 'Eisiger Fluch', text: 'Eiswelle verflucht alle Getroffenen, und der Fluch bremst stärker.', mod: { eisfluch: true } },
+  { id: 'frostpfeile', paar: [1, 4], ico: '🌨️', name: 'Frostpfeile', text: 'Wen der Pfeilregen trifft, der läuft 2 s lang nur halb so schnell.', mod: { frostpfeile: 2 } },
+  { id: 'eisfluch', paar: [1, 5], ico: '🌫️', name: 'Eisiger Fluch', text: 'Die Eisbombe verflucht alle Getroffenen, und der Fluch bremst stärker.', mod: { eisfluch: true } },
   { id: 'gewitter', paar: [2, 3], ico: '⛈️', name: 'Gewitterschild', text: 'Trifft ein Gegner die Mauer, schlägt ein Blitz in die 3 nächsten Gegner (10 Schaden).', mod: { gewitter: 10 } },
-  { id: 'blitzpfeile', paar: [2, 4], ico: '🌟', name: 'Blitzpfeile', text: 'Jeder 5. Angriff des Helden springt als Blitz auf 2 weitere Gegner.', mod: { blitzpfeile: 5 } },
+  { id: 'blitzpfeile', paar: [2, 4], ico: '🌟', name: 'Blitzpfeile', text: 'Der Pfeilregen endet mit einem Blitz, der über 5 Gegner springt.', mod: { blitzpfeile: 5 } },
   { id: 'schattenblitz', paar: [2, 5], ico: '🌌', name: 'Schattenblitz', text: 'Der Kettenblitz verflucht alle Getroffenen 2 s lang.', mod: { schattenblitz: 2 } },
-  { id: 'wachposten', paar: [3, 4], ico: '🗼', name: 'Wachposten', text: 'Solange ein Schild auf der Mauer liegt, greift der Held 30 % schneller an.', mod: { wachposten: 0.3 } },
+  { id: 'wachposten', paar: [3, 4], ico: '🗼', name: 'Wachposten', text: 'Solange ein Schild auf der Mauer liegt, schießen alle Türme 25 % schneller.', mod: { wachposten: 0.25 } },
   { id: 'schattenschild', paar: [3, 5], ico: '🌘', name: 'Schattenschild', text: 'Fängt der Schild etwas ab, werden alle Gegner am Tor 3 s verflucht.', mod: { schattenschild: 3 } },
-  { id: 'wegpusten', paar: [4, 5], ico: '🌬️', name: 'Wegpusten', text: 'Treffer des Helden pusten verfluchte Gegner mit weniger als 20 % Leben sofort weg (nicht Bosse).', mod: { hinrichtung: 0.2 } },
+  { id: 'wegpusten', paar: [4, 5], ico: '🌬️', name: 'Wegpusten', text: 'Der Pfeilregen pustet verfluchte Gegner mit weniger als 20 % Leben sofort weg (nicht Bosse).', mod: { hinrichtung: 0.2 } },
 ];
 // 🔗🔗 Dreier-Kombos: jede Dreiergruppe aus Richtungen hat eine (20 Stück). Aktiv, sobald Steine aller drei
 // Richtungen im Sockel stecken. Ebenfalls kostenlos und zu entdecken.
 const DREIER = [
-  { id: 'elementar', paar: [0, 1, 2], ico: '🌈', name: 'Elementarsturm', text: 'Alle 12 s wirkt der Held Feuerball, Eiswelle und Kettenblitz zusätzlich auf einmal.', mod: { elementar: 12 } },
-  { id: 'dampf', paar: [0, 1, 3], ico: '♨️', name: 'Dampfwolke', text: 'Der Schutzzauber lässt vor dem Tor 5 s lang heißen Dampf aufsteigen: bremst stark, 4 Schaden pro Sekunde.', mod: { dampf: 4 } },
-  { id: 'wechsel', paar: [0, 1, 4], ico: '🌗', name: 'Glut und Reif', text: 'Die Treffer des Helden wechseln sich ab: Feuerpfeil (brennt) und Eispfeil (friert 0,4 s ein).', mod: { wechselpfeile: true } },
+  { id: 'elementar', paar: [0, 1, 2], ico: '🌈', name: 'Elementarsturm', text: 'Wirkst du Meteor, Eisbombe oder Kettenblitz, kommen die beiden anderen halb so stark an derselben Stelle dazu.', mod: { elementar: 0.5 } },
+  { id: 'dampf', paar: [0, 1, 3], ico: '♨️', name: 'Dampfwolke', text: 'Der Schild lässt vor dem Tor 5 s lang heißen Dampf aufsteigen: bremst stark, 6 Schaden pro Sekunde.', mod: { dampf: 6 } },
+  { id: 'wechsel', paar: [0, 1, 4], ico: '🌗', name: 'Glut und Reif', text: 'Der Pfeilregen wechselt sich ab: Feuerpfeile (brennen) und Eispfeile (frieren 0,4 s ein).', mod: { wechselpfeile: true } },
   { id: 'irrlicht', paar: [0, 1, 5], ico: '🔮', name: 'Irrlichter', text: 'Alle 8 s schweben 3 Irrlichter zu den Gegnern: je 10 Schaden, sie bremsen und verfluchen.', mod: { irrlicht: 10 } },
   { id: 'stern', paar: [0, 2, 3], ico: '🌠', name: 'Sternschnuppen', text: 'Alle 10 s fallen 3 Sternschnuppen auf die Gegner nahe dem Tor: je 15 Schaden, der Boden glüht.', mod: { stern: 15 } },
-  { id: 'donnerpfeil', paar: [0, 2, 4], ico: '🎆', name: 'Feuerwerk', text: 'Jeder 6. Angriff des Helden ist eine Rakete: Explosion (15 Schaden) und Blitze auf 3 weitere Gegner.', mod: { feuerwerk: 6 } },
+  { id: 'donnerpfeil', paar: [0, 2, 4], ico: '🎆', name: 'Feuerwerk', text: 'Der Pfeilregen endet mit einem Feuerwerk: Explosion (30 Schaden) und Blitze auf 3 weitere Gegner.', mod: { feuerwerk: 30 } },
   { id: 'schattengewitter', paar: [0, 2, 5], ico: '🌩️', name: 'Schattengewitter', text: 'Verpufft ein verfluchter Gegner, schlagen Blitze in 2 Nachbarn (8 Schaden) und der Boden glüht.', mod: { schattengewitter: 8 } },
-  { id: 'brandmauer', paar: [0, 3, 4], ico: '🧯', name: 'Brandmauer', text: 'Solange ein Schild auf der Mauer liegt, setzen die Treffer des Helden Gegner in Brand.', mod: { brandmauer: 4 } },
+  { id: 'brandmauer', paar: [0, 3, 4], ico: '🧯', name: 'Brandmauer', text: 'Solange ein Schild auf der Mauer liegt, setzen alle Türme Gegner in Brand.', mod: { brandmauer: 4 } },
   { id: 'laterne', paar: [0, 3, 5], ico: '🏮', name: 'Laternenwache', text: 'Die Torwache trägt Laternen: Wen sie trifft, der brennt und ist verflucht.', mod: { laterne: 5 } },
   { id: 'phoenix', paar: [0, 4, 5], ico: '🕊️', name: 'Phönix', text: 'Alle 20 s fliegt ein Feuervogel quer übers Feld: 25 Schaden an allen auf seiner Bahn, sie brennen und sind verflucht.', mod: { phoenix: 25 } },
   { id: 'kristall', paar: [1, 2, 3], ico: '🔷', name: 'Kristallmauer', text: 'Fängt der Schild etwas ab, schießt die Mauer Eisblitze auf 4 Gegner: 10 Schaden, 1 s eingefroren.', mod: { kristall: 10 } },
-  { id: 'polarstrahl', paar: [1, 2, 4], ico: '🔦', name: 'Polarstrahl', text: 'Jeder 5. Angriff des Helden ist ein Strahl: trifft alle Gegner in einer Linie (10 Schaden) und friert sie ein.', mod: { polarstrahl: 5 } },
+  { id: 'polarstrahl', paar: [1, 2, 4], ico: '🔦', name: 'Polarstrahl', text: 'Der Pfeilregen endet mit einem Eisstrahl vom Helden: Alle Gegner in der Linie nehmen 20 Schaden und frieren ein.', mod: { polarstrahl: 20 } },
   { id: 'polarlicht', paar: [1, 2, 5], ico: '🌌', name: 'Polarlicht', text: 'Alle 15 s leuchtet ein Polarlicht: Alle Gegner stehen 1,5 s still und sind verflucht.', mod: { polarlicht: 15 } },
-  { id: 'eisfestung', paar: [1, 3, 4], ico: '🏔️', name: 'Eisfestung', text: 'Solange ein Schild auf der Mauer liegt, frieren die Treffer des Helden 0,5 s ein.', mod: { eisfestung: 0.5 } },
+  { id: 'eisfestung', paar: [1, 3, 4], ico: '🏔️', name: 'Eisfestung', text: 'Solange ein Schild auf der Mauer liegt, friert der Pfeilregen Gegner 0,5 s ein.', mod: { eisfestung: 0.5 } },
   { id: 'nebel', paar: [1, 3, 5], ico: '🌫️', name: 'Nebelmauer', text: 'Alle 12 s legt sich kalter Nebel vor das Tor: Wer darin ist, schleicht und ist verflucht.', mod: { nebel: 12 } },
-  { id: 'mond', paar: [1, 4, 5], ico: '🌙', name: 'Mondpfeile', text: 'Jeder 4. Angriff des Helden ist ein Mondpfeil: friert alle um das Ziel 0,8 s ein und verflucht sie.', mod: { mondpfeil: 4 } },
+  { id: 'mond', paar: [1, 4, 5], ico: '🌙', name: 'Mondpfeile', text: 'Die letzte Salve des Pfeilregens friert alle Getroffenen 1 s ein und verflucht sie.', mod: { mondpfeil: 1 } },
   { id: 'ableiter', paar: [2, 3, 4], ico: '🗼', name: 'Blitzableiter', text: 'Alle 8 s schießt jeder Turm zusätzlich einen Blitz (10 Schaden).', mod: { ableiter: 10 } },
   { id: 'sturmglocke', paar: [2, 3, 5], ico: '🔔', name: 'Sturmglocke', text: 'Trifft ein Gegner die Mauer, stehen alle Gegner nahe dem Tor 1 s still und sind verflucht.', mod: { sturmglocke: true } },
-  { id: 'jagd', paar: [2, 4, 5], ico: '🐺', name: 'Gewitterjagd', text: 'Lässt der Held einen Gegner verpuffen, springt ein Blitz auf 3 weitere (8 Schaden).', mod: { gewitterjagd: 8 } },
+  { id: 'jagd', paar: [2, 4, 5], ico: '🐺', name: 'Gewitterjagd', text: 'Verpufft ein Gegner im Pfeilregen, springt ein Blitz auf 3 weitere (12 Schaden).', mod: { gewitterjagd: 12 } },
   { id: 'schattenwache', paar: [3, 4, 5], ico: '🥷', name: 'Schattenwache', text: 'Die Torwache macht doppelten Schaden, verflucht, wen sie trifft, und steht doppelt so schnell wieder auf.', mod: { schattenwache: true } },
 ];
 const komboById = (id) => KOMBO.find((k) => k.id === id) || DREIER.find((k) => k.id === id);
@@ -210,12 +234,12 @@ const kombosAktiv = () => {
 
 // 👑 Schlüsseltalente ganz außen (je Bereich eins): stark, aber mit Nachteil
 const SCHLUESSEL = [
-  { ico: '🌀', name: 'Sturmherz', text: 'Alle Zauber 30 % schneller bereit. Nachteil: Der Grundangriff des Helden macht halben Schaden.', mod: { cd_alle: 0.3, held_halb: true } },
-  { ico: '🌑', name: 'Ewige Nacht', text: 'Alle Gegner in Reichweite des Helden sind verflucht. Nachteil: Held greift 25 % langsamer an.', mod: { nacht_aura: true, held_tempo: -0.25, fluch_dmg: 0.1 } },
-  { ico: '💫', name: 'Schwung', text: 'Jeder besiegte Gegner: Held 2 s lang 80 % schneller. Nachteil: Held –1 Reichweite.', mod: { rausch: 0.8, held_reich: -1 } },
-  { ico: '🏯', name: 'Festung', text: 'Die Mauer hat 50 % mehr Leben. Nachteil: Alle Zauber 25 % langsamer bereit.', mod: { mauer_mal: 0.5, cd_alle: -0.25 } },
-  { ico: '🧘', name: 'Eremit', text: 'Held macht doppelten Schaden und greift 40 % schneller an. Nachteil: keine Zauber mehr.', mod: { eremit: true } },
-  { ico: '👑', name: 'Turmherr', text: 'Türme +40 % Schaden. Nachteil: Der Grundangriff des Helden macht halben Schaden.', mod: { turm_dmg: 0.4, held_halb: true } },
+  { ico: '🏹', name: 'Schützenkönig', text: 'Pfeiltürme machen 70 % mehr Schaden. Nachteil: alle anderen Türme 20 % weniger.', mod: { turm_dmg: -0.2, pfeil_dmg: 0.9 } },
+  { ico: '💥', name: 'Schwere Geschütze', text: 'Katapulte und Kanonen machen doppelten Schaden. Nachteil: Alle Türme schießen 15 % langsamer.', mod: { katapult_dmg: 1, kanone_dmg: 1, turm_tempo: -0.15 } },
+  { ico: '👑', name: 'Turmherr', text: 'Türme +40 % Schaden. Nachteil: Alle Zauber brauchen 50 % länger.', mod: { turm_dmg: 0.4, cd_alle: -0.5 } },
+  { ico: '🌀', name: 'Erzmagier', text: 'Alle Zauber 35 % schneller bereit und +30 % Schaden. Nachteil: Türme schießen 15 % langsamer.', mod: { cd_alle: 0.35, alle_dmg: 0.3, turm_tempo: -0.15 } },
+  { ico: '🏯', name: 'Festung', text: 'Die Mauer hat 50 % mehr Leben. Nachteil: Alle Zauber brauchen 25 % länger.', mod: { mauer_mal: 0.5, cd_alle: -0.25 } },
+  { ico: '☄️', name: 'Weltenbrand', text: 'Der Meteor macht doppelten Schaden auf einer viel größeren Fläche. Nachteil: Er braucht 60 % länger.', mod: { met_dmg: 1, met_flaeche: 0.5, met_cd: -0.6 } },
 ];
 
 // 🌌 Sternenring (2026-11-13, Nutzerwunsch: „für den Leistungskurs das Netz noch größer, starke Sachen mit Vor- und Nachteilen weiter außen“):
@@ -223,7 +247,7 @@ const SCHLUESSEL = [
 // Sehr stark, aber mit einem Nachteil, der den ganzen Spielstil ändert. Wirkung über mod-Schlüssel (nacht.js, nachtbild.js).
 const ERZSCHLUESSEL = [
   { ico: '🎯', name: 'Scharfschützenburg', text: 'Alle Türme +60 % Schaden. Nachteil: Du kannst höchstens 5 Türme haben.', mod: { turm_dmg: 0.6, turm_max: 5 } },
-  { ico: '⏳', name: 'Zeitschleife', text: 'Alle Zauber 45 % schneller bereit. Nachteil: Der Held greift nicht mehr selbst an.', mod: { cd_alle: 0.45, held_aus: true } },
+  { ico: '⏳', name: 'Zeitschleife', text: 'Alle Zauber 45 % schneller bereit. Nachteil: Türme machen 25 % weniger Schaden.', mod: { cd_alle: 0.45, turm_dmg: -0.25 } },
   { ico: '❄️', name: 'Ewiger Winter', text: 'Alle Monster 25 % langsamer. Nachteil: Deine Türme schießen 20 % langsamer.', mod: { gegner_tempo: 0.25, turm_tempo: -0.2 } },
   { ico: '🪙', name: 'Goldgier', text: 'Doppeltes Kopfgeld in der Nacht. Nachteil: Die Mauer hat 30 % weniger Leben.', mod: { kopfgeld: 1, mauer_mal: -0.3 } },
   { ico: '🦅', name: 'Luftherrschaft', text: 'Alles macht +60 % Schaden gegen 🦇 Flieger und holt sie bei jedem Treffer kurz zu Boden. Nachteil: −15 % Schaden gegen alle anderen.', mod: { luft: 0.6 } },
@@ -238,7 +262,7 @@ const JUWELEN = [
   { ico: '🌗', name: 'Mondstein', text: 'Große Knoten im Kreis wirken 40 % stärker, kleine nur halb.', mal: (t) => (t.typ === 'gross' ? 1.4 : t.typ === 'klein' ? 0.5 : 1) },
   { ico: '🏰', name: 'Turmstein', text: 'Je gelerntem Knoten im Kreis: Türme +3 % Schaden.', je: { turm_dmg: 0.03 } },
   { ico: '✨', name: 'Sternsplitter', text: 'Je gelerntem Knoten im Kreis: Zauber +3 % Schaden.', je: { alle_dmg: 0.03 } },
-  { ico: '🧙', name: 'Weisenstein', text: 'Je gelerntem Knoten im Kreis: Grundangriff des Helden +5 %.', je: { held_dmg: 0.05 } },
+  { ico: '⚙️', name: 'Uhrwerkstein', text: 'Je gelerntem Knoten im Kreis: Türme schießen 1,5 % schneller.', je: { turm_tempo: 0.015 } },
   { ico: '⏳', name: 'Sanduhrstein', text: 'Je gelerntem Knoten im Kreis: Zauber 1,5 % schneller bereit.', je: { cd_alle: 0.015 } },
 ];
 let NETZ_GROSS = false;   // Sternenring und Juwel-Fassungen da?
@@ -279,7 +303,7 @@ const SPEZ = {
   licht: { ico: '☀️', name: 'Licht', farbe: '#ffe27a', text: 'Heilen, schützen, blenden. Die Burg hält einfach länger.', knoten: {
     k: { ico: '✨', name: 'Heiliges Licht', text: 'Die Mauer heilt sich: +1 alle 6 s.', mod: { mauer_regen: 6 } },
     a1: { ico: '😵', name: 'Blenden', text: 'Alle 10 s sind alle Gegner nahe der Burg 1,5 s geblendet (stehen still).', mod: { blenden: true } },
-    a2: { ico: '🔆', name: 'Strahlender Held', text: 'Der Held macht doppelten Schaden, Geister nehmen dreifachen.', mod: { held_dmg: 1, licht_geist: true } },
+    a2: { ico: '🔆', name: 'Strahlende Türme', text: 'Türme +20 % Schaden, gegen Geister sogar doppelten.', mod: { turm_dmg: 0.2, licht_geist: true } },
     b1: { ico: '🛡️', name: 'Lichtschild', text: 'Die ersten 8 Schaden an der Mauer jede Nacht prallen ab.', mod: { schild: 8 } },
     b2: { ico: '🕊️', name: 'Wiedergeburt', text: 'Einmal pro Nacht: Fällt die Mauer, steht sie mit halber Kraft wieder auf.', mod: { wiedergeburt: true } },
   } },
@@ -287,13 +311,13 @@ const SPEZ = {
     k: { ico: '🌿', name: 'Dornenweg', text: 'Alle Gegner auf dem Weg nehmen 1,5 Schaden pro Sekunde.', mod: { dornen: 1.5 } },
     a1: { ico: '🪢', name: 'Wurzelgriff', text: 'Alle 5 s hält eine Wurzel den Gegner am Tor 2 s fest.', mod: { wurzel: true } },
     a2: { ico: '🌳', name: 'Uralter Baum', text: 'Ein Baum neben der Burg kämpft mit: 10 Schaden, große Reichweite.', mod: { baum: true } },
-    b1: { ico: '🌱', name: 'Rankenpfeile', text: 'Jeder Treffer des Helden hält den Gegner 0,4 s fest.', mod: { held_stun: 0.4 } },
+    b1: { ico: '🌱', name: 'Rankentürme', text: 'Jeder 6. Turmtreffer hält den Gegner 0,5 s mit Ranken fest.', mod: { turm_ranken: 0.5 } },
     b2: { ico: '🟫', name: 'Sumpfland', text: 'Alle Gegner 20 % langsamer.', mod: { gegner_tempo: 0.2 } },
   } },
   zeit: { ico: '⏳', name: 'Zeit', farbe: '#7fd8ff', text: 'Langsamer, schneller, nochmal. Wer die Zeit beherrscht, beherrscht die Nacht.', knoten: {
     k: { ico: '🐢', name: 'Zeitlupe', text: 'Alle Gegner 12 % langsamer.', mod: { gegner_tempo: 0.12 } },
     a1: { ico: '⏩', name: 'Beschleunigung', text: 'Alle Zauber 30 % schneller bereit.', mod: { cd_alle: 0.3 } },
-    a2: { ico: '🔁', name: 'Echo', text: 'Jeder Zauber wird 1 s später noch einmal gewirkt.', mod: { echo: true } },
+    a2: { ico: '🔁', name: 'Echo', text: 'Jeder Zauber wirkt 1 s später an derselben Stelle noch einmal, halb so stark.', mod: { echo: true } },
     b1: { ico: '⏸️', name: 'Zeitstopp', text: 'Alle 15 s bleiben alle Gegner 1,5 s stehen.', mod: { zeitstopp: true } },
     b2: { ico: '⏪', name: 'Rückspulen', text: 'Alle 20 s werden alle Gegner 1,5 Felder zurückgeworfen.', mod: { rueckspulen: true } },
   } },
@@ -315,7 +339,7 @@ function spezSperre(k) {
 const TALENTE = { mitte: { id: 'mitte', x: 0, y: 0, ico: '🧙', name: 'Dein Held', typ: 'mitte', nb: [] } };
 // Lage der Gruppen [Abstand vom Helden, Winkel in Grad, 0 = oben]: innen 6, Mitte 12, außen 6; Schlüssel hinter den äußeren
 const RING = { innen: [3.6, 0, 60, 6], mitte: [6.9, 15, 30, 12], aussen: [10.2, 30, 60, 6], schluessel: 12.6, wunder: 11.6, stern: 14.6 };
-const SCHLUESSEL_AN = [0, 5, 4, 3, 2, 1];   // Schlüsseltalent hinter der äußeren Gruppe i (Echo → Sturmherz, Werkstatt → Turmherr …)
+const SCHLUESSEL_AN = [0, 1, 2, 3, 4, 5];   // Schlüsseltalent hinter der äußeren Gruppe i (Scharfschützen → Schützenkönig, Echo → Erzmagier …)
 // klein = kompaktes Netz für Burg 7 (Nutzerwunsch 2026-11-09: weniger Talente, alle großen Kräfte und Schlüsseltalente
 // bleiben, man kommt schneller hin und überblickt es besser): je Gruppe nur EIN kleiner Knoten (der zum Helden zeigt),
 // keine Wegknoten, enger zusammen. Ids bleiben gleich (n{i}, n{i}_0, k{i}) – weggefallene Knoten geben ihren Punkt zurück.
@@ -349,8 +373,9 @@ function baueBaum(klein = false, gross = false) {
     knoten(id, { ...g, typ: 'gross', farbe: a.farbe }, c);
     // drei kleine im Dreieck (im kleinen Netz nur einer), einer zeigt zum Helden
     for (let j = 0; j < kleine; j++) {
+      const kl = a.klein[j % a.klein.length];   // drei verschiedene: z. B. Schaden, Tempo, Kosten
       const w = (grad + 180 + j * 120) * Math.PI / 180;
-      knoten(`${id}_${j}`, { ...(g.klein || a.klein), typ: 'klein', farbe: a.farbe, teilVon: id }, { x: c.x + Math.sin(w) * 0.9, y: c.y - Math.cos(w) * 0.9 });
+      knoten(`${id}_${j}`, { ...kl, typ: 'klein', farbe: a.farbe, teilVon: id }, { x: c.x + Math.sin(w) * 0.9, y: c.y - Math.cos(w) * 0.9 });
       kante(`${id}_${j}`, id);
     }
     if (kleine > 1) for (let j = 0; j < kleine; j++) kante(`${id}_${j}`, `${id}_${(j + 1) % kleine}`);
@@ -477,10 +502,8 @@ function talentWerte(liste = [...P.talente, ...P.spezTal]) {
     }
   }
   T.zauber = [...new Set(T.zauber)];   // derselbe Zauber aus Wunder und Schatz zählt einmal
-  // 🏀 Abpraller (großer Knoten) wirkt auf jeden Zauber auf seine Weise
-  if (T.zauber_abprall) { T.fb_abprall = (T.fb_abprall || 0) + 0.5; T.kb_kette = (T.kb_kette || 0) + 2; T.fn_doppel = true; T.schutz_plus = (T.schutz_plus || 0) + 1; }
   // 💪 Deine Stärke: auf das, was in der letzten Nacht am meisten Schaden gemacht hat (P.staerke, nacht.js staerkeMerken)
-  if (T.staerke) { const k = { turm: 'turm_dmg', held: 'held_dmg', zauber: 'alle_dmg' }[P.staerke] || 'turm_dmg'; T[k] = (T[k] || 0) + T.staerke; }
+  if (T.staerke) { const k = P.staerke === 'zauber' ? 'alle_dmg' : 'turm_dmg'; T[k] = (T[k] || 0) + T.staerke; }
   return T;
 }
 
@@ -728,7 +751,7 @@ const talentLernbar = (id) => id !== 'mitte' && !!TALENTE[id] && !P.talente.incl
 // 🤖 Talent-Vorschlag (Nutzerwunsch 2026-11-15: niemanden mit dem Netz überfordern, ohne Stufenwahl am Start):
 // Der empfohlene nächste Knoten leuchtet golden, „🤖 Für mich verteilen“ lernt alle freien Punkte nach dem Vorschlag.
 // Ziele der Reihe nach (große Knoten), jeweils der nächste lernbare Schritt dorthin; sonst ein Knoten nah an der Mitte.
-const VORSCHLAG_ZIELE = ['Abpraller', 'Schnellzauber', 'Pfeilhagel', 'Funkenregen', 'Steinregen', 'Schockfrost', 'Kettenreaktion', 'Echo', 'Blitzableiter', 'Meisterwerkstatt', 'Aufladen', 'Bollwerk'];
+const VORSCHLAG_ZIELE = ['Pfeilhagel', 'Geölte Winden', 'Steinregen', 'Baumeister', 'Glutkern', 'Große Kugeln', 'Kriegsruf', 'Tiefer Frost', 'Zielmarke', 'Lange Kette', 'Schnellzauber', 'Felssturz', 'Meteorschauer', 'Bollwerk'];
 function talentVorschlag() {
   if (punkteFrei() <= 0) return null;
   for (const name of VORSCHLAG_ZIELE) {

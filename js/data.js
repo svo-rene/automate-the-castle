@@ -52,7 +52,7 @@ const TURM_ABSTAND = 1.1, WEG_FREI = 0.75;
 // 🌫️ Bauland (2026-11-13, Nutzerwunsch: sonst stellt man alle Türme ans Portal): Bauen geht nur im Kreis um das Tor
 // (BAULAND[P.bauland], Radius in Feldern). „Nebel vertreiben“ im Blatt 🛡️ Burg stärken macht ihn größer (BAULAND_PREIS = Gold-Senke).
 // Um jedes Portal liegt immer dichter Nebel (PORTAL_NEBEL): dort kann nie gebaut werden, und Türme treffen Monster darin nicht –
-// nur Held und Zauber (nacht.js schiesse/treffe).
+// nur Zauber (nacht.js schiesse/treffe).
 const BAULAND = [7, 9, 11, 14];
 const BAULAND_PREIS = [300, 800, 1800];
 const PORTAL_NEBEL = 3;
@@ -70,9 +70,14 @@ const TURM_GUENSTIG = 4;
 let AUSBAU_AB = 2, HELD_AB = 4;   // let: im Test-Tab zum Messen · Bot (16 Tage): 2/4 so schaffbar wie ohne Sperre, 3/4 für „schwach“ in einem Lauf 3 statt 1 Niederlage
 const ausbauOffen = () => ENDLOS || P.nacht >= AUSBAU_AB || !!PROFIL.gesehen?.ausbauFrei || Object.values(P.tuerme || {}).some((t) => t.wahl?.length);
 const heldOffen = () => ENDLOS || P.nacht >= HELD_AB || !!PROFIL.gesehen?.heldFrei || (P.talente || []).length > 1;
-// 🪙 Rabatt aus dem Talentnetz (Fund „Baumeisterin“): Summe der turm_rabatt-Werte gelernter Knoten
-const turmRabatt = () => typeof TALENTE === 'undefined' ? 1 : 1 - Math.min(0.5, (P?.talente || []).reduce((s, id) => s + (TALENTE[id]?.mod?.turm_rabatt || 0), 0) + (typeof schatzSumme === 'function' ? schatzSumme('turm_rabatt') : 0));
-const turmPreis = (art) => Math.round(TUERME[art].preis * TURM_TEURER ** Math.max(0, Object.keys(P.tuerme).length - TURM_GUENSTIG + 1) * turmRabatt());
+// 🪙 Rabatt aus Talentnetz und Schätzen: allgemein (turm_rabatt), je Turmart ('pfeil_preis' …) und nur für Ausbauten (ausbau_rabatt).
+// Höchstens 35 % – sonst brächte Bauen und wieder Verkaufen (VERKAUF_ANTEIL) Gold.
+const turmRabatt = (art, ausbau = false) => {
+  if (typeof talentWerte === 'undefined' || !P) return 1;
+  const T = talentWerte();
+  return 1 - Math.min(0.35, (T.turm_rabatt || 0) + (T[`${art}_preis`] || 0) + (ausbau ? T.ausbau_rabatt || 0 : 0));
+};
+const turmPreis = (art) => Math.round(TUERME[art].preis * (TURM_TEURER - (talentHat('turm_teurer') ? 0.12 : 0)) ** Math.max(0, Object.keys(P.tuerme).length - TURM_GUENSTIG + 1) * turmRabatt(art));
 // Plätze aus der Zeit der festen Bauplätze (Index = alte Platznummer im Spielstand); 0–3 lagen in den Taschen der S-Kurve
 const ALTE_PLAETZE = [
   { x: 8.25, y: 4.1 }, { x: 8.25, y: 6.5 }, { x: 4.75, y: 5.9 }, { x: 4.75, y: 3.5 },
@@ -318,12 +323,12 @@ const turmOffen = (id) => TUERME[id].ab <= P.nacht && (!TUERME[id].talent || tal
 const MAX_STUFE = 6;   // Stufe 1 + fünf Ausbauten mit Wahl (5 und 6 = Meisterstufen mit Fähigkeiten)
 const turmStufe = (tw) => tw.wahl.length + 1;
 // Die Meisterstufen sind teuer: Gold-Senke fürs späte Spiel
-const ausbauPreis = (art, stufe) => Math.round(TUERME[art].preis * (stufe < 4 ? 0.8 + 0.6 * (stufe - 1) : stufe === 4 ? 6 : 10) * turmRabatt());
+const ausbauPreis = (art, stufe) => Math.round(TUERME[art].preis * (stufe < 4 ? 0.8 + 0.6 * (stufe - 1) : stufe === 4 ? 6 : 10) * turmRabatt(art, true));
 // 🎖️ Veteranen (2026-11-13, Spieltest: ab Nacht ~35 lagen 1300–1900 🪙 ungenutzt): ein voll ausgebauter Turm (Stufe 6)
 // kann noch VETERAN_MAX Veteranen-Abzeichen bekommen – je +VETERAN_DMG Schaden und +VETERAN_REICH Reichweite.
 // Jedes kostet mehr (Gold-Senke fürs späte Spiel); gekauft im Turmblatt mit Karte + Knopf (karte.js).
 const VETERAN_MAX = 10, VETERAN_DMG = 0.12, VETERAN_REICH = 0.1;
-const veteranPreis = (art, v) => Math.round(TUERME[art].preis * 14 * 1.35 ** v * turmRabatt());
+const veteranPreis = (art, v) => Math.round(TUERME[art].preis * 14 * 1.35 ** v * turmRabatt(art, true));
 // Werte eines Turms aus Basis und den gewählten Ausbauten (vet = Zahl der Veteranen-Abzeichen)
 // 🎯 Einzelschuss-Türme (2026-11-15: spät machten nur Katapult und Kanone Schaden): Meisterstufen ×EINZEL_MEISTER,
 // gegen Große und ⭐ Elite +EINZEL_GROSS (treffe in nacht.js)
@@ -341,11 +346,9 @@ function turmWerteAus(art, wahl, vet = 0) {
   if (vet) { s.dmg *= 1 + VETERAN_DMG * vet; s.reich += VETERAN_REICH * vet; }
   return s;
 }
-// Der Held auf der Mauer greift schwach an; stärker wird er über den Talentbaum.
-const BURGSCHUETZE = { dmg: 3, reich: 9, takt: 0.9, art: 'magie' };   // Grundangriff des Helden (Reichweite 9: vom Torturm aus erreicht er gut zwei Drittel des Wegs)
-// 🧙 Der Held wächst mit dem Level: Grundangriff und Zauber +HELD_JE_LEVEL je Level (nacht.js nachtAufstellen).
-// Spieltest 2026-11-10: spät machten Held und Zauber nur 3–5 % des Schadens – Talente allein wachsen nicht mit den Monstern mit.
-let HELD_JE_LEVEL = 0.06;
+// 🧙 Der Held schießt nicht selbst (v11), aber seine Zauber wachsen mit dem Level: +HELD_JE_LEVEL Schaden je Level (nacht.js nachtAufstellen).
+// Spieltest 2026-11-10: Talente allein wachsen nicht mit den Monstern mit.
+let HELD_JE_LEVEL = 0.05;
 
 // Gegner als Steckbrief (Objektkarte mit Attributen). res = Resistenz in Prozent je Schadensart.
 // quer: true = kleine Flinke laufen querfeldein aufs Tor zu (querWeg in nacht.js), fliegt: true = Luftlinie (flugWeg);
@@ -365,7 +368,7 @@ const GEGNER = {
   // 🦇 Flieger (2026-11-13, Nutzerwunsch: „Katapulte zu OP“): fliegen geradewegs zum Tor, Katapult, Erdbeben, Boden-Feuer
   // und Torwache erreichen sie nur, solange sie betäubt/eingefroren am Boden liegen (amBoden in nacht.js)
   fledermaus: { ico: '🦇', name: 'Fledermaus', hp: 8, tempo: 1.25, schaden: 1, ruestung: 0, res: {}, gross: 0.6, fliegt: true, tip: 'fliegt geradewegs zur Burg – Pfeil, Kanone, Blitz und Held treffen sie, Eis holt sie zu Boden, das Katapult trifft sie nur dort' },
-  greif: { ico: '🦅', name: 'Greif', hp: 30, tempo: 0.85, schaden: 3, ruestung: 1, res: {}, gross: 0.8, fliegt: true, tip: 'großer Flieger mit Federpanzer – Pfeil, Kanone, Blitz und Held treffen ihn, Eis holt ihn zu Boden, das Katapult trifft ihn nur dort' },
+  greif: { ico: '🦅', name: 'Greif', hp: 30, tempo: 0.85, schaden: 3, ruestung: 1, res: {}, gross: 0.8, fliegt: true, tip: 'großer Flieger mit Federpanzer – Pfeil, Kanone, Blitz und deine Zauber treffen ihn, Eis holt ihn zu Boden, das Katapult trifft ihn nur dort' },
   drache: { ico: '🐉', name: 'Drache', hp: 180, tempo: 0.55, schaden: 12, ruestung: 3, res: { feuer: 60 }, boss: true, weg: true, tip: 'Boss: Feuer prallt ab, Rüstung 3, lässt sich kaum betäuben' },
 };
 
@@ -439,7 +442,7 @@ let ENDLOS_LEBEN = 0.1, ENDLOS_QUAD = 0.032;   // 2026-11-13: 0,025 → 0,032 (n
 let ENDLOS_ANZAHL = [12, 0.45];   // 2026-11-15: [13, 0,7] → kürzere Nächte (vorher spät 130–285 s Spielzeit)
 const FUCHS_MAX = 12;   // 🦊 höchstens so viele Füchse je Gruppe (Rest kommt als Wölfe)
 // 🛡️ Turmschild (Endlosnächte ab Nacht 12, Nutzerwunsch „mehr Arbeit für den Helden“): Anführer und jedes n-te Monster
-// tragen einen Schild – Türme machen nur diesen Anteil Schaden, Held, Zauber und Talente vollen.
+// tragen einen Schild – Türme machen nur diesen Anteil Schaden, Zauber und Talente vollen.
 // (Mit 0,5 auch auf allen großen Monstern war Nacht 17 für den Bot eine Wand.)
 let TURMSCHILD = 0.65;
 const turmschildJedes = (k) => Math.max(3, 7 - Math.floor(k / 4));

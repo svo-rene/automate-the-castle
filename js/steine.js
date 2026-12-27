@@ -1,8 +1,9 @@
 'use strict';
 // --- 🪄 Zauber, Zauberplätze und Verstärker -------------------------------------------------------------------
 // Vereinfacht 2026-11-09 (Nutzerwunsch, für Klasse 7): keine Steine, keine Sockel, kein Zauberstab, kein Händler.
-// Zauber sind einfach Zauber. Einen wählt man vor der ersten Nacht, weitere lassen die 👑 Anführer fallen
-// (Beute: aus zwei Angeboten einen wählen). Der Held hat Zauberplätze – mehr gibt es mit dem Level (ZAUBERPLATZ_AB).
+// Zauber sind einfach Zauber. v11 (2026-12-27, Nutzerwunsch): der Held schießt nicht mehr selbst; jeder Zauber wird von Hand gezielt
+// und lädt dann nach. ☄️ Meteor, ❄️ Eisbombe und 🛡️ Schild kann jeder (BASIS, einer je Nacht 1–3), weitere lassen die 👑 Anführer
+// fallen (Beute: aus zwei Angeboten einen wählen). Der Held hat drei Zauberplätze, mehr gibt es mit dem Level (ZAUBERPLATZ_AB).
 // In den Plätzen kann man jederzeit kostenlos wechseln; ein Zauber außerhalb der Plätze wirkt nicht. Das Talentnetz wirkt immer.
 // Findet man einen Zauber ein zweites Mal, bekommt er einen ➕ Verstärker-Platz – danach ist er aus dem Beutepool.
 // Weitere Verstärker-Plätze kauft man (STUETZ_PREIS, ab Nacht 11 oder wenn alle Aufgaben gelöst sind = Gold-Senke).
@@ -13,18 +14,21 @@
 // P.beute (Zähler), P.beuteWahl (offenes Angebot).
 
 const STEINE = [   // Index = Richtung (THEMEN)
-  { ico: '🔥', name: 'Feuerball', text: 'Eine Explosion dort, wo die meisten Gegner stehen, alle 8 s.', mod: { zauber: 'feuerball' } },
-  { ico: '❄️', name: 'Eiswelle', text: 'Bremst alle Gegner um das Ziel, alle 8 s.', mod: { zauber: 'eiswelle' } },
-  { ico: '🌩️', name: 'Kettenblitz', text: 'Springt über 4 Gegner, alle 6 s.', mod: { zauber: 'kettenblitz' } },
-  { ico: '🛡️', name: 'Schutzzauber', text: 'Alle 14 s fängt ein Schild 2 Schaden an der Mauer ab.', mod: { zauber: 'schutz' } },
-  { ico: '🏹', name: 'Doppelschuss', text: 'Der Held trifft mit jedem Angriff 2 Gegner und greift 15 % schneller an.', mod: { held_pfeile: 1, held_tempo: 0.15 } },
-  { ico: '🧿', name: 'Fluch', text: 'Treffer des Helden verfluchen 1,5 s: Der Gegner wird gebremst und nimmt 10 % mehr Schaden.', mod: { held_bremse: 1.5, fluch_dmg: 0.1 } },
+  { ico: '☄️', name: 'Meteor', text: 'Stürzt nach fast einer Sekunde dort ein, wo du hintippst: viel Schaden an allen, danach brennt der Boden. Ziele ein Stück vor die Monster! Bereit alle 12 s.', mod: { zauber: 'meteor' } },
+  { ico: '❄️', name: 'Eisbombe', text: 'Friert alle Monster an der Stelle 2 s ein, danach laufen sie noch langsam. Auch Flieger fallen zu Boden. Bereit alle 14 s.', mod: { zauber: 'eisbombe' } },
+  { ico: '🌩️', name: 'Kettenblitz', text: 'Springt vom angetippten Monster auf 4 weitere und lässt alle kurz stillstehen. Bereit alle 10 s.', mod: { zauber: 'kettenblitz' } },
+  { ico: '🛡️', name: 'Schild', text: 'Legt einen Schild auf die Mauer, der die nächsten 5 Schaden abfängt. Bereit alle 20 s.', mod: { zauber: 'schutz' } },
+  { ico: '🏹', name: 'Pfeilregen', text: 'Knapp 2 s lang prasseln 5 Salven Pfeile auf die Stelle. Am besten auf Monster, die nicht weglaufen können. Bereit alle 12 s.', mod: { zauber: 'pfeilregen' } },
+  { ico: '🧿', name: 'Fluch', text: 'Alle Monster an der Stelle laufen 5 s langsamer und nehmen 25 % mehr Schaden – auch von deinen Türmen. Bereit alle 14 s.', mod: { zauber: 'fluch', fluch_dmg: 0.1 } },
 ];
-// 🪄 Zauberplätze nach Level: 1 Platz, ab Level 5 zwei (genug für eine 🔗 Kombo), ab 15 drei (Dreier-Kombos), ab 28 vier
-// (mit 3/12/22 war es leichter als mit den alten Zauberstäben: das Gold für die Stäbe floss in Türme)
-const ZAUBERPLATZ_AB = [1, 5, 15, 28];
-const platzZahl = (level = heldLevel().level) => ZAUBERPLATZ_AB.filter((l) => level >= l).length;
-const sockelZahl = () => platzZahl() + (talentHat('zauberplatz') ? 1 : 0) + schatzSumme('zauberplatz');   // + 🏅 Schätze (abzeichen.js)   // ✦ Wunder „Fünfter Zauberplatz“ (talente.js)
+// 🪄 Die drei Grundzauber kommen nacheinander (🐢 langsamer Einstieg): ab Nacht 1 ☄️, ab Nacht 2 ❄️, ab Nacht 3 🛡️ – je mit einem eigenen Platz.
+// Wer sie schon kennt (Profil, alle Burgen), hat sie sofort.
+const BASIS = [0, 1, 3];
+const basisZahl = () => ENDLOS || WEIHNACHTEN || PROFIL.gesehen?.zauberFrei ? BASIS.length : Math.max(1, Math.min(BASIS.length, P.nacht));
+// Ein vierter Platz mit dem Level (dazu Wunder, Schätze)
+const ZAUBERPLATZ_AB = [18];
+const platzZahl = (level = heldLevel().level) => basisZahl() + ZAUBERPLATZ_AB.filter((l) => level >= l).length;
+const sockelZahl = () => platzZahl() + (talentHat('zauberplatz') ? 1 : 0) + schatzSumme('zauberplatz');   // ✦ Wunder „Weiterer Zauberplatz“ (talente.js) + 🏅 Schätze (abzeichen.js)
 const naechsterPlatzAb = () => ZAUBERPLATZ_AB.find((l) => l > heldLevel().level);
 const STUETZ_MAX = 3;                          // Verstärker-Plätze je Zauber
 const STUETZ_PREIS = [150, 300, 500, 800, 1200, 1800, 2600, 3500, 4500, 5500, 6500, 7500];   // jeder gekaufte Platz teurer (2026-11-15: günstiger, vorher ab 300)
@@ -33,14 +37,14 @@ const STUETZ_AB = 6;
 
 // ➕ Verstärker: wirk/was je Richtung des Zaubers (dieselben Mechaniken wie im Talentnetz); element = zählt für Kombos mit
 const STUETZEN = {
-  doppelt: { ico: '🔱', name: 'Doppelt', wirk: [{ fb_doppelt: 0.6 }, { fn_doppel: true }, { kb_gabel: true }, { schutz_doppel: true }, { held_pfeile: 1 }, { fluch_spring: 2 }],
-    was: ['ein zweiter Feuerball fliegt mit (60 %)', 'die Eiswelle trifft auch die zweitgrößte Gruppe', 'der Kettenblitz teilt sich in zwei Ketten', 'zwei Schilde auf einmal', 'ein Ziel mehr pro Angriff', 'der Fluch springt auf 2 Nachbarn'] },
-  schnell: { ico: '⏳', name: 'Schnell', wirk: [{ fb_cd: 0.3 }, { fn_cd: 0.3 }, { kb_cd: 0.3 }, { sz_cd: 0.3 }, { held_tempo: 0.25 }, { held_bremse: 1 }],
-    was: ['Feuerball 30 % schneller bereit', 'Eiswelle 30 % schneller bereit', 'Kettenblitz 30 % schneller bereit', 'Schutzzauber 30 % schneller bereit', 'Held greift 25 % schneller an', 'der Fluch hält 1 s länger'] },
-  nachbeben: { ico: '💥', name: 'Nachbeben', wirk: [{ fb_brand: 4 }, { fn_feld: 4 }, { kb_donner: 10 }, { dornschild: 8 }, { splitpfeil: 0.4 }, { verwirrt: 1 }],
-    was: ['der Boden brennt nach dem Einschlag', 'ein Schneefeld bleibt liegen', 'das letzte Ziel der Kette explodiert', 'fängt der Schild etwas ab, nehmen alle am Tor 8 Schaden', 'Splitter fliegen auf Gegner dahinter', 'neu Verfluchte laufen 1 s rückwärts'] },
-  zuender: { ico: '🌶️', name: 'Zünder', wirk: [{ fb_zuend: 3 }, { schockfrost: 0.5 }, { ueberladung: 1.5 }, { feuerwall: 5 }, { glutpfeile: 4 }, { fluch_xp: 1 }],
-    was: ['Getroffene brennen 3 s', 'der erste Treffer auf jeden Gegner friert ihn kurz ein', 'wer 3-mal vom Blitz getroffen wird, steht still', 'wirkt der Schild, brennt der Boden vor dem Tor', 'jeder 4. Treffer lässt den Boden glühen', 'verfluchte Gegner geben 1 XP extra'] },
+  doppelt: { ico: '🔱', name: 'Doppelt', wirk: [{ met_neben: 1 }, { eb_doppel: true }, { kb_gabel: true }, { schutz_doppel: true }, { pr_salven: 3 }, { fluch_spring: 2 }],
+    was: ['ein zweiter, kleinerer Meteor schlägt daneben ein', 'die Eisbombe trifft auch die nächste Gruppe', 'der Kettenblitz teilt sich in zwei Ketten', 'der Schild ist 70 % dicker', 'der Pfeilregen dauert 3 Salven länger', 'verpufft ein Verfluchter, springt der Fluch auf 2 Nachbarn'] },
+  schnell: { ico: '⏳', name: 'Schnell', wirk: [{ met_cd: 0.25 }, { eb_cd: 0.25 }, { kb_cd: 0.25 }, { sz_cd: 0.25 }, { pr_cd: 0.25 }, { fl_cd: 0.25 }],
+    was: ['Meteor 25 % schneller bereit', 'Eisbombe 25 % schneller bereit', 'Kettenblitz 25 % schneller bereit', 'Schild 25 % schneller bereit', 'Pfeilregen 25 % schneller bereit', 'Fluch 25 % schneller bereit'] },
+  nachbeben: { ico: '💥', name: 'Nachbeben', wirk: [{ met_brand: 1 }, { eb_feld: 4 }, { kb_donner: 20 }, { dornschild: 10 }, { pr_splitter: 0.5 }, { verwirrt: 1 }],
+    was: ['der Krater brennt doppelt so lange', 'ein Schneefeld bleibt liegen und bremst', 'das letzte Ziel der Kette explodiert', 'fängt der Schild etwas ab, nehmen alle am Tor 10 Schaden', 'Splitter treffen auch Monster am Rand', 'neu Verfluchte laufen 1 s rückwärts'] },
+  zuender: { ico: '🌶️', name: 'Zünder', wirk: [{ met_zuend: 5 }, { splitter: 8 }, { ueberladung: 1.5 }, { feuerwall: 8 }, { glutpfeile: 6 }, { fluch_xp: 1 }],
+    was: ['Getroffene brennen 3 s lang', 'trifft etwas Eingefrorene, fliegen Eissplitter', 'wer 3-mal vom Blitz getroffen wird, steht still', 'wirkt der Schild, brennt der Boden vor dem Tor', 'der Boden brennt mit', 'verfluchte Gegner geben 1 XP extra'] },
   glut: { ico: '🔥', name: 'Glut', element: 0, wirk: [], was: Array(6).fill('zählt für Kombos auch als 🔥 Feuer') },
   reif: { ico: '❄️', name: 'Reif', element: 1, wirk: [], was: Array(6).fill('zählt für Kombos auch als ❄️ Frost') },
   funke: { ico: '⚡', name: 'Funke', element: 2, wirk: [], was: Array(6).fill('zählt für Kombos auch als ⚡ Blitz') },
@@ -51,9 +55,10 @@ const steinBesitz = () => Object.keys(P.steine || {}).map(Number).sort((a, b) =>
 const stuetzSockel = (t) => (P.stuetzSockel?.[t] || 0);
 // Zauberplätze aufräumen: so viele wie das Level erlaubt; ein neuer Platz nimmt gleich einen freien Zauber auf
 function sockel() {
+  for (const t of BASIS.slice(0, basisZahl())) P.steine[t] ||= true;   // Grundzauber hat jeder
   const n = sockelZahl();
   P.sockel = (P.sockel || []).map((t) => (t !== null && P.steine[t] ? t : null)).slice(0, n);
-  while (P.sockel.length < n) P.sockel.push(steinBesitz().find((t) => !P.sockel.includes(t)) ?? null);
+  while (P.sockel.length < n) P.sockel.push([...BASIS, ...steinBesitz()].filter((t) => P.steine[t]).find((t) => !P.sockel.includes(t)) ?? null);
   P.stuetzen ||= {};
   // P.stuetzVorrat = alle eigenen Verstärker (eingesetzt oder nicht); früher fehlten direkt eingesetzte darin und gingen beim Herausnehmen verloren
   P.stuetzVorrat ||= [];
@@ -147,13 +152,6 @@ function stuetzErklaeren(t, weiter) {
   karte(`<h2>➕ Ein Verstärker-Platz!</h2><p>Dein <b>${STEINE[t].ico} ${STEINE[t].name}</b> hat jetzt einen Platz für einen Verstärker. Ein Verstärker verändert, wie der Zauber wirkt – z. B. ${STUETZEN.doppelt.ico} Doppelt: ${esc(STUETZEN.doppelt.was[t])}.</p>`,
   [{ label: 'Verstanden', fn: weiter }]);
 }
-// Vor der allerersten Nacht: ersten Zauber wählen (alle sechs zur Auswahl)
-function startsteinKarte(weiter) {
-  P.gesehen.steine = true;   // die Karte erklärt die Zauber (steht danach im Heft)
-  beuteKarte(STEINE.map((_, t) => ({ art: 'stein', t })), '🪄 Dein erster Zauber',
-    'Dein Held 🧙 kann zaubern. Wähle den ersten Zauber – weitere lassen die 👑 Anführer der Nacht fallen. Wechseln kostet nichts.', weiter);
-}
-
 // --- 🪄 Ansicht im Talentblatt: Zauberplätze, weitere Zauber, Verstärker; antippen = auswählen, nochmal = einsetzen/herausnehmen ---
 let STEIN_SEL = null, STUETZ_KAUF = null;
 function steinRender() {
@@ -171,14 +169,15 @@ function steinRender() {
     ${stuetzSockel(t) ? `<span class="stuetzreihe">${Array.from({ length: stuetzSockel(t) }, (_, j) => { const id = P.stuetzen[t][j]; return `<span class="stuetz ${id ? 'an' : 'leer'}">${id ? STUETZEN[id].ico : '＋'}</span>`; }).join('')}</span>` : ''}</button>`;
   $('#talentBaum').innerHTML = `<div class="tkopf"><h2>🪄 Zauber</h2><span>Zauberplätze ${ausgeruestet().length}/${n}${ab ? ` · nächster Platz ab Level ${ab}` : ''}</span></div>
     <details class="sogehts" ${P.gesehen.steinHilfe ? '' : 'open'}><summary>❓ So geht's</summary>
-      <ol><li><b>Nur Zauber in einem Zauberplatz wirken.</b></li>
+      <ol><li><b>Zaubern:</b> nachts unten einen Zauber antippen, dann ins Feld tippen. Danach lädt er wieder auf.</li>
+        <li><b>Nur Zauber in einem Zauberplatz</b> kannst du nachts wirken.</li>
         <li><b>Wechseln:</b> unten einen Zauber antippen, dann oben einen Zauberplatz antippen – dort wird er abgelegt. Kostet nichts.</li>
         <li><b>Zwei Zauber zusammen</b> ergeben eine 🔗 Kombo – probier verschiedene aus!</li>
-        <li><b>Mehr Plätze</b> bekommt dein Held mit dem Level. Findest du einen Zauber doppelt, bekommt er einen ➕ Verstärker-Platz.</li></ol></details>
+        <li>Findest du einen Zauber doppelt, bekommt er einen ➕ Verstärker-Platz.</li></ol></details>
     <div class="sockelreihe">${s.map((t, i) => `<div class="sockel ${ablegen ? 'ziel' : ''}" data-platz="${i}">${t !== null ? steinKnopf(t, '') : '<div class="stein leer"><span class="sico">✨</span><span class="hinweis">freier Platz</span></div>'}
       ${ablegen ? `<span class="ablegen">${t !== null ? '⇄ tauschen' : '⬇ hier ablegen'}</span>` : ''}</div>`).join('')}</div>
     <div id="steinInfoBox" class="steininfo"></div>
-    ${['meteor', 'riesenglocke'].filter((z) => talentWerte().zauber.includes(z)).map((z) => `<p class="hinweis">✦ ${ZAUBER[z].ico} <b>${ZAUBER[z].name}</b> kommt aus einem Wunder im Talentnetz und wirkt immer – ohne Zauberplatz.</p>`).join('')}
+    ${['riesenglocke', 'ruebenregen', 'sternenfall'].filter((z) => talentWerte().zauber.includes(z)).map((z) => `<p class="hinweis">✦ ${ZAUBER[z].ico} <b>${ZAUBER[z].name}</b> hast du immer dabei – ohne Zauberplatz (aus einem ✦ Wunder oder 🏅 Schatz).</p>`).join('')}
     <h3 class="kabschnitt">📜 Weitere Zauber <span class="hinweis">antippen = auswählen, dann oben einen Zauberplatz antippen</span></h3>
     <div class="steinvorrat">${vorrat.length ? vorrat.map((t) => steinKnopf(t, `data-stein="${t}"`)).join('') : '<span class="hinweis">Alle deine Zauber sind eingesetzt. Neue lassen die 👑 Anführer fallen.</span>'}</div>
     ${alleStuetzen.length ? `<h3 class="kabschnitt">➕ Verstärker <span class="hinweis">antippen = an den gewählten Zauber${STEIN_SEL !== null ? ` (${STEINE[STEIN_SEL].ico} ${STEINE[STEIN_SEL].name})` : ''} bzw. wieder herunter</span></h3>
@@ -218,19 +217,33 @@ function steinRender() {
     P.stuetzen[t].push(id); speichern(); talentRender();
   };
 }
+// So stark ist der Zauber gerade – mit allen Talenten (nur Werte, die sich ändern lassen)
+function zauberWerte(t) {
+  const T = talentWerte(), name = STEINE[t].mod.zauber, z = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+  const kraft = 1 + (T.alle_dmg || 0) + HELD_JE_LEVEL * (heldLevel().level - 1) * (1 + (T.alle_dmg || 0));
+  const w = [`⏳ ${z(zauberCd(T, name))} s`];
+  if (ZAUBER[name].r && name !== 'kettenblitz') w.push(`⭕ ${z(zauberR(T, name))} Felder`);
+  if (name === 'meteor') w.push(`💥 ${Math.round(METEOR_DMG * (1 + (T.met_dmg || 0)) * kraft)} Schaden`);
+  if (name === 'eisbombe') w.push(`🧊 ${z(EIS_DAUER + (T.eb_dauer || 0))} s eingefroren`);
+  if (name === 'kettenblitz') w.push(`🔗 ${5 + Math.floor(T.kb_kette || 0)} Ziele`, `💥 ${Math.round(15 * kraft)} Schaden`);
+  if (name === 'schutz') w.push(`🛡️ ${Math.round((SCHILD + (T.schutz_plus || 0)) * (T.schutz_doppel ? 1.7 : 1))} Schaden`);
+  if (name === 'pfeilregen') w.push(`🏹 ${SALVEN + Math.floor(T.pr_salven || 0)} Salven zu ${Math.round(6 * kraft)} Schaden`);
+  if (name === 'fluch') w.push(`🧿 +${Math.round(100 * (FLUCH_DMG + (T.fluch_dmg || 0.1)))} % Schaden`);
+  return `<p class="zwerte">${w.map((x) => `<span>${x}</span>`).join('')}</p>`;
+}
 // Info zum gewählten Zauber: was er tut, seine Verstärker (antippen = herausnehmen), Verstärker-Platz kaufen
 function steinInfo() {
   const t = STEIN_SEL, box = $('#steinInfoBox') || $('#talentInfo');
   if ($('#steinInfoBox')) $('#talentInfo').innerHTML = '';   // Info direkt unter den Zauberplätzen, nicht ganz unten
-  if (t === null) { box.innerHTML = '<p class="hinweis">Noch kein Zauber. Vor der ersten Nacht wählst du einen.</p>'; return; }
+  if (t === null) { box.innerHTML = '<p class="hinweis">Tippe einen Zauber an.</p>'; return; }
   const preis = STUETZ_PREIS[P.stuetzGekauft || 0], kannKaufen = stuetzOffen() && stuetzSockel(t) < STUETZ_MAX && preis;
   box.innerHTML = `<div class="tart">🪄 Zauber · ${THEMEN[t].ico} ${THEMEN[t].name}${P.sockel.includes(t) ? ' · eingesetzt' : ' · nicht eingesetzt'}</div>
-    <h3>${STEINE[t].ico} ${STEINE[t].name}</h3><p>${esc(STEINE[t].text)}</p>
+    <h3>${STEINE[t].ico} ${STEINE[t].name}</h3><p>${esc(STEINE[t].text)}</p>${zauberWerte(t)}
     ${P.sockel.includes(t) ? '<button class="btn leise klein" id="steinRaus">✖ Herausnehmen</button>'
       : `<p class="hinweis">👆 Tippe oben einen Zauberplatz an, um ihn dort abzulegen.</p>${P.sockel.includes(null) ? '<button class="btn gold klein" id="steinRein">⬇ In den freien Platz</button>' : ''}`}
     ${(P.stuetzen[t] || []).map((id) => `<p><button class="btn klein leise" data-sraus="${id}" title="Herausnehmen">✖</button> ${STUETZEN[id].ico} <b>${STUETZEN[id].name}:</b> ${esc(STUETZEN[id].was[t])}</p>`).join('')}
     <p class="hinweis">➕ Verstärker-Plätze: ${stuetzSockel(t)}/${STUETZ_MAX}.${stuetzSockel(t) ? '' : ' Findest du diesen Zauber ein zweites Mal, bekommt er einen.'}
-      ${stuetzSockel(t) < STUETZ_MAX && !stuetzOffen() ? ' Weitere kann man ab Nacht 11 kaufen – oder wenn alle Aufgaben der Burg gelöst sind.' : ''}</p>
+      ${stuetzSockel(t) < STUETZ_MAX && !stuetzOffen() ? ' Weitere kann man ab Nacht ${STUETZ_AB} kaufen – oder wenn alle Aufgaben der Burg gelöst sind.' : ''}</p>
     ${kannKaufen ? `<button class="btn ${STUETZ_KAUF === t ? 'gold' : 'leise'}" id="stuetzKauf" ${P.gold < preis ? 'disabled' : ''}>${STUETZ_KAUF === t ? 'Nochmal tippen zum Kaufen!' : `➕ Verstärker-Platz kaufen · ${preis} 🪙`}${fehlt(preis)}</button>` : ''}`;
   const raus = $('#steinRaus'), rein = $('#steinRein');
   if (raus) raus.onclick = () => { P.sockel[P.sockel.indexOf(t)] = null; speichern(); talentRender(); };

@@ -1,8 +1,8 @@
 'use strict';
 // --- 🎄 Weihnachts-Escape „Frostberts Angriff“ (index.html?weihnachten, auch lk.html?weihnachten und weihnachten.html) ----------
 // Escape-Spiel LK 11 (Dezember 2026), Ziel ≈ 10 min für 2 Leute, die das Spiel nicht kennen:
-//   ☀️ DREI kurze Tage mit je einer Mini-Aufgabe (≈ 1 min): Schleife → Zählen → Schleife + if, jede bringt Gold, Tag 2 dazu zwei Zauber
-//   → 🌇 Abend mit 1500 Gold, 3 Zaubern (2 Plätze) und 4 Talentpunkten
+//   ☀️ DREI kurze Tage mit je einer Mini-Aufgabe (≈ 1 min): Schleife → Zählen → Schleife + if, jede bringt Gold, Tag 2 dazu einen Zauber
+//   → 🌇 Abend mit 1500 Gold, 4 Zaubern (3 Plätze) und 4 Talentpunkten
 //   → 🌙 EINE Nacht mit 2 Wellen, am Ende von Welle 2 kommt ⛄ Eisbart, der Schneemann-Gehilfe von
 //   Eiskobold Frostbert (Anführer, heilt sich, außer er brennt). Nur wer Eisbart besiegt, bekommt „Eure Zahl für die Zahlenwand: 4“. Verloren → sofort nochmal (Aufbau vom Abend bleibt).
 // Schwierigkeit (Lehrkraft: 9 von 10): durchdacht bauen + Feuer gegen Eisbart gewinnt knapp, sorglos bauen verliert.
@@ -10,10 +10,10 @@
 // Läuft vor main.js; ändert nur etwas, wenn WEIHNACHTEN gesetzt ist.
 
 const XMAS = {
-  // ☀️ die drei Tage: Hof und Lohn (zusammen = das Baugeld des Abends); zauber = diese Aufgabe schenkt Eiswelle + Kettenblitz
+  // ☀️ die drei Tage: Hof und Lohn (zusammen = das Baugeld des Abends); zauber = diese Aufgabe schenkt den Kettenblitz
   tage: [{ hof: 'xmas1', lohn: 400 }, { hof: 'xmas2', lohn: 500, zauber: true }, { hof: 'xmas', lohn: 600 }],
   nacht: 6,          // Nachtnummer: Pfeil, Katapult, Kanone, Eis, Blitz sind offen
-  xp: 144,           // = Held Level 5: 2 Zauberplätze, 4 Talentpunkte
+  xp: 144,           // = Held Level 5: 4 Talentpunkte (3 Zauberplätze wie immer)
   zahl: () => String(0b101 ^ 0b001),
   // 🌙 Nacht (Lehrkraft: „viel mehr kleine Gegner, mehr Gold für mehr Türme und Upgrades“): große Schwärme schwacher Monster, Eisbart als zäher Endboss
   leben: 2.5,        // Lebensfaktor der kleinen Monster (× WELLEN_LEBEN 1,75)
@@ -107,15 +107,15 @@ function xmasWellen() {
 }
 
 if (WEIHNACHTEN) {
-  // --- Spielstand: frisch = Tag mit der Aufgabe, Held Level 5, 3 Zauber, Feuerball im ersten Platz ---
+  // --- Spielstand: frisch = Tag mit der Aufgabe, Held Level 5, die drei Grundzauber ---
   const laden0 = laden;
   laden = function () {
     laden0();
     if (!P.xmas) {
       Object.assign(P, { xmas: 1, xmasGeloest: 0, gold: 0, nacht: XMAS.nacht, xp: XMAS.xp, phase: 'tag', hof: XMAS.tage[0].hof, tag: 1,
-        steine: { 0: true }, sockel: [0, null], beute: 0, talentVer: 10 });   // talentVer: sonst setzt main.js die Zauberplätze zurück
+        steine: { 0: true, 1: true, 3: true }, sockel: [0, 1, 3], beute: 0, talentVer: 11 });   // talentVer: sonst setzt main.js die Zauberplätze zurück
       // Karten, die das Weihnachts-Intro schon sagt, nicht noch einmal
-      Object.assign(P.gesehen, { willkommen: true, bauen: true, steine: true, talente: true, nachtgold: true, ruhm: true, flieger: true, stuetzkauf: true, kopfgeldTipp: true });
+      Object.assign(P.gesehen, { willkommen: true, bauen: true, steine: true, zauber: true, eisbombe: true, schild: true, talente: true, nachtgold: true, ruhm: true, flieger: true, stuetzkauf: true, kopfgeldTipp: true });
     }
     // Profil jedes Mal (auch nach dem Neuladen): sonst fragt main.js „Wer bist du?“ und zeigt die Burg-Geschichte
     Object.assign(PROFIL, { figur: PROFIL.figur || 'w', storyGesehen: true, gesehen: { ...(PROFIL.gesehen || {}), ausbauFrei: true, nachtgold: true, monster: true } });
@@ -156,10 +156,10 @@ if (WEIHNACHTEN) {
       const tag = XMAS.tage[k];
       if ((P.xmasGeloest || 0) <= k) {
         P.xmasGeloest = k + 1; P.gold += tag.lohn;
-        if (tag.zauber) { P.steine = { 0: true, 1: true, 2: true }; P.sockel = [0, 2]; }
+        if (tag.zauber) P.steine[2] = true;
         speichern();
       }
-      const extra = tag.zauber ? '<p class="lohn">+ 2 Zauber: ❄️ Eiswelle und 🌩️ Kettenblitz</p>' : '';
+      const extra = tag.zauber ? '<p class="lohn">+ 1 Zauber: 🌩️ Kettenblitz</p>' : '';
       if (k + 1 < XMAS.tage.length) {
         const weiter = () => { P.tag = k + 2; speichern(); tagStart(XMAS.tage[k + 1].hof); };
         karte(`<h2>Tag ${k + 1} geschafft! 🎉</h2><p class="lohn">+${tag.lohn} 🪙</p>${extra}
@@ -194,8 +194,8 @@ if (WEIHNACHTEN) {
         <p>Heute Nacht kommen große Schwärme kleiner Monster (Ratten, Wölfe, Fledermäuse, Füchse) – vom Portal links zum Tor rechts. Ihr habt ${P.gold} 🪙.</p>
         <p>🔨 <b>Bauen:</b> rechts in der Bauleiste einen Turm wählen, neben den Weg tippen, dann „🔨 bauen“. In Kurven trifft ein Turm mehrere Wegstücke.</p>
         <p>⬆️ <b>Ausbauen:</b> einen Turm antippen und einen von zwei Ausbauten kaufen. Achtung: ab dem 5. Turm wird jeder neue Turm teurer.</p>
-        <p>✨ <b>Talente und Zauber:</b> oben „✨ Talente“ – 4 Punkte verteilen. Ihr habt 3 Zauber (🔥 Feuerball, ❄️ Eiswelle, 🌩️ Kettenblitz), aber nur 2 Plätze – Feuerball und Kettenblitz sitzen schon. Tauschen: ✨ Talente → „🪄 Zauber“.</p>
-        <p>⛄ <b>Eisbart</b>, Frostberts Schneemann-Gehilfe, kommt am Ende von Welle 2 und friert seine Wunden immer wieder zu. Nur solange er <b>brennt</b> (💣 Kanone, 🔥 Feuerball), heilt er nicht. Nachts könnt ihr Zauber unten antippen und auf ihn zielen.</p>
+        <p>✨ <b>Talente und Zauber:</b> oben „✨ Talente“ – 4 Punkte verteilen. Ihr habt 4 Zauber (☄️ Meteor, ❄️ Eisbombe, 🛡️ Schild, 🌩️ Kettenblitz), aber nur 3 Plätze. Tauschen: ✨ Talente → „🪄 Zauber“.</p>
+        <p>⛄ <b>Eisbart</b>, Frostberts Schneemann-Gehilfe, kommt am Ende von Welle 2 und friert seine Wunden immer wieder zu. Nur solange er <b>brennt</b> (💣 Kanone, ☄️ Meteor), heilt er nicht. Euer Held zaubert nur, wenn ihr es sagt: nachts unten einen Zauber antippen, dann ins Feld tippen.</p>
         <p class="hinweis">Fertig? Oben „🌙 Nacht starten“. Verliert ihr, geht es sofort mit eurem Aufbau noch einmal los.</p>`,
       [{ label: 'Los geht’s' }]);
     }
@@ -240,8 +240,8 @@ if (WEIHNACHTEN) {
 
 // Tipps nach einer Niederlage: erst allgemein, dann immer genauer (kein fertiger Bauplan – den kennt nur die Lehrkraft)
 const XMAS_TIPPS = [
-  'Gegen die Schwärme helfen 🪨 Katapulte (treffen ganze Gruppen). Eisbart heilt sich, solange er nicht brennt – Feuer machen 💣 Kanone und 🔥 Feuerball. Ab dem 5. Turm wird jeder Turm teurer: wenige, kräftig ausgebaute Türme schlagen viele billige.',
-  'Füllt den zweiten Zauberplatz mit ❄️ Eiswelle (✨ Talente → 🪄 Zauber): Feuer und Frost ergeben eine Kombo. Baut die wichtigsten Türme bis Stufe 4 aus und verteilt die Talentpunkte.',
+  'Gegen die Schwärme helfen 🪨 Katapulte (treffen ganze Gruppen). Eisbart heilt sich, solange er nicht brennt – Feuer machen 💣 Kanone und ☄️ Meteor (zielt ein Stück vor ihn). Ab dem 5. Turm wird jeder Turm teurer: wenige, kräftig ausgebaute Türme schlagen viele billige.',
+  'Zaubert, sobald ein Zauber bereit ist: erst ❄️ Eisbombe auf eine Gruppe, dann ☄️ Meteor darauf – Feuer trifft Gefrorene stärker (Kombo). Baut die wichtigsten Türme bis Stufe 4 aus und verteilt die Talentpunkte.',
   'Schaut, wo die Monster durchkommen: Türme gehören in die Kurven nah am Weg, dort treffen sie am längsten. Ein 🧊 Eisturm vor euren stärksten Türmen hält die Gegner dort fest. Und prüft, ob jeder Turm wirklich ausgebaut ist, bevor ihr einen neuen kauft.',
 ];
 

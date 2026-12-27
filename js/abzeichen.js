@@ -9,28 +9,28 @@
 const SCHAETZE = {
   // ⭐ Programmier-Schätze
   gluecksklee: { ico: '🍀', name: 'Glücksklee', preis: 0, text: 'Monster lassen 10 % mehr Kopfgeld fallen.', mod: { kopfgeld: 0.1 } },
-  ruebenregen: { ico: '🥕', name: 'Rübenregen', preis: 120, text: 'Neuer Zauber (ohne Zauberplatz): Alle 18 s prasseln 7 Rüben auf die größte Gruppe – jede trifft und lässt kurz stolpern.', mod: { zauber: 'ruebenregen' } },
+  ruebenregen: { ico: '🥕', name: 'Rübenregen', preis: 120, text: 'Neuer Zauber (braucht keinen Zauberplatz): 7 Rüben prasseln dorthin, wo du hintippst – jede trifft und lässt kurz stolpern. Bereit alle 18 s.', mod: { zauber: 'ruebenregen' } },
   sturmturm: { ico: '🌪️', name: 'Sturmturm', preis: 0, text: 'Neue Turmart: Der Sturmturm pustet Monster auf dem Weg zurück. Du findest ihn in der Bauleiste.', mod: { turm_wind: 1 } },
-  eule: { ico: '🦉', name: 'Wächtereule', preis: 300, text: 'Eine Eule kreist über der Burg und greift überall an – auch im Nebel am Portal. Sie wird mit deinem Helden stärker.', mod: { eule: 0.6 } },
+  eule: { ico: '🦉', name: 'Wächtereule', preis: 300, text: 'Eine Eule kreist über der Burg und greift überall an – auch im Nebel am Portal. Sie wird mit deinem Level stärker.', mod: { eule: 0.6 } },
   werkzeug: { ico: '🧰', name: 'Werkzeugkiste', preis: 0, text: 'Türme und ihre Ausbauten kosten 10 % weniger.', mod: { turm_rabatt: 0.1 } },
   schnellzauber: { ico: '⚡', name: 'Schnellzauber', preis: 600, text: 'Alle Zauber sind 15 % schneller wieder bereit.', mod: { cd_alle: 0.15 } },
   kombokern: { ico: '🔗', name: 'Kombo-Kern', preis: 900, text: 'Kombos sind 35 % stärker und die Kombo-Leiste füllt sich 30 % schneller.', mod: { kombo_kraft: 0.35, kombo_laden: 0.3 } },
   zauberbuch: { ico: '📘', name: 'Zauberbuch', preis: 0, text: 'Dein Held bekommt einen Zauberplatz mehr.', mod: { zauberplatz: 1 } },
-  drachling: { ico: '🐲', name: 'Drachling', preis: 1800, text: 'Ein kleiner Drache wohnt über dem Tor und spuckt schnell Feuer auf alle Monster in der Nähe der Burg. Er wächst mit deinem Helden.', mod: { drachling: 1 } },
-  tastenkrone: { ico: '👑', name: 'Krone der Tastatur', preis: 0, text: 'Dein Held, Zauber und Türme machen 12 % mehr Schaden.', mod: { held_dmg: 0.12, alle_dmg: 0.12, turm_dmg: 0.12 } },
+  drachling: { ico: '🐲', name: 'Drachling', preis: 1800, text: 'Ein kleiner Drache wohnt über dem Tor und spuckt schnell Feuer auf alle Monster in der Nähe der Burg. Er wächst mit deinem Level.', mod: { drachling: 1 } },
+  tastenkrone: { ico: '👑', name: 'Krone der Tastatur', preis: 0, text: 'Zauber und Türme machen 12 % mehr Schaden.', mod: { alle_dmg: 0.12, turm_dmg: 0.12 } },
   // 🏆 Kampf-Schätze
   trommel: { ico: '🥁', name: 'Kriegstrommel', preis: 0, text: 'Deine Türme schießen 8 % schneller.', mod: { turm_tempo: 0.08 } },
-  meisterschuss: { ico: '🏹', name: 'Meisterschuss', preis: 150, text: 'Dein Held schießt bei jedem Angriff einen Pfeil mehr.', mod: { held_pfeile: 1 } },
+  meisterschuss: { ico: '🏹', name: 'Meisterschuss', preis: 150, text: 'Pfeiltürme schießen einen Pfeil mehr.', mod: { pfeil_pfeile: 1 } },
   turmbanner: { ico: '🚩', name: 'Turmbanner', preis: 0, text: 'Alle Türme machen 10 % mehr Schaden.', mod: { turm_dmg: 0.1 } },
-  meteor: { ico: '☄️', name: 'Meteor', preis: 400, text: 'Neuer Zauber (ohne Zauberplatz): Alle 25 s stürzt ein Meteor auf die größte Gruppe, danach brennt der Boden.', mod: { zauber: 'meteor' } },
-  fernrohr: { ico: '🔭', name: 'Fernrohr', preis: 0, text: 'Türme reichen 0,4 Felder weiter, Zauber und dein Held 1 Feld weiter.', mod: { turm_reich: 0.4, zauber_reich: 1, held_reich: 1 } },
+  meteor: { ico: '☄️', name: 'Sternenstahl', preis: 400, text: 'Dein ☄️ Meteor macht 35 % mehr Schaden und ist 10 % schneller bereit.', mod: { met_dmg: 0.35, met_cd: 0.1 } },
+  fernrohr: { ico: '🔭', name: 'Fernrohr', preis: 0, text: 'Türme reichen 0,4 Felder weiter, und dein Held wirft Zauber 1 Feld weiter.', mod: { turm_reich: 0.4, zauber_reich: 1 } },
   drachenbanner: { ico: '🐉', name: 'Drachenbanner', preis: 900, text: 'Alles macht 25 % mehr Schaden gegen Anführer, Trolle und Drachen.', mod: { boss_dmg: 0.25 } },
   // Schlüssel bleibt „riesenglocke“ (RUHM_ABZEICHEN in data.js, schon gekaufte Stände) – die Riesenglocke gibt es aber schon
   // als ✦ Wunder im Talentnetz, darum ist der Schatz jetzt die Turmuhr (gegner_tempo wirkt in nacht.js)
-  riesenglocke: { ico: '🕰️', name: 'Turmuhr', preis: 1400, text: 'Die Turmuhr über dem Tor geht langsamer: Alle Monster laufen 12 % langsamer – Türme, Zauber und dein Held haben mehr Zeit.', mod: { gegner_tempo: 0.12 } },
+  riesenglocke: { ico: '🕰️', name: 'Turmuhr', preis: 1400, text: 'Die Turmuhr über dem Tor geht langsamer: Alle Monster laufen 12 % langsamer – Türme und Zauber haben mehr Zeit.', mod: { gegner_tempo: 0.12 } },
   kronplatz: { ico: '👑', name: 'Kronplatz', preis: 0, text: 'Dein Held bekommt einen Zauberplatz mehr.', mod: { zauberplatz: 1 } },
-  sternenfall: { ico: '🌠', name: 'Sternenfall', preis: 2500, text: 'Neuer Zauber (ohne Zauberplatz): Alle 24 s fallen fünf Sterne auf die fünf zähesten Monster.', mod: { zauber: 'sternenfall' } },
-  goldburg: { ico: '✨', name: 'Goldene Burg', preis: 0, text: 'Die Mauer hält 10 Treffer mehr, dein Held, Zauber und Türme machen 12 % mehr Schaden.', mod: { mauer: 10, held_dmg: 0.12, alle_dmg: 0.12, turm_dmg: 0.12 } },
+  sternenfall: { ico: '🌠', name: 'Sternenfall', preis: 2500, text: 'Neuer Zauber (braucht keinen Zauberplatz): Fünf Sterne fallen auf die fünf zähesten Monster. Bereit alle 24 s.', mod: { zauber: 'sternenfall' } },
+  goldburg: { ico: '✨', name: 'Goldene Burg', preis: 0, text: 'Die Mauer hält 10 Treffer mehr, Zauber und Türme machen 12 % mehr Schaden.', mod: { mauer: 10, alle_dmg: 0.12, turm_dmg: 0.12 } },
 };
 
 // ⭐ Programmier-Abzeichen: [Anteil der Sterne dieser Burg, Symbol, [Name m, Name w], Schatz]
@@ -71,7 +71,7 @@ function schatzFrei(id) {
   return false;
 }
 const schatzHat = (id) => !!SCHAETZE[id] && schatzFrei(id) && (SCHAETZE[id].preis === 0 || !!P.schaetze?.[id]);
-// Zauber-Schatz, den schon ein gelerntes ✦ Wunder im Talentnetz gibt (z. B. ☄️ Meteor): Kaufen brächte nichts
+// Zauber-Schatz, den schon ein gelerntes ✦ Wunder im Talentnetz gibt (z. B. 🔔 Riesenglocke): Kaufen brächte nichts
 const schatzSchonWunder = (id) => {
   const z = SCHAETZE[id]?.mod?.zauber;
   return !!z && typeof TALENTE !== 'undefined' && (P?.talente || []).some((t) => TALENTE[t]?.mod?.zauber === z);

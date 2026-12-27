@@ -25,24 +25,32 @@ const turmWerte = (tw) => tw.w;
 const turmArt = (tw) => (tw.burg ? 'magie' : TUERME[tw.art].art);
 const HELD = { x: 14.25, y: 5 };   // auf dem Torturm mitten auf der Mauer, das Tor führt unter ihm durch (Nutzerwunsch)
 
-// Zauber des Helden: Grundwerte (Talente verändern sie in zaubere)
+// 🪄 Zauber des Helden (v11, 2026-12-27, Nutzerwunsch: „der Held kann nur gezielt Dinge machen – Eisbombe, Meteor …“):
+// Der Held greift nicht mehr von selbst an. Jeder Zauber ist stark, wird von Hand gewirkt und lädt dann nach (cd in s).
+// ziel = man tippt ins Feld, wohin (r = Umkreis dort, reich = so weit wirft der Held); k = Kürzel der Talent-Schlüssel (met_cd, eb_dauer …)
 const ZAUBER = {
-  // Reichweite vom Helden auf der Mauer aus: bis weit über die Feldmitte
-  feuerball: { ico: '🔥', name: 'Feuerball', cd: 8, reich: 10 },
-  kettenblitz: { ico: '🌩️', name: 'Kettenblitz', cd: 6, reich: 9.5 },
-  eiswelle: { ico: '❄️', name: 'Eiswelle', cd: 8, reich: 10 },
+  meteor: { ico: '☄️', name: 'Meteor', cd: 12, reich: 10, r: 1.4, ziel: true, k: 'met' },
+  eisbombe: { ico: '❄️', name: 'Eisbombe', cd: 14, reich: 10, r: 1.5, ziel: true, k: 'eb' },
+  kettenblitz: { ico: '🌩️', name: 'Kettenblitz', cd: 10, reich: 10, r: 0.8, ziel: true, k: 'kb' },
+  schutz: { ico: '🛡️', name: 'Schild', cd: 20, reich: 99, k: 'sz' },
+  pfeilregen: { ico: '🏹', name: 'Pfeilregen', cd: 12, reich: 10, r: 1.5, ziel: true, k: 'pr' },
+  fluch: { ico: '🧿', name: 'Fluch', cd: 14, reich: 10, r: 1.9, ziel: true, k: 'fl' },
+  // ✦ aus einem Wunder im Talentnetz bzw. 🏅 aus den Abzeichen-Schätzen (abzeichen.js) – brauchen keinen Zauberplatz
+  riesenglocke: { ico: '🔔', name: 'Riesenglocke', cd: 30, reich: 99, k: 'rg' },
+  ruebenregen: { ico: '🥕', name: 'Rübenregen', cd: 18, reich: 12, r: 1.8, ziel: true, k: 'rr' },
+  sternenfall: { ico: '🌠', name: 'Sternenfall', cd: 24, reich: 99, k: 'sf' },
 };
-ZAUBER.schutz = { ico: '🛡️', name: 'Schutzzauber', cd: 14, reich: 99 };
-// 2026-11-15: spät machte nur der Feuerball Schaden – Kettenblitz und Eiswelle treffen zusätzlich einen Anteil der max. Leben
-const ZAUBER_PROZ = { kettenblitz: 0.01, eiswelle: 0.002 };
-const MORGEN_AB = 100;   // 🌅 hat eine Welle alles geschickt und dauert schon so viele Sekunden, ziehen sich die letzten Monster zurück (nachtSchritt)   // 0,025/0,02 waren viel zu stark (Eiswelle trifft ganze Gruppen: spät 42 % des Schadens)
-// ✦ Zauber aus Wundern im Talentnetz (brauchen keinen Zauberplatz)
-ZAUBER.meteor = { ico: '☄️', name: 'Meteor', cd: 25, reich: 99 };
-ZAUBER.riesenglocke = { ico: '🔔', name: 'Riesenglocke', cd: 30, reich: 99 };
-// 🏅 Zauber aus den Abzeichen-Schätzen (abzeichen.js, ebenfalls ohne Zauberplatz)
-ZAUBER.ruebenregen = { ico: '🥕', name: 'Rübenregen', cd: 18, reich: 99 };
-ZAUBER.sternenfall = { ico: '🌠', name: 'Sternenfall', cd: 24, reich: 99 };
-const ZAUBER_CD = { feuerball: 'fb_cd', kettenblitz: 'kb_cd', eiswelle: 'fn_cd', schutz: 'sz_cd' };
+let METEOR_DMG = 34, SCHILD = 5;   // let: im Test-Tab zum Messen
+const METEOR_FALL = 0.9;   // der Meteor braucht so viele s bis zum Einschlag – man zielt ein Stück VOR die Monster
+const EIS_DAUER = 2, SALVEN = 5, SALVEN_TAKT = 0.35, FLUCH_DAUER = 5;
+const FLUCH_DMG = 0.15;   // so viel mehr Schaden nimmt, wer verflucht ist (dazu T.fluch_dmg)
+// 🤖 Auto-Zauber (Schalter unter dem Knopf, am Anfang aus): zielt von selbst, lädt aber langsamer – selbst zielen lohnt sich.
+// ZAUBER_SIM = dasselbe für Vorschau und Balance-Bot (balance.js stellt es je Spielertyp ein)
+const ZAUBER_AUTO = 1.5;
+let ZAUBER_SIM = 1.5;
+// 2026-11-15: spät machte nur der Feuerball Schaden – Zauber treffen darum zusätzlich einen festen Anteil der max. Leben
+const ZAUBER_PROZ = { meteor: 0.03, kettenblitz: 0.015, eisbombe: 0.005, pfeilregen: 0.006 };
+const MORGEN_AB = 100;   // 🌅 hat eine Welle alles geschickt und dauert schon so viele Sekunden, ziehen sich die letzten Monster zurück (nachtSchritt)
 
 // 🔗 Kombo ausgelöst: große Schrift über dem Gegner (je Kombo höchstens alle pause s, damit es nicht flimmert).
 // In der echten Nacht (N.live) wird sie beim ersten Mal entdeckt und kommt ins 📖 Kombo-Buch.
@@ -56,7 +64,8 @@ function kombo(N, id, x, y, pause = 2.5) {
     profilSpeichern();
     speichern();
     (N.neueKombos ||= []).push(id);   // Hilfskarte, sobald gerade keine andere offen ist (nachtFrame)
-    N.fx.push({ typ: 'ansage', t: 2.8, text: `🔗 Neue Kombo: ${k.name}!` });
+    // höchstens eine Ansage auf einmal (sonst verdecken mehrere das Feld) – alle stehen auf der Karte in der Wellenpause
+    if (!N.fx.some((f) => f.neueKombo)) N.fx.push({ typ: 'ansage', neueKombo: true, t: 2.8, text: `🔗 Neue Kombo: ${k.name}!` });
   }
   N.komboUhr = N.komboUhr || {};
   if ((N.komboUhr[id] ?? -99) > N.t - pause) return;
@@ -128,8 +137,10 @@ function komboKarte(id, mehr = []) {   // mehr = weitere neue Kombos derselben P
     <p class="hinweis">Nachlesen kannst du sie jederzeit im 📖 Kombo-Buch (✨ Talente → Kombo-Buch). ${P.kombos.length} von ${KOMBO.length + DREIER.length} entdeckt.</p>`,
   [{ label: 'Weiter kämpfen!' }]);
 }
-const HELDEN_QUELLEN =['held', 'feuerball', 'kettenblitz', 'eiswelle'];
-const zauberCd = (T, name) => ZAUBER[name].cd * (1 - Math.min(0.7, (T[ZAUBER_CD[name]] || 0) + (T.cd_alle || 0)));
+// Abklingzeit und Umkreis eines Zaubers mit allen Talenten (auch für Zielkreis und Zauberblatt)
+const zauberCd = (T, name) => ZAUBER[name].cd * Math.max(0.3, 1 - (T[`${ZAUBER[name].k}_cd`] || 0) - (T.cd_alle || 0));
+const zauberR = (T, name) => (ZAUBER[name].r || 0) * (1 + (T[`${ZAUBER[name].k}_flaeche`] || 0) + (T.zauber_flaeche || 0));
+const zauberReich = (T, name) => ZAUBER[name].reich + (T.zauber_reich || 0);
 const istGross = (id) => GEGNER[id].boss || id === 'troll';   // für Bossjäger: Bosse und Trolle
 
 // Querfeldein: vom Portal in einem leichten Bogen direkt zum Tor. Der Bogen hängt von der Nummer des Gegners ab
@@ -191,7 +202,7 @@ function nachtZustand(n) {
     for (const g of gruppen) for (let i = 0; i < g.n; i++) spawns.push({ t: g.t + i * g.ab, p: g.p, g: g.g, mehr: (g.mehr || 1) * schwach, chef: g.chef });
     return spawns.sort((a, b) => a.t - b.t);
   });
-  const N = { n, t: 0, wt: 0, hp: 0, max: 0, wellen, welle: 0, spawns: wellen[0], si: 0, nr: 0, feinde: [], fx: [], feuer: [], tuerme: [], soldaten: [],
+  const N = { n, t: 0, wt: 0, hp: 0, max: 0, wellen, welle: 0, spawns: wellen[0], si: 0, nr: 0, feinde: [], fx: [], feuer: [], tuerme: [], soldaten: [], meteore: [], regen: [],
     zauber: [], schaden: {}, besiegt: 0, xp: 0, uhr: {}, ende: null, luecke: 0, halt: false, spaeher: spaeherAktiv(),
     gold: 0, goldGezahlt: 0, goldJe: nachtGoldJe() * ruhmLohn(), ruhm: ruhmLohn(), ruhmLeben: rf, elite: { anteil: ENDLOS || n <= KAMPAGNE ? 0 : eliteAnteil(), art: ELITE_ARTEN[n % ELITE_ARTEN.length] }, ruhmTempo,
     levelStart: heldLevel().level };   // XP kommen schon in der Pause aufs Konto – die Ergebniskarte vergleicht mit dem Level vom Nachtbeginn
@@ -207,15 +218,27 @@ function nachtZustand(n) {
 
 // Türme, Held, Zauber, Torwache und Mauer aus dem Spielstand aufstellen – zu Beginn und nach jedem Bauen/Lernen
 // in der Nacht (Abklingzeiten und verwundete Soldaten bleiben erhalten)
+// Talente auf die Werte eines Turms rechnen: für alle Türme (turm_…) und je Turmart (pfeil_…, katapult_… – talente.js)
+function turmTalente(w, art, T, mehr = 0) {
+  const t = (k) => T[`${art}_${k}`] || 0, stark = Math.max(0.2, 1 + (T.turm_dmg || 0) + t('dmg') + mehr);
+  w.dmg *= stark;
+  w.takt /= Math.max(0.5, 1 + (T.turm_tempo || 0) + t('tempo'));
+  w.reich += (T.turm_reich || 0) + t('reich');
+  if (w.flaeche) w.flaeche += t('flaeche');
+  if (t('stun')) w.stun = (w.stun || 0) + t('stun');
+  if (t('feuer')) w.feuer = (w.feuer || 0) + t('feuer');
+  if (art === 'pfeil') { w.pfeile += Math.floor(t('pfeile')); if (T.pfeil_wucht) { w.wucht = T.pfeil_wucht; w.durchschlag = true; } }
+  if (art === 'katapult') { w.steine = (w.steine || 1) + Math.floor(t('steine')); if (T.katapult_nah) w.mindest = 0; }
+  if (art === 'eis' && t('sproede')) w.sproede = (w.sproede || 0) + t('sproede');
+  if (art === 'blitz') w.kette += Math.floor(t('kette'));
+  if (art === 'gift') { w.gift *= stark; w.giftProz *= stark; w.giftMax += Math.floor(t('max')); w.giftDauer += t('dauer'); }
+  return w;
+}
 function nachtAufstellen(N, erstes) {
   const T = talentWerte(), alt = N.tuerme, lieb = T.lieb_turm ? lieblingsturm() : null;
   const tuerme = Object.entries(P.tuerme).map(([s, tw]) => {
     const w = turmWerteAus(tw.art, tw.wahl, tw.vet);
-    w.dmg *= 1 + (T.turm_dmg || 0) + (tw.art === lieb ? T.lieb_turm : 0);   // 🏰 Lieblingsturm
-    w.takt /= Math.max(0.5, 1 + (T.turm_tempo || 0)); w.reich += T.turm_reich || 0;   // (stand versehentlich im Kommentar oben – wirkte nicht)
-    if (w.pfeile) w.pfeile += T.turm_pfeile || 0;
-    if (w.flaeche) w.flaeche += T.turm_flaeche || 0;
-    if (tw.art === 'katapult' && T.turm_steine) w.steine = (w.steine || 1) + T.turm_steine;
+    turmTalente(w, tw.art, T, tw.art === lieb ? T.lieb_turm : 0);
     const vorher = alt.find((t) => t.slot === +s);
     return { slot: +s, x: tw.x, y: tw.y, art: tw.art, wahl: [...tw.wahl], vet: tw.vet || 0, w, cd: vorher ? vorher.cd : 0.3, schuss: vorher ? vorher.schuss : 0, uhr: vorher?.uhr };
   });
@@ -227,28 +250,20 @@ function nachtAufstellen(N, erstes) {
     if (vor && vor !== t.art && N.schaden?.[s]) { N.schaden[`${s}~${vor}`] = (N.schaden[`${s}~${vor}`] || 0) + N.schaden[s]; delete N.schaden[s]; N.turmArt[`${s}~${vor}`] = vor; }
     N.turmArt[s] = t.art;
   }
-  // Der Held steht auf der Mauer: Grundangriff wie ein schwacher Turm, dazu seine Zauber
-  // 👑 Schlüsseltalente: Eremit (stark, keine Zauber), Sturmherz (Grundangriff halb)
-  const heldMal = (T.eremit ? 2 : 1) * (T.held_halb ? 0.5 : 1);
-  // 🧙 Level-Kraft (data.js HELD_JE_LEVEL): wirkt auf Grundangriff und alle Zauber (über alle_dmg)
+  // 🧙 Der Held steht auf der Mauer und wirkt nur Zauber. Level-Kraft (data.js HELD_JE_LEVEL) macht sie stärker.
   const lk = 1 + HELD_JE_LEVEL * (heldLevel().level - 1);
-  T.held_dmg = (1 + (T.held_dmg || 0)) * lk - 1; T.alle_dmg = (1 + (T.alle_dmg || 0)) * lk - 1;
-  const held = { burg: true, ...HELD, cd: N.held ? N.held.cd : 0.3, anim: 0, w: { ...BURGSCHUETZE, dmg: BURGSCHUETZE.dmg * Math.max(0.2, 1 + (T.held_dmg || 0)) * heldMal,
-    takt: BURGSCHUETZE.takt / Math.max(0.3, 1 + (T.held_tempo || 0)) / (T.eremit ? 1.4 : 1), reich: Math.max(2.5, BURGSCHUETZE.reich + (T.held_reich || 0)), pfeile: 1 + (T.held_pfeile || 0) } };
-  if (T.held_aus) held.w.reich = 0;   // ⏳ Zeitschleife: der Held greift nicht mehr selbst an (nur noch Zauber)
-  tuerme.push(held);
-  // 👥 Schattenklon: steht neben dem Helden und greift mit halbem Schaden an
-  if (T.klon) tuerme.push({ burg: true, quelle: 'klon', x: HELD.x, y: HELD.y + 1.1, cd: 0.6, w: { ...held.w, dmg: held.w.dmg * T.klon } });
+  T.alle_dmg = (1 + (T.alle_dmg || 0)) * lk - 1;
+  const held = { burg: true, ...HELD, anim: 0 };
   // 🌿 Uralter Baum: kämpft neben der Burg wie ein starker Turm
   if (T.baum) tuerme.push({ burg: true, quelle: 'baum', x: BURG.x - 1.3, y: BURG.y + 1.5, cd: 0.3, w: { dmg: 10, reich: 3.6, takt: 1.0 } });
-  // 🦉 Wächtereule (Wunder): kreist über der Burg, trifft überall (auch im Portal-Nebel), stark wie ein Teil des Grundangriffs
-  if (T.eule) tuerme.push({ burg: true, quelle: 'eule', x: BURG.x - 1, y: BURG.y - 2, cd: 0.5, w: { dmg: held.w.dmg * T.eule * 2, reich: 99, takt: 1.6 } });
+  // 🦉 Wächtereule (Wunder): kreist über der Burg, trifft überall (auch im Portal-Nebel), wächst mit dem Level
+  if (T.eule) tuerme.push({ burg: true, quelle: 'eule', x: BURG.x - 1, y: BURG.y - 2, cd: 0.5, w: { dmg: 6 * lk * T.eule, reich: 99, takt: 1.6 } });
   // 🐲 Drachling (⭐ Abzeichen-Schatz): kleiner Drache über dem Tor, spuckt schnell Feuer auf alles in der Nähe des Tors
-  if (T.drachling) tuerme.push({ burg: true, quelle: 'drachling', x: BURG.x - 1, y: BURG.y + 2, cd: 0.7, w: { dmg: held.w.dmg * T.drachling * 1.6, reich: 7, takt: 0.9 } });
+  if (T.drachling) tuerme.push({ burg: true, quelle: 'drachling', x: BURG.x - 1, y: BURG.y + 2, cd: 0.7, w: { dmg: 4.8 * lk * T.drachling, reich: 7, takt: 0.9 } });
   const max = mauerMax();   // karte.js – dieselbe Zahl wie im Abendpanel
   N.hp = erstes ? max : Math.min(max, N.hp + Math.max(0, max - N.max));
   N.max = max;
-  N.zauber = (T.eremit ? [] : T.zauber).map((name) => ({ name, t: N.zauber.find((z) => z.name === name)?.t ?? 1.5, echo: 0 }));
+  N.zauber = T.zauber.map((name) => { const z = N.zauber.find((o) => o.name === name); return { name, t: z?.t ?? 1.5, vorrat: z?.vorrat ?? 0, echo: z?.echo || 0, ort: z?.ort }; });
   // 🛡️ Torwache: wer schon kämpft, bleibt mit seinen Wunden; ein Ausbau gibt die neuen Werte dazu
   const w = WACHE[P.wache], alteS = N.soldaten || [];
   N.soldaten = WACHE_POSTEN.slice(0, w.n).map(([x, y], i) => {
@@ -428,101 +443,89 @@ function groessteGruppe(N, r, ohne = () => false) {
   return best;
 }
 
-// 🪄 Von Hand oder 🤖 Auto: Zauber und Turm-Fähigkeiten wirken von selbst, außer man schaltet Auto aus
-// (P.zauberAuto[key] === false, key = Zaubername bzw. 't' + Turmplatz). Vorschau und Bot spielen immer mit Auto.
-const autoAn = (N, key) => !N.live || (P.zauberAuto || {})[key] !== false;
-const ZIEL_ZAUBER = ['feuerball', 'eiswelle'];   // brauchen einen Zielpunkt im Feld
-function zauberVonHand(N, name, ziel) {
+// 🪄 Zauber wirkt man von Hand (🤖 Auto nur, wenn man es einschaltet: P.zauberAuto[name] === true).
+// Turm-Fähigkeiten wirken von selbst, außer man schaltet Auto aus (key = 't' + Turmplatz). Vorschau und Bot: immer Auto.
+const autoAn = (N, key) => !N.live || (ZAUBER[key] ? (P.zauberAuto || {})[key] === true : (P.zauberAuto || {})[key] !== false);
+const ZAUBER_LEER = 2;   // so weit neben einem Monster darf man zielen (Meteor: ein Stück voraus), sonst wäre der Zauber verschwendet
+const zauberBereit = (z) => z.t <= 0 || z.vorrat > 0;
+function zauberVerbraucht(N, z, langsamer = 1) {
+  if (z.vorrat > 0 && z.t > 0) z.vorrat--;   // 🔋 Zweite Ladung: die nächste lädt schon weiter
+  else z.t = (z.cd = zauberCd(N.T, z.name) * langsamer);
+}
+// ort = {x, y} im Feld (nur bei ziel-Zaubern). false = noch nicht bereit oder kein Gegner da
+function zauberVonHand(N, name, ort) {
   const z = N.zauber.find((o) => o.name === name);
-  if (!z || z.t > 0) return false;
-  if (!zaubere(N, name, ziel)) return false;
-  z.t = zauberCd(N.T, name);
-  if (N.T.echo) z.echo = 1;
+  if (!z || !zauberBereit(z) || !zaubere(N, name, ort)) return false;
+  N.gezaubert = (N.gezaubert || 0) + 1;
+  zauberVerbraucht(N, z);
+  if (N.T.echo) { z.echo = 1; z.ort = ort; }
   return true;
 }
-
-// Zauber wirken lassen. false = kein Gegner in Reichweite (dann wartet der Zauber). ziel = Gegner (von Hand gezielt)
-function zaubere(N, name, ziel) {
-  const T = N.T, z = ZAUBER[name], h = N.held, kraft = 1 + (T.alle_dmg || 0);
-  if (name === 'schutz') {
-    // 🛡️ Schild auf die Mauer (nur wenn schon Gegner da sind)
-    if (!N.feinde.length) return false;
-    const plus = (2 + (T.schutz_plus || 0)) * (T.schutz_mal || 1) * (T.schutz_doppel ? 2 : 1);   // 🔰 Doppelschild
-    N.schild = Math.min(N.schild + plus, plus * 2);   // höchstens zwei Schilde übereinander
-    // ♨️ Dampfwolke: heißer Dampf vor dem Tor bremst und brennt
-    if (T.dampf) {
-      N.feuer.push({ x: BURG.tor.x - 1.6, y: BURG.y, r: 1.6, t: 5, dps: T.dampf, bremse: 0.35, art: 'dampf', q: 'dampf' });
-      kombo(N, 'dampf', BURG.tor.x - 1.6, BURG.y);
-    }
-    if (T.schutz_heil) N.hp = Math.min(N.max, N.hp + T.schutz_heil);
-    if (T.schutz_wache) for (const s of N.soldaten) if (s.tot <= 0) s.hp = s.max;
-    // 🏮 Feuerwall: der Boden vor dem Tor brennt
-    if (T.feuerwall) {
-      N.feuer.push({ x: BURG.tor.x - 1.3, y: BURG.y, r: 1.3, t: 4, dps: T.feuerwall, q: 'feuerwall' });
-      kombo(N, 'feuerwall', BURG.tor.x - 1.3, BURG.y);
-    }
-    N.fx.push({ typ: 'licht', t: 0.5 }, { typ: 'text', x: BURG.tor.x, y: BURG.y - 1.4, text: `🛡️ +${plus}`, farbe: '#9fd8ff', t: 1.2 });
-    h.anim = 0.4;
-    return true;
+// Wo würde ein kluger Zauberer hinzielen? (Auto, Vorschau, Bot) – auf die größte Gruppe in Reichweite; auf einzelne Kleine wartet er lieber
+function autoZiel(N, name) {
+  const T = N.T, r = zauberR(T, name), reich = zauberReich(T, name);
+  const da = (e) => Math.hypot(e.x - N.held.x, e.y - N.held.y) <= reich;
+  if (name === 'schutz') return N.schild < 1 && N.feinde.some((e) => e.hp > 0 && e.rest < 2.5) ? {} : null;
+  if (!ZAUBER[name].ziel) return N.feinde.some((e) => e.hp > 0 && da(e)) ? {} : null;
+  // Wert einer Stelle: Flieger zählen mehr (viele Türme treffen sie nicht), große auch, und alles kurz vor dem Tor doppelt
+  const wert = (o) => (1 + (fliegt(o) ? 1 : 0) + (o.gross ? 2 : 0) + (o.elite ? 1 : 0)) * (o.rest < 4 ? 2 : 1);
+  let e = null, best = 0;
+  for (const o of N.feinde) {
+    if (o.hp <= 0 || !da(o)) continue;
+    const w = nahe(N, o.x, o.y, r).reduce((sum, x) => sum + wert(x), 0);
+    if (w > best) { best = w; e = o; }
   }
-  const imKreis = N.feinde.filter((e) => e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) <= z.reich + (T.zauber_reich || 0));   // 🔭 Weite Zauber
-  if (!imKreis.length) return false;
-  const imKreisSet = new Set(imKreis);
-  if (name === 'feuerball') {
-    // 🏀 Abpraller springt vom Einschlag weiter, ☀️ Zwillingsball fliegt mit voller Kraft mit
-    const a = feuerwurf(N, { erlaubt: imKreisSet, ziel });
-    if (a && T.fb_abprall) feuerwurf(N, { erlaubt: imKreisSet, vorher: a, mal: T.fb_abprall, von: a });
-    if (a && T.fb_doppelt) feuerwurf(N, { erlaubt: imKreisSet, vorher: a, mal: T.fb_doppelt });
+  if (!e || best < 3) return null;   // auf einzelne Kleine wartet er lieber
+  if (name !== 'meteor' || e.stun > 0) return { x: e.x, y: e.y };
+  // Meteor: dorthin, wo die Gruppe beim Einschlag sein wird
+  const v = GEGNER[e.g].tempo * (e.chef ? 0.6 : 1) * (e.bremse > 0 ? e.bremsF : 1), p = wegPunkt(e.p, e.d + v * METEOR_FALL * 0.9);
+  return { x: p.x, y: p.y };
+}
+
+// Zauber wirken lassen. ort = Ziel im Feld (fehlt es, sucht autoZiel). mal = Stärke (Echo und Elementarsturm: halb),
+// dabei = kommt nur mit einem anderen Zauber mit (löst selbst nichts mehr aus). false = kein Ziel
+function zaubere(N, name, ort, mal = 1, dabei = false) {
+  const T = N.T, h = N.held, kraft = (1 + (T.alle_dmg || 0)) * mal, r = zauberR(T, name);
+  if (!N.feinde.some((e) => e.hp > 0)) return false;
+  if (ZAUBER[name].ziel && !ort) { ort = autoZiel(N, name); if (!ort) return false; }
+  const x = ort?.x, y = ort?.y;
+  if (name === 'schutz') schutzZauber(N, mal);
+  else if (name === 'meteor') {
+    // ☄️ fällt METEOR_FALL s lang (einschlag in meteorSchritt); 🌠 Meteorschauer: kleinere daneben
+    const wurf = (x, y, r, m) => {
+      N.meteore.push({ x, y, r, t: METEOR_FALL, mal: m });
+      N.fx.push({ typ: 'feuerball', steil: true, x1: x + 3.2, y1: y - 7, x2: x, y2: y, r, t: METEOR_FALL + 0.6, flug: METEOR_FALL / (METEOR_FALL + 0.6), gross: r > 1 });
+    };
+    wurf(x, y, r, kraft);
+    if (!dabei) for (let i = 0; i < Math.floor(T.met_neben || 0); i++) { const a = 0.6 + i * 2.6; wurf(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3, r * 0.7, kraft * 0.5); }
+  } else if (name === 'eisbombe') {
+    eisbombe(N, x, y, r, mal);
+    // 🔱 Doppelt: auch die nächstgrößte Gruppe (weit genug weg)
+    if (T.eb_doppel && !dabei) { const zwei = groessteGruppe(N, r, (e) => Math.hypot(e.x - x, e.y - y) < r * 1.6); if (zwei) eisbombe(N, zwei.x, zwei.y, r, mal); }
   } else if (name === 'kettenblitz') {
-    const dmg = 7 * (1 + (T.kb_dmg || 0)) * kraft;   // + je Ziel ZAUBER_PROZ seiner max. Leben (2026-11-15: wächst spät mit, wie Gift)
-    const erstes = imKreis.sort((a, b) => a.rest - b.rest)[0];
-    const getroffen = blitzkette(N, erstes, 4 + (T.kb_kette || 0), [], h);
-    // 🔱 Gabelblitz: eine zweite Kette ab dem ersten Ziel
-    if (T.kb_gabel) blitzkette(N, erstes, 3 + (T.kb_kette || 0), getroffen, erstes);
-    for (const e of getroffen) {
-      treffe(N, e, dmg + e.max * ZAUBER_PROZ.kettenblitz, 'blitz', 'kettenblitz');   // Prozent-Teil fest (nicht × Heldenstärke – sonst wächst er schneller als jedes Monster)
-      betaeube(e, 0.3);   // kurzer Schlag – Kettenblitz hat eine klare Aufgabe: kurz aufhalten
-      if (T.kb_stun) betaeube(e, T.kb_stun);
-      if (T.funkenflug) N.feuer.push({ x: e.x, y: e.y, r: 0.55, t: 1.5, dps: T.funkenflug, q: 'funken' });   // 🎇 Funkenflug
-      if (T.schattenblitz) e.fluch = Math.max(e.fluch || 0, T.schattenblitz);   // 🌌 Schattenblitz
-    }
-    const letzt = getroffen[getroffen.length - 1];
-    // 💥 Donnerschlag: das letzte Ziel explodiert
-    if (T.kb_donner) {
-      for (const o of nahe(N, letzt.x, letzt.y, 1.3)) treffe(N, o, T.kb_donner * kraft, 'blitz', 'donner');
-      N.fx.push({ typ: 'boom', x: letzt.x, y: letzt.y, r: 1.3, t: 0.4, farbe: '255, 240, 120' });
-    }
-    if (T.funkenflug) kombo(N, 'funken', erstes.x, erstes.y);
-    if (T.schattenblitz) kombo(N, 'schattenblitz', letzt.x, letzt.y);
-    N.fx.push(...getroffen.map((e) => ({ typ: 'text', x: e.x, y: e.y - 0.4, text: `-${Math.round(dmg)}`, farbe: '#c9b3ff', t: 0.9 })));
-    // 🔁 Nachhall: jeder 3. Kettenblitz kommt gleich noch einmal
-    N.kbZahl = (N.kbZahl || 0) + 1;
-    if (T.kb_nachhall && N.kbZahl % T.kb_nachhall === 0 && !N.nachhall) { N.nachhall = true; zaubere(N, 'kettenblitz'); N.nachhall = false; }
-  } else if (name === 'meteor') {
-    // ☄️ Meteor: auf die größte Gruppe, großer Einschlag, danach brennt der Boden
-    // (Nutzerwunsch: neue Zauber „genauso stark wie die anderen“ – gemessen etwa wie der Feuerball, dafür überall auf dem Feld)
-    const mr = 1.5 * (1 + (T.zauber_flaeche || 0));
-    const m = ziel || groessteGruppe(N, mr, (e) => !imKreisSet.has(e));
-    if (!m) return false;
-    const dmg = 14 * kraft;
-    for (const o of nahe(N, m.x, m.y, mr)) treffe(N, o, dmg, 'feuer', 'meteor');
-    N.feuer.push({ x: m.x, y: m.y, r: 1.2, t: 3, dps: 3 * kraft, q: 'meteor' });
-    N.fx.push({ typ: 'boom', x: m.x, y: m.y, r: 1.5, t: 0.7, farbe: '255, 150, 60' }, { typ: 'beben', x: m.x, y: m.y, r: 1.5, t: 0.9 },
-      { typ: 'text', x: m.x, y: m.y - 0.6, text: `☄️ -${Math.round(dmg)}`, farbe: '#ff9a4a', t: 1.2 });
+    const erstes = nahe(N, x, y, 3).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    if (!erstes) return false;
+    kettenblitz(N, erstes, kraft);
+  } else if (name === 'pfeilregen') {
+    const salven = SALVEN + Math.floor(T.pr_salven || 0);
+    N.regen.push({ x, y, r, salven, i: 0, uhr: 0.25, mal: kraft });
+    N.fx.push({ typ: 'regen', x, y, r, n: 14 + salven * 5, t: 0.3 + salven * SALVEN_TAKT });
+  } else if (name === 'fluch') {
+    // 🧿 Fluch: alle im Umkreis nehmen mehr Schaden (FLUCH_DMG) und laufen langsamer
+    const s = FLUCH_DAUER * (mal < 1 ? 0.6 : 1);
+    for (const e of nahe(N, x, y, r)) { e.fluch = Math.max(e.fluch || 0, s); e.marke = 5; bremse(e, { bremse: s, bremsFaktor: T.eisfluch ? 0.45 : 0.65 }); }
+    N.fx.push({ typ: 'frostring', x, y, r, t: 1, farbe: '190, 110, 255' }, { typ: 'text', x, y: y - 0.4, text: '🧿', farbe: '#e0c0ff', t: 1.2 });
   } else if (name === 'ruebenregen') {
-    // 🥕 Rübenregen (⭐ Abzeichen): 7 Rüben prasseln auf die größte Gruppe, jede trifft klein und lässt kurz stolpern
-    const r = 1.8 * (1 + (T.zauber_flaeche || 0));
-    const m = ziel || groessteGruppe(N, r, (e) => !imKreisSet.has(e));
-    if (!m) return false;
-    const dmg = 5.5 * kraft;   // gemessen: mit 4 nur halb so viel wie der Meteor
+    // 🥕 Rübenregen (⭐ Abzeichen): 7 Rüben prasseln herunter, jede trifft klein und lässt kurz stolpern
+    const dmg = 9 * kraft;
     for (let i = 0; i < 7; i++) {
-      const a = i * 2.4, d = i ? (0.45 + (i % 3) * 0.45) * r / 1.8 : 0, x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d;
-      for (const o of nahe(N, x, y, 0.7)) { treffe(N, o, dmg, 'magie', 'ruebenregen'); betaeube(o, 0.25); }
-      N.fx.push({ typ: 'flug', ico: '🥕', x1: x + 1.2, y1: y - 4, x2: x, y2: y, t: 0.5 + i * 0.07, farbe: ['#ffb040', '#7ad04a'] });
+      const a = i * 2.4, d = i ? (0.45 + (i % 3) * 0.45) * r / 1.8 : 0, rx = x + Math.cos(a) * d, ry = y + Math.sin(a) * d;
+      for (const o of nahe(N, rx, ry, 0.7)) { treffe(N, o, dmg, 'magie', 'ruebenregen'); betaeube(o, 0.25); }
+      N.fx.push({ typ: 'flug', ico: '🥕', x1: rx + 1.2, y1: ry - 4, x2: rx, y2: ry, t: 0.5 + i * 0.07, farbe: ['#ffb040', '#7ad04a'] });
     }
   } else if (name === 'sternenfall') {
     // 🌠 Sternenfall (🏆 Abzeichen): fünf Sterne auf die fünf zähesten Monster
-    const ziele = [...imKreis].sort((a, b) => b.hp - a.hp).slice(0, 5), dmg = 20 * kraft;
+    const ziele = N.feinde.filter((e) => e.hp > 0).sort((a, b) => b.hp - a.hp).slice(0, 5), dmg = 32 * kraft;
     ziele.forEach((e, i) => {
       for (const o of nahe(N, e.x, e.y, 0.9 * (1 + (T.zauber_flaeche || 0)))) treffe(N, o, dmg, 'magie', 'sternenfall');
       N.fx.push({ typ: 'flug', ico: '🌠', x1: e.x + 2.5, y1: -1, x2: e.x, y2: e.y, t: 0.5 + i * 0.12, farbe: ['#fff6c0', '#c9b3ff'] });
@@ -530,47 +533,154 @@ function zaubere(N, name, ziel) {
     N.fx.push({ typ: 'ansage', t: 1.6, text: '🌠 Sternenfall!' });
   } else if (name === 'riesenglocke') {
     // 🔔 Riesenglocke: alle Monster stehen still (Bosse und Anführer kürzer, über betaeube)
-    for (const o of imKreis) { betaeube(o, 2); treffe(N, o, 3 * kraft, 'magie', 'riesenglocke'); }
+    for (const o of N.feinde) if (o.hp > 0) { betaeube(o, 2 * (mal < 1 ? 0.5 : 1)); treffe(N, o, 5 * kraft, 'magie', 'riesenglocke'); }
     N.fx.push({ typ: 'glocke', x: BURG.tor.x, y: BURG.y, r: 12, t: 1.4 }, { typ: 'ansage', t: 1.8, text: '🔔 Die Riesenglocke dröhnt!' });
-  } else if (name === 'eiswelle') {
-    const r = (1.3 + (T.fn_radius || 0)) * (1 + (T.zauber_flaeche || 0));
-    const mitte = ziel || groessteGruppe(N, r, (e) => !imKreisSet.has(e));
-    eiswelle(N, mitte, r);
-    // 🌊 Doppelwelle: auch die zweitgrößte Gruppe (weit genug weg von der ersten)
-    if (T.fn_doppel) {
-      const zwei = groessteGruppe(N, r, (e) => !imKreisSet.has(e) || Math.hypot(e.x - mitte.x, e.y - mitte.y) < r * 1.5);
-      if (zwei) eiswelle(N, zwei, r);
-    }
   }
-  h.anim = 0.4;   // der Held hebt den Stab
+  h.anim = 0.5;   // der Held hebt den Stab
+  if (T.kriegsruf) N.ruf = 4;   // 📯 Kriegsruf: danach schießen alle Türme schneller
+  // 🌈 Elementarsturm: die beiden anderen Elemente schlagen halb so stark an derselben Stelle ein
+  const EL = ['meteor', 'eisbombe', 'kettenblitz'];
+  if (T.elementar && !dabei && mal === 1 && EL.includes(name)) {
+    for (const z of EL) if (z !== name) zaubere(N, z, { x, y }, T.elementar, true);
+    kombo(N, 'elementar', x, y);
+  }
   return true;
 }
 
-// 🔥 Ein Feuerball dorthin, wo die meisten Gegner stehen. opt: erlaubt (Set möglicher Ziele), vorher (lieber nicht dorthin),
-// mal (Schadensfaktor), von (Startpunkt, sonst der Held), gross (Vulkan: Fläche und Schaden mal gross)
-function feuerwurf(N, opt = {}) {
-  const T = N.T, h = N.held, gross = opt.gross || 1, mal = opt.mal || 1, von = opt.von || h;
-  const fl = (1 + (T.fb_flaeche || 0)) * (1 + (T.zauber_flaeche || 0)) * (gross > 1 ? 2 : 1), dmg = 10 * (1 + (T.fb_dmg || 0)) * (1 + (T.alle_dmg || 0)) * mal * gross;
-  const best = opt.ziel || groessteGruppe(N, fl, (e) => (opt.erlaubt && !opt.erlaubt.has(e)) || e === opt.vorher);
-  if (!best) return null;
-  const x = best.x, y = best.y, getroffen = nahe(N, x, y, fl);
-  for (const o of getroffen) {
-    treffe(N, o, dmg, 'feuer', gross > 1 ? 'vulkan' : 'feuerball');
-    if (T.hoelle) o.fluch = Math.max(o.fluch || 0, 2);   // 🟣 Schattenflamme: Feuerball verflucht
-    if (T.fb_zuend) brennen(o, 3, T.fb_zuend);           // 🌶️ Zündfunke
+// 🛡️ Schild auf die Mauer: fängt Schaden ab, bis er verbraucht ist
+function schutzZauber(N, mal = 1) {
+  const T = N.T, plus = Math.round((SCHILD + (T.schutz_plus || 0)) * (T.schutz_doppel ? 1.7 : 1) * mal);
+  N.schild = Math.max(N.schild, Math.min(N.schild + plus, plus * 2));   // höchstens zwei Schilde übereinander
+  // ♨️ Dampfwolke: heißer Dampf vor dem Tor bremst und brennt
+  if (T.dampf) {
+    N.feuer.push({ x: BURG.tor.x - 1.6, y: BURG.y, r: 1.6, t: 5, dps: T.dampf, bremse: 0.35, art: 'dampf', q: 'dampf' });
+    kombo(N, 'dampf', BURG.tor.x - 1.6, BURG.y);
   }
-  if (T.fb_brand) N.feuer.push({ x, y, r: fl * 0.8, t: 3, dps: T.fb_brand, q: 'feuerball' });
-  // 🎇 Funkensprung: 3 Funken auf Gegner in der Nähe, die der Ball nicht getroffen hat
-  if (T.fb_funken) {
-    const weiter = nahe(N, x, y, fl + 2.2).filter((o) => !getroffen.includes(o)).slice(0, T.fb_funken);
-    for (const o of weiter) {
-      treffe(N, o, 5, 'feuer', 'funkensprung');
-      N.fx.push({ typ: 'magie', x1: x, y1: y, x2: o.x, y2: o.y, t: 0.35, gross: true, warte: 0.25 });
+  if (T.schutz_heil) N.hp = Math.min(N.max, N.hp + T.schutz_heil);
+  // 🏮 Feuerwall: der Boden vor dem Tor brennt
+  if (T.feuerwall) {
+    N.feuer.push({ x: BURG.tor.x - 1.3, y: BURG.y, r: 1.4, t: 5, dps: T.feuerwall, q: 'feuerwall' });
+    kombo(N, 'feuerwall', BURG.tor.x - 1.3, BURG.y);
+  }
+  N.fx.push({ typ: 'licht', t: 0.5 }, { typ: 'text', x: BURG.tor.x, y: BURG.y - 1.4, text: `🛡️ +${plus}`, farbe: '#9fd8ff', t: 1.2 });
+}
+
+// ☄️ Fallende Meteore: Einschlag mit Schaden, danach brennt der Krater
+function meteorSchritt(N) {
+  const T = N.T;
+  for (const m of N.meteore) {
+    if ((m.t -= DT) > 0) continue;
+    const dmg = METEOR_DMG * (1 + (T.met_dmg || 0)) * m.mal, treffer = nahe(N, m.x, m.y, m.r);
+    for (const e of treffer) {
+      treffe(N, e, dmg + e.max * ZAUBER_PROZ.meteor * Math.min(1, m.mal), 'feuer', 'meteor');
+      if (T.met_stun) betaeube(e, T.met_stun);              // 💫 Wuchtiger Einschlag
+      if (T.met_zuend) brennen(e, 3, T.met_zuend);          // 🌶️ Zünder
+      if (T.hoelle) e.fluch = Math.max(e.fluch || 0, 3);    // 🟣 Schattenflamme
     }
+    N.feuer.push({ x: m.x, y: m.y, r: m.r * 0.85, t: 2.5 * (1 + (T.met_brand || 0)), dps: 4 * m.mal, q: 'meteor' });
+    if (treffer.length) N.fx.push({ typ: 'text', x: m.x, y: m.y - 0.5, text: `-${Math.round(dmg)}`, farbe: '#ffb347', t: 1.1 });
   }
-  N.fx.push({ typ: 'feuerball', x1: von.x, y1: von.y, x2: x, y2: y, r: fl, t: 0.8, gross: fl > 1.3 },
-    { typ: 'text', x, y: y - 0.3, text: `-${Math.round(dmg)}`, farbe: '#ffb347', t: 1.1, warte: 0.3 });
-  return best;
+  N.meteore = N.meteore.filter((m) => m.t > 0);
+}
+
+// ❄️ Eisbombe um (x, y): friert ein, danach laufen die Monster noch 2 s halb so schnell
+function eisbombe(N, x, y, r, mal = 1) {
+  const T = N.T, dauer = (EIS_DAUER + (T.eb_dauer || 0)) * (mal < 1 ? 0.5 : 1), dmg = 5 * (1 + (T.alle_dmg || 0)) * mal;
+  for (const e of nahe(N, x, y, r)) {
+    treffe(N, e, dmg + e.max * ZAUBER_PROZ.eisbombe, 'eis', 'eisbombe');
+    betaeube(e, dauer, true); e.eis = true;
+    if (fliegt(e)) e.unten = Math.max(e.unten || 0, dauer);
+    bremse(e, { bremse: dauer + 2, bremsFaktor: 0.5 });
+    if (T.eisfluch) e.fluch = Math.max(e.fluch || 0, 4);   // 🌫️ Eisiger Fluch
+  }
+  // 🌨️ Schneefeld: bremst noch eine Weile
+  if (T.eb_feld) N.feuer.push({ x, y, r, t: dauer + T.eb_feld, dps: 0, bremse: 0.5, art: 'eis', q: 'schnee' });
+  N.fx.push({ typ: 'frostring', x, y, r, t: 1.2 });
+  if (T.eisfluch) kombo(N, 'eisfluch', x, y);
+}
+
+// 🌩️ Kettenblitz: springt vom angetippten Gegner auf die nächsten
+function kettenblitz(N, erstes, kraft) {
+  const T = N.T, dmg = 15 * kraft, laenge = 5 + Math.floor(T.kb_kette || 0);
+  const getroffen = blitzkette(N, erstes, laenge, [], N.held);
+  // 🔱 Gabelblitz: eine zweite Kette ab dem ersten Ziel
+  if (T.kb_gabel) blitzkette(N, erstes, laenge - 1, getroffen, erstes);
+  for (const e of getroffen) {
+    treffe(N, e, dmg + e.max * ZAUBER_PROZ.kettenblitz, 'blitz', 'kettenblitz');   // Prozent-Teil fest (nicht × Heldenstärke – sonst wächst er schneller als jedes Monster)
+    betaeube(e, 0.6);   // kurzer Schlag
+    if (fliegt(e)) e.unten = Math.max(e.unten || 0, BLITZ_UNTEN);
+    if (T.funkenflug) N.feuer.push({ x: e.x, y: e.y, r: 0.55, t: 1.5, dps: T.funkenflug, q: 'funken' });   // 🎇 Funkenflug
+    if (T.schattenblitz) e.fluch = Math.max(e.fluch || 0, T.schattenblitz);   // 🌌 Schattenblitz
+  }
+  const letzt = getroffen[getroffen.length - 1];
+  // 💥 Donnerschlag: das letzte Ziel explodiert
+  if (T.kb_donner) {
+    for (const o of nahe(N, letzt.x, letzt.y, 1.3)) treffe(N, o, T.kb_donner * kraft, 'blitz', 'donner');
+    N.fx.push({ typ: 'boom', x: letzt.x, y: letzt.y, r: 1.3, t: 0.4, farbe: '255, 240, 120' });
+  }
+  if (T.funkenflug) kombo(N, 'funken', erstes.x, erstes.y);
+  if (T.schattenblitz) kombo(N, 'schattenblitz', letzt.x, letzt.y);
+  N.fx.push(...getroffen.map((e) => ({ typ: 'text', x: e.x, y: e.y - 0.4, text: `-${Math.round(dmg)}`, farbe: '#c9b3ff', t: 0.9 })));
+}
+
+// 🏹 Pfeilregen: mehrere Salven auf dieselbe Stelle; hier hängen alle Kombos mit 🏹 Pfeilen
+function regenSchritt(N) {
+  const T = N.T;
+  for (const p of N.regen) {
+    if ((p.uhr -= DT) > 0) continue;
+    p.uhr = SALVEN_TAKT; p.i++;
+    const letzte = p.i >= p.salven, ziele = nahe(N, p.x, p.y, p.r);
+    for (const e of ziele) {
+      treffe(N, e, 6 * p.mal + e.max * ZAUBER_PROZ.pfeilregen, 'pfeil', 'pfeilregen', true);
+      if (T.frostpfeile) { bremse(e, { bremse: T.frostpfeile, bremsFaktor: 0.5 }); kombo(N, 'frostpfeile', e.x, e.y, 8); }
+      if (T.wechselpfeile) { if (p.i % 2) brennen(e, 3, 4); else { betaeube(e, 0.4, true); e.eis = true; } kombo(N, 'wechsel', e.x, e.y, 6); }
+      if (N.schild > 0 && T.eisfestung) { betaeube(e, T.eisfestung, true); e.eis = true; kombo(N, 'eisfestung', e.x, e.y, 6); }
+      if (letzte && T.mondpfeil) { betaeube(e, T.mondpfeil, true); e.eis = true; e.fluch = Math.max(e.fluch || 0, 4); kombo(N, 'mond', e.x, e.y); }
+      // 🌬️ Wegpusten: verfluchte, schwache Gegner verschwinden sofort
+      if (T.hinrichtung && e.fluch > 0 && e.hp > 0 && e.hp < e.max * T.hinrichtung && !istBoss(e)) {
+        N.schaden.hinrichtung = (N.schaden.hinrichtung || 0) + e.hp; e.hp = 0;
+        kombo(N, 'wegpusten', e.x, e.y);
+      }
+      // 🐺 Gewitterjagd: verpufft der Gegner, springt ein Blitz weiter
+      if (T.gewitterjagd && e.hp <= 0) {
+        const weiter = naechste(N, e, 3, 3);
+        for (const o of weiter) treffe(N, o, T.gewitterjagd * p.mal, 'blitz', 'jagd');
+        if (weiter.length) { N.fx.push({ typ: 'blitz', punkte: [{ x: e.x, y: e.y }, ...weiter.map((o) => ({ x: o.x, y: o.y }))], t: 0.3 }); kombo(N, 'jagd', e.x, e.y, 6); }
+      }
+      // 🪶 Splitter (Verstärker Nachbeben): treffen noch einen Gegner daneben
+      if (T.pr_splitter) for (const o of nahe(N, e.x, e.y, 1.6).filter((o) => !ziele.includes(o)).slice(0, 1)) treffe(N, o, 6 * p.mal * T.pr_splitter, 'magie', 'splitterpfeil');
+    }
+    if (p.i === 1 && T.glutpfeile) { N.feuer.push({ x: p.x, y: p.y, r: p.r, t: p.salven * SALVEN_TAKT + 1.5, dps: T.glutpfeile, q: 'glut' }); kombo(N, 'glut', p.x, p.y); }
+    if (letzte && ziele.length) pfeilregenEnde(N, p, ziele[0]);
+  }
+  N.regen = N.regen.filter((p) => p.i < p.salven);
+}
+function pfeilregenEnde(N, p, e) {
+  const T = N.T;
+  // 🌟 Blitzpfeile: ein Blitz springt weiter
+  if (T.blitzpfeile) {
+    for (const o of blitzkette(N, e, T.blitzpfeile, [], { x: p.x, y: p.y - 2 })) treffe(N, o, 12 * p.mal, 'blitz', 'blitzpfeile');
+    kombo(N, 'blitzpfeile', e.x, e.y);
+  }
+  // 🔦 Polarstrahl: alle Gegner auf der Linie vom Helden durch den Pfeilregen
+  if (T.polarstrahl) {
+    const dx = p.x - HELD.x, dy = p.y - HELD.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, weit = l + 2;
+    for (const o of N.feinde) {
+      const qx = o.x - HELD.x, qy = o.y - HELD.y, entlang = qx * ux + qy * uy;
+      if (o.hp > 0 && entlang > 0 && entlang < weit && Math.abs(qx * uy - qy * ux) < 0.7) { treffe(N, o, T.polarstrahl * p.mal, 'eis', 'polarstrahl'); betaeube(o, 1, true); o.eis = true; }
+    }
+    N.fx.push({ typ: 'blitz', punkte: [{ x: HELD.x, y: HELD.y }, { x: HELD.x + ux * weit, y: HELD.y + uy * weit }], t: 0.4, dick: true, eis: true });
+    kombo(N, 'polarstrahl', e.x, e.y);
+  }
+  // 🎆 Feuerwerk: Explosion und Blitze
+  if (T.feuerwerk) {
+    for (const o of nahe(N, p.x, p.y, 1.6)) treffe(N, o, T.feuerwerk * p.mal, 'feuer', 'feuerwerk');
+    const weiter = naechste(N, e, 3.5, 3);
+    for (const o of weiter) treffe(N, o, 15 * p.mal, 'blitz', 'feuerwerk');
+    N.fx.push({ typ: 'boom', x: p.x, y: p.y, r: 1.6, t: 0.5, farbe: '255, 120, 220' });
+    if (weiter.length) N.fx.push({ typ: 'blitz', punkte: [{ x: e.x, y: e.y }, ...weiter.map((o) => ({ x: o.x, y: o.y }))], t: 0.35 });
+    kombo(N, 'donnerpfeil', e.x, e.y);
+  }
 }
 
 // ⚡ Blitzkette ab erstes: springt zum jeweils nächsten Gegner; schon = bereits getroffen (wird erweitert)
@@ -591,29 +701,16 @@ function blitzkette(N, erstes, laenge, schon, von) {
   return schon;
 }
 
-// ❄️ Eiswelle um ziel mit Radius r
-function eiswelle(N, ziel, r) {
-  const T = N.T, dmg = 3 * (1 + (T.fn_dmg || 0)) * (1 + (T.alle_dmg || 0));
-  const s = { bremse: 3 * (1 + (T.fn_dauer || 0)), bremsFaktor: T.fn_stark ? 0.3 : 0.5 };
-  for (const e of nahe(N, ziel.x, ziel.y, r)) {
-    treffe(N, e, dmg + e.max * ZAUBER_PROZ.eiswelle, 'eis', 'eiswelle');
-    bremse(e, s);
-    if (T.eisfluch) e.fluch = Math.max(e.fluch || 0, 3);   // 🌫️ Eisiger Fluch
-    if (T.fn_frier) { betaeube(e, T.fn_frier, true); e.eis = true; }
-  }
-  // 🌨️ Schneefeld: bremst noch eine Weile
-  if (T.fn_feld) N.feuer.push({ x: ziel.x, y: ziel.y, r, t: T.fn_feld, dps: 0, bremse: 0.5, art: 'eis', q: 'schnee' });
-  N.fx.push({ typ: 'frostring', x: ziel.x, y: ziel.y, r, t: 1.2 });
-  if (T.eisfluch) kombo(N, 'eisfluch', ziel.x, ziel.y);
-}
-
 function treffe(N, e, dmg, art, quelle, durch = false, tick = false) {
   const g = GEGNER[e.g];
   if (/^\d+$/.test(quelle) && imPortalNebel(e.x, e.y)) return;   // 🌫️ im Portal-Nebel treffen Türme nicht (data.js PORTAL_NEBEL)
   if (art === 'pfeil' && !durch) dmg -= g.ruestung;
   dmg *= 1 - (g.res[art] || 0) / 100;
-  if (e.gross) dmg *= 1 + (N.T.boss_dmg || 0) + (HELDEN_QUELLEN.includes(quelle) ? N.T.held_boss || 0 : 0);
-  if (e.fluch > 0) dmg *= 1 + (N.T.fluch_dmg || 0);
+  const turm = /^\d+$/.test(quelle);
+  if (e.gross) dmg *= 1 + (N.T.boss_dmg || 0);
+  if (e.fluch > 0) dmg *= 1 + FLUCH_DMG + (N.T.fluch_dmg || 0);
+  if (turm && e.marke > 0 && N.T.zauber_marke) dmg *= 1 + N.T.zauber_marke;   // 🎯 Zielmarke: von einem Zauber getroffen
+  if (ZAUBER[quelle] && !tick) e.marke = 5;
   if (N.T.erzfeind && e.g === N.erzfeind) dmg *= 1 + N.T.erzfeind;   // 🎯 Erzfeind (Wegknoten)
   if (e.sproedeT > 0) dmg *= 1 + e.sproede;   // 💔 Sprödes Eis (Eisturm)
   if (e.markiert && /^\d+$/.test(quelle)) dmg *= 1 + SPAEHER_DMG;   // 🔭 vom Späher markiert: Türme treffen besser
@@ -624,7 +721,7 @@ function treffe(N, e, dmg, art, quelle, durch = false, tick = false) {
   if (e.schildwall > 0 && art === 'pfeil') dmg *= 0.1;   // 👑 Orkhäuptling: Schildwall
   if (e.nebel > 0 && /^\d+$/.test(quelle)) dmg *= 0.25;   // 👑 Geisterfürst als Nebel: Türme treffen kaum
   if (art === 'feuer') e.feuerT = 2;   // 👑 Trollkönig: Feuer stoppt die Heilung
-  if (N.T.licht_geist && e.g === 'geist' && quelle === 'held') dmg *= 3;
+  if (N.T.licht_geist && turm && e.g === 'geist') dmg *= 2;   // 🔆 Strahlende Türme
   // 🌌 Erzschlüssel: 🦅 Luftherrschaft (Flieger +60 % und kurz zu Boden, alle anderen −15 %), 🎲 Glücksritter (jeder 10. Treffer ×5, sonst −20 %)
   if (N.T.luft) { if (fliegt(e)) { dmg *= 1 + N.T.luft; if (!tick) e.unten = Math.max(e.unten || 0, 0.6); } else dmg *= 0.85; }
   if (N.T.gluecks && !tick) dmg *= (N.glueckN = (N.glueckN || 0) + 1) % 10 === 0 ? 4 : 0.7;
@@ -632,13 +729,11 @@ function treffe(N, e, dmg, art, quelle, durch = false, tick = false) {
   const kalt = e.bremse > 0 || (e.eis && e.stun > 0);
   if (N.T.thermo && art === 'feuer' && kalt) { dmg *= 1 + N.T.thermo; if (!tick) kombo(N, 'thermo', e.x, e.y); }
   if (N.T.supra && art === 'blitz' && kalt) { dmg *= 1 + N.T.supra; kombo(N, 'supra', e.x, e.y); }
-  // 🎯 Erster Schuss: der erste Treffer des Helden auf jeden Gegner zählt doppelt
-  if (N.T.erstschlag && quelle === 'held' && !e.heldDran) { e.heldDran = true; dmg *= 1 + N.T.erstschlag; }
   if (!tick) {
-    // 🧊 Schockfrost: der allererste Treffer friert kurz ein
-    if (N.T.schockfrost && !e.schock) { e.schock = true; betaeube(e, N.T.schockfrost, true); e.eis = true; }
+    if (turm && N.schild > 0 && N.T.brandmauer && e.hp > 0) { brennen(e, 3, N.T.brandmauer); kombo(N, 'brandmauer', e.x, e.y, 10); }   // 🧯 Brandmauer
+    if (turm && N.T.turm_ranken && (e.ranken = (e.ranken || 0) + 1) % 6 === 0) betaeube(e, N.T.turm_ranken);   // 🌱 Rankentürme
     // 💠 Splittereis: Treffer auf Gefrorene lassen Splitter fliegen (je Gegner höchstens alle 0,5 s)
-    else if (N.T.splitter && e.eis && e.stun > 0 && quelle !== 'splitter' && (e.splitUhr ?? -9) < N.t - 0.5) {
+    if (N.T.splitter && e.eis && e.stun > 0 && quelle !== 'splitter' && (e.splitUhr ?? -9) < N.t - 0.5) {
       e.splitUhr = N.t;
       for (const o of nahe(N, e.x, e.y, 1.3, e)) treffe(N, o, N.T.splitter, 'eis', 'splitter');
       N.fx.push({ typ: 'frostring', x: e.x, y: e.y, r: 1.3, t: 0.4 });
@@ -739,55 +834,17 @@ function schiesse(N, tw) {
         { typ: 'text', x: z.x, y: z.y - 0.4, text: `-${Math.round(s.dmg)}`, farbe: '#ffb37a', t: 1, warte: 0.2 });
     }
   } else if (typ === 'pfeil') {
-    // Held: Wucht (jeder n-te Angriff dreifach), Fluch (bremsen, mehr Schaden), Ranken (festhalten)
-    const T = N.T, istHeld = tw === N.held, wucht = istHeld && T.held_wucht && tw.schuss % Math.max(2, T.held_wucht) === 0;
-    const jedes = (n) => istHeld && n && tw.schuss % n === 0;
-    // 🏹 Meisterschuss: jeder 8. Angriff trifft alle in Reichweite
-    const meister = jedes(T.meisterschuss);
-    if (meister) N.fx.push({ typ: 'text', x: tw.x - 0.6, y: tw.y - 0.8, text: '🏹 Meisterschuss!', farbe: '#ffd84a', t: 1 });
-    let erster = true;
-    const voll = s.volltreffer && tw.schuss % s.volltreffer === 0;   // 🎯 Volltreffer: jeder 4. Schuss vierfach
-    for (const e of meister ? inReichweite : inReichweite.slice(0, s.pfeile || 1)) {
-      const lebte = e.hp > 0;
-      treffe(N, e, s.dmg * (wucht ? 3 : 1) * (voll ? 4 : 1), art, q, s.durchschlag);
+    const wucht = s.wucht && jedes(s.wucht);   // 🎯 Scharfschützen: jeder 5. Schuss dreifach
+    const voll = s.volltreffer && jedes(s.volltreffer);   // 🎯 Volltreffer: jeder 4. Schuss vierfach
+    const mal = (wucht ? 3 : 1) * (voll ? 4 : 1);
+    for (const e of inReichweite.slice(0, s.pfeile || 1)) {
+      treffe(N, e, s.dmg * mal, art, q, s.durchschlag);
       if (s.brandpfeil) brennen(e, 3, s.brandpfeil);   // 🔥 Brandpfeile
-      if (voll) N.fx.push({ typ: 'text', x: e.x, y: e.y - 0.5, text: `🎯 ${Math.round(s.dmg * 4)}`, farbe: '#ffd84a', t: 0.9 });
+      if (mal > 1) N.fx.push({ typ: 'text', x: e.x, y: e.y - 0.5, text: `🎯 ${Math.round(s.dmg * mal)}`, farbe: '#ffd84a', t: 0.9 });
       // 🎱 Abpraller: noch ein zweiter Gegner
       if (s.abpraller) {
         const o = naechste(N, e, 2.2, 1)[0];
         if (o) { treffe(N, o, s.dmg, art, q, s.durchschlag); N.fx.push({ typ: 'pfeil', x1: e.x, y1: e.y, x2: o.x, y2: o.y, t: 0.2, warte: 0.1 }); }
-      }
-      if (istHeld) {
-        heldTreffer(N, tw, e, s, erster);
-        erster = false;
-        // 🐺 Gewitterjagd: verpufft der Gegner, springt ein Blitz weiter
-        if (T.gewitterjagd && lebte && e.hp <= 0) {
-          const weiter = naechste(N, e, 3, 3);
-          for (const o of weiter) treffe(N, o, T.gewitterjagd, 'blitz', 'jagd');
-          if (weiter.length) { N.fx.push({ typ: 'blitz', punkte: [{ x: e.x, y: e.y }, ...weiter.map((o) => ({ x: o.x, y: o.y }))], t: 0.3 }); kombo(N, 'jagd', e.x, e.y, 6); }
-        }
-        if (T.held_bremse) { bremse(e, { bremse: T.held_bremse, bremsFaktor: T.held_bremse_stark ? 0.3 : T.eisfluch ? 0.4 : 0.6 }); e.fluch = Math.max(e.fluch || 0, T.held_bremse); }
-        // Kombos am Grundangriff: 🌨️ Frostpfeile, 🌠 Glutpfeile, 🌟 Blitzpfeile, 🗼 Wachposten
-        if (T.frostpfeile) { bremse(e, { bremse: T.frostpfeile, bremsFaktor: 0.7 }); kombo(N, 'frostpfeile', e.x, e.y, 12); }
-        if (T.glutpfeile && tw.schuss % T.glutpfeile === 0) {
-          N.feuer.push({ x: e.x, y: e.y, r: 0.6, t: 2, dps: 3, q: 'glut' });
-          kombo(N, 'glut', e.x, e.y, 6);
-        }
-        if (T.blitzpfeile && tw.schuss % T.blitzpfeile === 0) {
-          const nah = N.feinde.filter((o) => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= 2.2)
-            .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, 2);
-          for (const o of nah) treffe(N, o, s.dmg, 'blitz', 'blitzpfeile');
-          if (nah.length) { N.fx.push({ typ: 'blitz', punkte: [{ x: e.x, y: e.y }, ...nah.map((o) => ({ x: o.x, y: o.y }))], t: 0.25 }); kombo(N, 'blitzpfeile', e.x, e.y, 6); }
-        }
-        if (T.wachposten && N.schild > 0) kombo(N, 'wachposten', tw.x - 1, tw.y + 0.6, 15);
-        if (T.held_stun) betaeube(e, T.held_stun);
-        if (wucht && T.held_wucht_stun) betaeube(e, T.held_wucht_stun);
-        if (wucht) N.fx.push({ typ: 'text', x: e.x, y: e.y - 0.4, text: `💥 ${Math.round(s.dmg * 3)}`, farbe: '#ffd84a', t: 0.9 });
-        // 🌬️ Wegpusten: verfluchte, schwache Gegner verschwinden sofort
-        if (T.hinrichtung && e.fluch > 0 && e.hp > 0 && e.hp < e.max * T.hinrichtung && !istBoss(e)) {
-          N.schaden.hinrichtung = (N.schaden.hinrichtung || 0) + e.hp; e.hp = 0;
-          kombo(N, 'wegpusten', e.x, e.y);
-        }
       }
       N.fx.push({ typ: tw.burg ? 'magie' : 'pfeil', x1: tw.x, y1: tw.y, x2: e.x, y2: e.y, t: 0.25, gross: wucht });
     }
@@ -912,58 +969,6 @@ function turmFaehig(N, tw) {
   return true;
 }
 
-// Fähigkeiten und Dreier-Kombos am Treffer des Helden. erster = erstes Ziel dieses Angriffs (für „jeder n-te Angriff“)
-function heldTreffer(N, tw, e, s, erster) {
-  const T = N.T, jedes = (n) => erster && n && tw.schuss % n === 0;
-  // 🔋 Aufladen: der Kettenblitz ist schneller wieder bereit
-  if (T.kb_laden) { const z = N.zauber.find((o) => o.name === 'kettenblitz'); if (z) z.t -= T.kb_laden; }
-  // 🔋 Aufladen (großer Knoten): jeder Treffer lädt alle Zauber auf
-  if (T.laden) for (const z of N.zauber) z.t -= T.laden;
-  // 🪶 Splitterpfeile: 2 Splitter auf Gegner dahinter
-  if (T.splitpfeil && erster) for (const o of naechste(N, e, 2, 2)) {
-    treffe(N, o, s.dmg * T.splitpfeil, 'magie', 'splitterpfeil');
-    N.fx.push({ typ: 'magie', x1: e.x, y1: e.y, x2: o.x, y2: o.y, t: 0.2 });
-  }
-  // 🎱 Querschläger: jeder 3. Treffer prallt ab
-  if (jedes(T.querschlag)) {
-    const o = naechste(N, e, 2.5, 1)[0];
-    if (o) { treffe(N, o, s.dmg, 'magie', 'querschlag'); N.fx.push({ typ: 'magie', x1: e.x, y1: e.y, x2: o.x, y2: o.y, t: 0.25, gross: true }); }
-  }
-  // 🌗 Glut und Reif: abwechselnd Feuer- und Eispfeil
-  if (T.wechselpfeile) {
-    if (tw.schuss % 2) brennen(e, 3, 3); else { betaeube(e, 0.4, true); e.eis = true; }
-    kombo(N, 'wechsel', e.x, e.y, 10);
-  }
-  // 🧯 Brandmauer und 🏔️ Eisfestung: solange ein Schild liegt
-  if (N.schild > 0 && T.brandmauer) { brennen(e, 3, T.brandmauer); kombo(N, 'brandmauer', e.x, e.y, 10); }
-  if (N.schild > 0 && T.eisfestung) { betaeube(e, T.eisfestung, true); e.eis = true; kombo(N, 'eisfestung', e.x, e.y, 10); }
-  // 🌙 Mondpfeil: friert alle um das Ziel ein und verflucht sie
-  if (jedes(T.mondpfeil)) {
-    for (const o of nahe(N, e.x, e.y, 1.5)) { betaeube(o, 0.8, true); o.eis = true; o.fluch = Math.max(o.fluch || 0, 3); }
-    N.fx.push({ typ: 'frostring', x: e.x, y: e.y, r: 1.5, t: 0.7, farbe: '200, 190, 255' });
-    kombo(N, 'mond', e.x, e.y);
-  }
-  // 🔦 Polarstrahl: alle Gegner auf der Linie vom Helden durch das Ziel
-  if (jedes(T.polarstrahl)) {
-    const dx = e.x - tw.x, dy = e.y - tw.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, weit = tw.w.reich + 2;
-    for (const o of N.feinde) {
-      const px = o.x - tw.x, py = o.y - tw.y, entlang = px * ux + py * uy;
-      if (o.hp > 0 && entlang > 0 && entlang < weit && Math.abs(px * uy - py * ux) < 0.6) { treffe(N, o, 10, 'eis', 'polarstrahl'); betaeube(o, 0.6, true); o.eis = true; }
-    }
-    N.fx.push({ typ: 'blitz', punkte: [{ x: tw.x, y: tw.y }, { x: tw.x + ux * weit, y: tw.y + uy * weit }], t: 0.4, dick: true, eis: true });
-    kombo(N, 'polarstrahl', e.x, e.y);
-  }
-  // 🎆 Feuerwerk: Rakete mit Explosion und Blitzen
-  if (jedes(T.feuerwerk)) {
-    for (const o of nahe(N, e.x, e.y, 1.5)) treffe(N, o, 15, 'feuer', 'feuerwerk');
-    const weiter = naechste(N, e, 3.5, 3);
-    for (const o of weiter) treffe(N, o, 10, 'blitz', 'feuerwerk');
-    N.fx.push({ typ: 'boom', x: e.x, y: e.y, r: 1.5, t: 0.5, farbe: '255, 120, 220' });
-    if (weiter.length) N.fx.push({ typ: 'blitz', punkte: [{ x: e.x, y: e.y }, ...weiter.map((o) => ({ x: o.x, y: o.y }))], t: 0.35 });
-    kombo(N, 'donnerpfeil', e.x, e.y);
-  }
-}
-
 // Wenn ein Gegner verpufft: Ansteckender Fluch, Glücksfunke (in nachtSchritt), Eisblume, Flammenkrone, Schattengewitter
 function sterbeEffekte(N, e) {
   const T = N.T;
@@ -996,17 +1001,6 @@ function talentSchritt(N) {
     treffe(N, e, e.brandDps * DT, 'feuer', 'brand', false, true);
     if (e.brand <= 0) e.brandDps = 0;
   }
-  if (T.vulkan && T.zauber.includes('feuerball') && !T.eremit) alle(N, 'vulkan', T.vulkan, () => {
-    if (!lebend().length) return false;
-    feuerwurf(N, { gross: 2 });
-    N.fx.push({ typ: 'text', x: HELD.x - 1, y: HELD.y - 1, text: '🌋 Vulkan!', farbe: '#ff8a3a', t: 1.2 });
-  });
-  if (T.gletscher) alle(N, 'gletscher', 12, () => {
-    const e = tor()[0];
-    if (!e) return false;
-    betaeube(e, T.gletscher, true); e.eis = true;
-    N.fx.push({ typ: 'eisblock', x: e.x, y: e.y, r: 0.75, t: T.gletscher });
-  });
   if (T.wolke) alle(N, 'wolke', 10, () => {
     const e = lebend().sort((a, b) => b.hp - a.hp)[0];
     if (!e) return false;
@@ -1019,32 +1013,7 @@ function talentSchritt(N) {
     for (const e of nah) betaeube(e, T.glocke);
     N.fx.push({ typ: 'glocke', x: BURG.tor.x, y: BURG.y, r: 4.5, t: 1.2 });
   });
-  if (T.pfeilregen) alle(N, 'pfeilregen', 10, () => {
-    const e = groessteGruppe(N, 1.5);
-    if (!e) return false;
-    for (const o of nahe(N, e.x, e.y, 1.5)) treffe(N, o, T.pfeilregen, 'pfeil', 'pfeilregen', true);
-    N.fx.push({ typ: 'regen', x: e.x, y: e.y, r: 1.5, n: 16, t: 0.9 });
-  });
-  if (T.schattenhand) alle(N, 'schattenhand', 6, () => {
-    const e = lebend().sort((a, b) => b.hp - a.hp)[0];
-    if (!e) return false;
-    e.fluch = Math.max(e.fluch || 0, T.schattenhand);
-    N.fx.push({ typ: 'text', x: e.x, y: e.y - 0.7, text: '✋', farbe: '#fff', t: 1 });
-  });
-  if (T.schattenloch) alle(N, 'schattenloch', 12, () => {
-    const nah = nahe(N, BURG.tor.x - 1.5, BURG.y, 1.6);
-    if (!nah.length) return false;
-    for (const e of nah) betaeube(e, T.schattenloch);
-    N.fx.push({ typ: 'loch', x: BURG.tor.x - 1.5, y: BURG.y, r: 1.6, t: T.schattenloch });
-  });
   // --- Dreier-Kombos, die von selbst wirken ---
-  if (T.elementar && !T.eremit) alle(N, 'elementar', T.elementar, () => {
-    if (!lebend().length) return false;
-    let wirkt = false;
-    for (const z of ['feuerball', 'eiswelle', 'kettenblitz']) if (zaubere(N, z)) wirkt = true;
-    if (wirkt) kombo(N, 'elementar', HELD.x - 2, HELD.y);
-    return wirkt;
-  });
   if (T.irrlicht) alle(N, 'irrlicht', 8, () => {
     const ziele = lebend().sort((a, b) => (b.fluch > 0) - (a.fluch > 0) || a.rest - b.rest).slice(0, 3);
     if (!ziele.length) return false;
@@ -1086,7 +1055,6 @@ function talentSchritt(N) {
   if (T.ableiter) alle(N, 'ableiter', 8, () => {
     let wirkt = false;
     for (const tw of N.tuerme) {
-      if (tw === N.held) continue;
       const e = nahe(N, tw.x, tw.y, tw.w.reich + 1).sort((a, b) => a.rest - b.rest)[0];
       if (!e) continue;
       wirkt = true;
@@ -1137,9 +1105,9 @@ const BOSS_ART = {
   schleim: { kann: 'zerfällt bei halbem Leben in 4 Schleimklumpen', hilft: '💣 Kanone – trifft alle auf einmal' },
   wolf: { kann: 'heult alle 8 s – dann rennen alle Wölfe 3 s doppelt so schnell', hilft: '🧊 Eisturm bremst, 🛡️ Torwache hält fest' },
   ork: { kann: 'hebt alle 9 s den Schildwall: 4 s lang prallen Pfeile ab', hilft: '💣 Kanone, 🌩️ Blitz und Zauber treffen trotzdem' },
-  geist: { kann: 'wird alle 8 s für 3 s zu Nebel – dann treffen Türme kaum', hilft: 'dein Held 🧙 und Zauber treffen immer' },
-  troll: { kann: 'heilt sich laufend, außer er brennt', hilft: '🔥 Feuer – 💣 Kanone oder Feuerball stoppt die Heilung' },
-  drache: { kann: 'holt alle 10 s Luft und setzt dann den nächsten Turm 5 s außer Gefecht', hilft: '🧪 Giftturm schwächt ihn Stück für Stück; Türme verteilen; betäuben, während er Luft holt, bricht den Feueratem ab' },
+  geist: { kann: 'wird alle 8 s für 3 s zu Nebel – dann treffen Türme kaum', hilft: 'deine 🪄 Zauber treffen immer' },
+  troll: { kann: 'heilt sich laufend, außer er brennt', hilft: '🔥 Feuer – 💣 Kanone oder ☄️ Meteor stoppt die Heilung' },
+  drache: { kann: 'holt alle 10 s Luft und setzt dann den nächsten Turm 5 s außer Gefecht', hilft: '🧪 Giftturm schwächt ihn Stück für Stück; Türme verteilen; ❄️ Eisbombe, während er Luft holt, bricht den Feueratem ab' },
 };
 const bossArt = (e) => (e.chef ? (BOSS_ART[e.g] ? e.g : null) : e.g === 'drache' ? 'drache' : null);
 const bossText = (g) => BOSS_ART[g] && `${g === 'drache' ? '🐉 Drache' : `👑 ${CHEF[g]}`}: ${BOSS_ART[g].kann}. Hilft: ${BOSS_ART[g].hilft}.`;
@@ -1147,8 +1115,8 @@ const bossText = (g) => BOSS_ART[g] && `${g === 'drache' ? '🐉 Drache' : `👑
 // Je Nacht eine Art (n % 3), ein mit Ruhm wachsender Anteil der Monster (data.js eliteAnteil), ×ELITE_LEBEN Leben.
 const ELITE_ARTEN = ['panzer', 'flink', 'zaeh'], ELITE_LEBEN = 1.5;
 const ELITE_INFO = {
-  panzer: { ico: '🛡️', name: 'gepanzert', kann: 'Türme machen 40 % weniger Schaden', hilft: '🧪 Gift, Held 🧙 und Zauber treffen voll' },
-  flink: { ico: '💨', name: 'flink', kann: 'laufen ein Drittel schneller', hilft: '🧊 Eisturm und Eiswelle bremsen' },
+  panzer: { ico: '🛡️', name: 'gepanzert', kann: 'Türme machen 40 % weniger Schaden', hilft: '🧪 Gift und 🪄 Zauber treffen voll' },
+  flink: { ico: '💨', name: 'flink', kann: 'laufen ein Drittel schneller', hilft: '🧊 Eisturm und ❄️ Eisbombe bremsen' },
   zaeh: { ico: '💚', name: 'zäh', kann: 'heilen sich langsam', hilft: '🔥 Feuer oder 🧪 Gift stoppt die Heilung' },
 };
 const eliteText = (n) => { const a = ELITE_INFO[ELITE_ARTEN[n % ELITE_ARTEN.length]], p = n <= KAMPAGNE ? 0 : Math.round(eliteAnteil() * 100); return p ? `⭐ Elite heute (${p} %): ${a.ico} ${a.name} – ${a.kann}. Hilft: ${a.hilft}.` : ''; };
@@ -1199,7 +1167,7 @@ function bossSchritt(N) {
         }
       } else if ((e.atemUhr = (e.atemUhr ?? 6) - DT) <= 0) {
         e.atemUhr = 10; e.atem = 2;
-        N.fx.push({ typ: 'ansage', t: 1.8, text: '🐉 Der Drache holt Luft – jetzt betäuben!' });
+        N.fx.push({ typ: 'ansage', t: 1.8, text: '🐉 Der Drache holt Luft – jetzt ❄️ Eisbombe!' });
       }
     }
   }
@@ -1331,12 +1299,12 @@ function nachtSchritt(N) {
     }
   }
   if (N.wackeln > 0) N.wackeln -= DT;
+  meteorSchritt(N); regenSchritt(N);
   const T = N.T, h = N.held;
   for (const e of N.feinde) {
     if (e.getroffen > 0) e.getroffen -= DT;
     if (e.sproedeT > 0) e.sproedeT -= DT;
-    // 🌑 Ewige Nacht: alles in Reichweite des Helden ist verflucht
-    if (T.nacht_aura && e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) <= h.w.reich) e.fluch = Math.max(e.fluch || 0, 0.3);
+    if (e.marke > 0) e.marke -= DT;
     if (e.fluch > 0) {
       e.fluch -= DT;
       // 🟣 Schattenflamme: Verfluchte brennen
@@ -1344,21 +1312,26 @@ function nachtSchritt(N) {
     }
   }
   if (h.anim > 0) h.anim -= DT;
-  if (N.rausch > 0) N.rausch -= DT;
+  if (N.ruf > 0) N.ruf -= DT;
+  const turmEile = 1 + (T.wachposten && N.schild > 0 ? T.wachposten : 0) + (N.ruf > 0 ? T.kriegsruf || 0 : 0);
+  if (T.wachposten && N.schild > 0 && N.feinde.length) kombo(N, 'wachposten', HELD.x - 1, HELD.y + 0.6, 15);
   for (const tw of N.tuerme) {
-    // Held schneller: 🗼 Wachposten (Schild liegt) und 💫 Schwung (nach einem Sieg)
-    const tempo = tw !== h ? 1 : 1 + (T.wachposten && N.schild > 0 ? T.wachposten : 0) + (N.rausch > 0 ? T.rausch : 0);
-    tw.cd -= DT * tempo;
+    // Türme schneller: 🗼 Wachposten (solange ein Schild liegt) und 📯 Kriegsruf (nach einem Zauber)
+    tw.cd -= DT * turmEile;
     if (tw.verkohlt > 0) continue;   // 🐉 vom Feueratem getroffen: kurz außer Gefecht
     if (tw.cd <= 0 && schiesse(N, tw)) tw.cd = turmWerte(tw).takt;
     if (!tw.burg) turmSchritt(N, tw);
   }
   for (const z of N.zauber) {
     if (z.t > 0) z.t -= DT;
-    // Bereit: mit 🤖 Auto wirkt er sofort, sonst wartet er aufs Antippen (zauberVonHand)
-    if (z.t <= 0 && autoAn(N, z.name) && zaubere(N, z.name)) { z.t = zauberCd(N.T, z.name); if (N.T.echo) z.echo = 1; }
-    // ⏳ Echo: der Zauber kommt 1 s später noch einmal
-    if (z.echo > 0 && (z.echo -= DT) <= 0) zaubere(N, z.name);
+    // 🔋 Zweite Ladung: ist einer fertig, lädt der nächste schon
+    if (z.t <= 0 && z.vorrat < Math.floor(T.ladung || 0)) { z.vorrat++; z.t = z.cd = zauberCd(T, z.name); }
+    if (zauberBereit(z) && autoAn(N, z.name)) {
+      const ort = autoZiel(N, z.name);
+      if (ort && zaubere(N, z.name, ZAUBER[z.name].ziel ? ort : undefined)) { zauberVerbraucht(N, z, N.live ? ZAUBER_AUTO : ZAUBER_SIM); if (T.echo) { z.echo = 1; z.ort = ort; } }
+    }
+    // 🔁 Echo: der Zauber kommt 1 s später noch einmal an derselben Stelle, halb so stark
+    if (z.echo > 0 && (z.echo -= DT) <= 0) zaubere(N, z.name, ZAUBER[z.name].ziel ? z.ort : undefined, 0.5, true);
   }
   spezSchritt(N);
   talentSchritt(N);
@@ -1375,7 +1348,7 @@ function nachtSchritt(N) {
       if (e.seuche && e.gifS > 0) { const o = naechste(N, e, 2.5, 1)[0]; if (o) { vergifte(o, e.seuche, e.gifQ, e.gifS); N.fx.push({ typ: "text", x: o.x, y: o.y - 0.6, text: "🧪", farbe: "#8cff5a", t: 0.8 }); } }
       e.gezaehlt = true;
       N.besiegt++;
-      if (N.T.rausch) N.rausch = 2;
+      if (N.T.chef_laden && (e.chef || GEGNER[e.g].boss)) for (const z of N.zauber) z.t = Math.min(z.t, 0);   // ⚡ Siegesrausch
       const xp = Math.round(((XP_GEGNER[e.g] || 1) * (e.chef ? CHEF_XP : 1) + (N.T.fluch_xp && e.fluch > 0 ? N.T.fluch_xp : 0)) * (N.ruhm || 1));   // ⭐ Ruhm: mehr XP
       N.xp += xp;
       nachtGold(N, (XP_GEGNER[e.g] || 1) * (e.chef ? CHEF_XP : 1) * N.goldJe, e.x, e.y);
@@ -1457,8 +1430,10 @@ function risiko(n) {
 let N = null, nachtTempo = 1, nachtLetzt = 0, nachtRest = 0;
 
 function nachtStart() {
-  // Vor der allerersten Nacht: einen Zauberstein wählen
-  if (!steinBesitz().length) { startsteinKarte(nachtStart); return; }
+  sockel();   // Grundzauber dieser Nacht (steine.js BASIS)
+  if (erklaere('zauber', '', nachtStart)) return;   // vor der allerersten Nacht: so zaubert man
+  // Ab der dritten Nacht kennt man alle Grundzauber: in jeder weiteren Burg hat man sie sofort (steine.js basisZahl)
+  if (P.nacht >= BASIS.length && !WEIHNACHTEN && !PROFIL.gesehen?.zauberFrei) { (PROFIL.gesehen ||= {}).zauberFrei = true; profilSpeichern(); }
   P.phase = 'nacht';
   speichern();
   N = nachtZustand(P.nacht);
@@ -1479,12 +1454,11 @@ function nachtStart() {
     const x = (ev.clientX - r.left) / k - 0.5, y = (ev.clientY - r.top) / k - 0.5;
     // ✨ Kombo-Funke getroffen?
     if (N.funke && !N.stand && Math.hypot(N.funke.x - x, N.funke.y - y) < 1.4) { funkeZuenden(N); return; }
-    // 🎯 Zielen: Feuerball/Eiswelle auf den Gegner, der der angetippten Stelle am nächsten ist
+    // 🎯 Zielen: der Zauber wirkt genau an der angetippten Stelle
     if (ZIELEN) {
-      const ziel = nahe(N, x, y, 2.2).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-      if (!ziel) { toast('Dort ist kein Gegner. Tippe näher an die Monster.'); return; }
-      if (Math.hypot(ziel.x - N.held.x, ziel.y - N.held.y) > ZAUBER[ZIELEN].reich + (N.T.zauber_reich || 0)) { toast('Zu weit weg – so weit reicht dein Held nicht (gelber Kreis).'); return; }
-      if (zauberVonHand(N, ZIELEN, ziel)) ZIELEN = null;
+      if (Math.hypot(x - HELD.x, y - HELD.y) > zauberReich(N.T, ZIELEN)) { toast('Zu weit weg – so weit wirft dein Held nicht (gelber Kreis).'); return; }
+      if (!nahe(N, x, y, zauberR(N.T, ZIELEN) + ZAUBER_LEER).length) { toast('Dort ist kein Monster. Tippe näher an die Monster.'); return; }
+      if (zauberVonHand(N, ZIELEN, { x, y })) { ZIELEN = null; $('#toast').classList.add('hidden'); }
       zauberLeiste();
       return;
     }
@@ -1496,19 +1470,36 @@ function nachtStart() {
   BAU = null; BAUMODUS = null;
   bauSteuerung(cv);
   bauleisteRender(); bauOkZeigen();
-  ZIELEN = null;
+  ZIELEN = null; ZIELPUNKT = null;
+  // Beim Zielen folgt der Kreis der Maus bzw. dem Finger (nachtbild.js)
+  if (!cv.dataset.zielt) {
+    cv.dataset.zielt = '1';
+    const merke = (ev) => { if (!ZIELEN) return; const r = cv.getBoundingClientRect(), k = r.width / NFELD.w; ZIELPUNKT = { x: (ev.clientX - r.left) / k - 0.5, y: (ev.clientY - r.top) / k - 0.5 }; };
+    cv.addEventListener('pointermove', merke); cv.addEventListener('pointerdown', merke);
+  }
   $('#zauberLeiste').innerHTML = '';
   N.leisteKey = null;
   zauberLeiste();
   requestAnimationFrame(nachtFrame);
 }
+// 👆 Erste Nacht: zeigt einmal, wie man zaubert (erst der Knopf, dann die Monster) – sobald eins in Reichweite kommt
+const zauberMonster = () => N && naechsteAmTor(N).find((e) => Math.hypot(e.x - HELD.x, e.y - HELD.y) < zauberReich(N.T, 'meteor') - 0.5);
+const naechsteAmTor = (N) => N.feinde.filter((e) => e.hp > 0).sort((a, b) => a.rest - b.rest);
+function zauberFinger() {
+  if (P.finger?.zaubern || FINGER || !zauberMonster() || !N.zauber.some((z) => z.name === 'meteor' && zauberBereit(z))) return;
+  anleitung('zaubern', [
+    { ziel: () => $('#zauberLeiste [data-z="meteor"]'), text: 'Tippe auf ☄️ Meteor', fertig: () => ZIELEN === 'meteor' || !!N?.gezaubert },
+    { ziel: () => { const e = zauberMonster(); return e && { el: $('#nachtCanvas'), fx: (e.x + 0.5) / NFELD.w, fy: (e.y + 0.5) / NFELD.h }; }, text: 'Jetzt auf die Monster tippen!', fertig: () => !!N?.gezaubert },
+  ], () => P.phase === 'nacht' && !!N && !N.ende);
+}
 
-// 🪄 Leiste unter dem Spielfeld: je Heldenzauber und Turm-Fähigkeit ein Knopf mit Abklingring und 🤖 Auto-Schalter.
-// Antippen, wenn bereit: Kettenblitz und Schutz wirken sofort, Feuerball und Eiswelle wollen ein Ziel (ZIELEN).
+// 🪄 Leiste unter dem Spielfeld: je Zauber und Turm-Fähigkeit ein Knopf mit Abklingring und 🤖 Auto-Schalter.
+// Antippen, wenn bereit: Zauber mit Ziel wollen dann eine Stelle im Feld (ZIELEN – die Nacht läuft so lange in Zeitlupe), die anderen wirken sofort.
 // Tasten 1–9 wie die Knöpfe. Gezeichnet wird nur neu, wenn sich die Liste ändert; sonst nur Ring und Zustand.
-let ZIELEN = null;
+let ZIELEN = null, ZIELPUNKT = null;
+const ZIEL_TEMPO = 0.3;
 function leisteEintraege() {
-  const zauber = N.zauber.map((z) => ({ key: z.name, ico: ZAUBER[z.name].ico, name: ZAUBER[z.name].name, rest: Math.max(0, z.t), voll: zauberCd(N.T, z.name) }));
+  const zauber = N.zauber.map((z) => ({ key: z.name, ico: ZAUBER[z.name].ico, name: ZAUBER[z.name].name, rest: z.vorrat > 0 ? 0 : Math.max(0, z.t), voll: z.cd || zauberCd(N.T, z.name), mehr: z.vorrat > 0 && N.T.ladung ? z.vorrat + (z.t <= 0 ? 1 : 0) : 0, zauber: true }));
   const tuerme = N.tuerme.filter(turmFaehigArt).map((tw) => {
     const art = turmFaehigArt(tw);
     return { key: 't' + tw.slot, ico: TURM_FAEHIG[art][0], name: `${TURM_FAEHIG[art][1]} (Turm ${tw.slot + 1})`, rest: Math.max(0, tw.uhr ?? tw.w[art]), voll: tw.w[art], tw };
@@ -1521,10 +1512,10 @@ function zauberLeiste() {
   const liste = leisteEintraege(), key = liste.map((e) => e.key).join(',');
   if (key !== N.leisteKey) {
     N.leisteKey = key;
-    box.innerHTML = liste.map((e, i) => `<div class="zfeld"><button class="zknopf" data-z="${e.key}" title="Taste ${i + 1}"><span class="zring"></span><span class="zico">${e.ico}</span><span class="zname">${esc(e.name)}</span><span class="ztaste">${i + 1}</span></button>
-      <label class="zauto"><input type="checkbox" data-auto="${e.key}" ${(P.zauberAuto || {})[e.key] !== false ? 'checked' : ''}> 🤖 Auto</label></div>`).join('');
+    box.innerHTML = liste.map((e, i) => `<div class="zfeld"><button class="zknopf" data-z="${e.key}" title="Taste ${i + 1}"><span class="zring"></span><span class="zuhr"></span><span class="zico">${e.ico}</span><span class="zname">${esc(e.name)}</span><span class="ztaste">${i + 1}</span></button>
+      <label class="zauto"><input type="checkbox" data-auto="${e.key}" ${(e.zauber ? (P.zauberAuto || {})[e.key] === true : (P.zauberAuto || {})[e.key] !== false) ? 'checked' : ''}> 🤖 Auto</label></div>`).join('');
     for (const b of box.querySelectorAll('[data-z]')) b.onclick = () => leisteKlick(b.dataset.z);
-    for (const c of box.querySelectorAll('[data-auto]')) c.onchange = () => { (P.zauberAuto ||= {})[c.dataset.auto] = c.checked; speichern(); };
+    for (const c of box.querySelectorAll('[data-auto]')) c.onchange = () => { (P.zauberAuto ||= {})[c.dataset.auto] = c.checked; speichern(); if (c.checked && ZAUBER[c.dataset.auto]) toast(`🤖 ${ZAUBER[c.dataset.auto].name} zielt jetzt von selbst, braucht zum Laden aber 50 % länger. Selbst zielen ist stärker!`, 4000); };
   }
   for (const e of liste) {
     const b = box.querySelector(`[data-z="${e.key}"]`);
@@ -1532,6 +1523,8 @@ function zauberLeiste() {
     b.style.setProperty('--p', e.voll ? 1 - e.rest / e.voll : 1);
     b.classList.toggle('bereit', e.rest <= 0);
     b.classList.toggle('zielt', ZIELEN === e.key);
+    const uhr = e.rest > 0 ? String(Math.ceil(e.rest)) : e.mehr > 1 ? `×${e.mehr}` : '', u = b.querySelector('.zuhr');
+    if (u.textContent !== uhr) u.textContent = uhr;
   }
 }
 function leisteKlick(key) {
@@ -1540,8 +1533,8 @@ function leisteKlick(key) {
   if (!e) return;
   if (e.rest > 0) { toast(`${e.ico} ${e.name} lädt noch.`); return; }
   if (e.tw) { if (!turmVonHand(N, e.tw)) toast('Gerade kein Ziel in Reichweite.'); return; }
-  if (ZIEL_ZAUBER.includes(key)) { ZIELEN = ZIELEN === key ? null : key; zauberLeiste(); if (ZIELEN) toast(`🎯 Tippe ins Feld: Wohin soll ${e.ico} ${e.name}?`); return; }
-  if (!zauberVonHand(N, key)) toast('Gerade kein Gegner in Reichweite.');
+  if (ZAUBER[key].ziel) { ZIELEN = ZIELEN === key ? null : key; ZIELPUNKT = null; zauberLeiste(); if (ZIELEN) toast(key === 'meteor' ? '🎯 Wohin? Der ☄️ Meteor fällt fast eine Sekunde – ziele ein Stück VOR die Monster.' : `🎯 Tippe ins Feld: Wohin soll ${e.ico} ${e.name}?`); return; }
+  if (!zauberVonHand(N, key)) toast('Gerade ist kein Monster auf dem Feld.');
 }
 document.addEventListener('keydown', (ev) => {
   if (!N || P.phase !== 'nacht' || karteOffen() || !/^[1-9]$/.test(ev.key)) return;
@@ -1594,9 +1587,10 @@ function nachtFrame(now) {
   N.stand = steht;
   // ⏩ Zeitraffer: solange kein Gegner in Reichweite eines Turms oder des Helden ist, läuft die Nacht 4× so schnell
   N.raffer = !N.funke && !N.feinde.some((e) => N.tuerme.some((tw) => Math.hypot(e.x - tw.x, e.y - tw.y) <= tw.w.reich + 0.5))
+    && !N.feinde.some((e) => Math.hypot(e.x - HELD.x, e.y - HELD.y) <= 9)
     && !N.fx.some((f) => f.typ !== 'text' && (f.typ !== 'ansage' || f.banner));   // das Wellen-Banner soll man lesen können
   if (steht) nachtRest = 0;
-  else nachtRest += Math.min(0.25, (now - nachtLetzt) / 1000) * nachtTempo * (N.raffer ? 4 : 1);
+  else nachtRest += Math.min(0.25, (now - nachtLetzt) / 1000) * (ZIELEN ? ZIEL_TEMPO : nachtTempo * (N.raffer ? 4 : 1));   // 🎯 beim Zielen Zeitlupe
   nachtLetzt = now;
   while (nachtRest >= DT && !N.ende && !N.halt) { nachtSchritt(N); nachtRest -= DT; }
   zeichneNacht($('#nachtCanvas'), N, { sel: SEL, bauen: steht, plan: bauPlan() });
@@ -1606,6 +1600,7 @@ function nachtFrame(now) {
   // 👾 Keine Monsterkarte mitten in der Nacht (Nutzerwunsch 2026-11-15: am Anfang unwichtig) – neue Monster stehen
   // im Monsterbuch, ab Nacht 3 nennt die Ergebniskarte sie mit dem Weg dorthin
   zauberLeiste();
+  zauberFinger();
   // Aufstieg mitten in der Nacht: Talente-Knopf bekommt sein Abzeichen
   const lv = heldLevel(P.xp + N.xp).level;
   if (N.knopfLevel !== lv) { if (N.knopfLevel !== undefined && !steht) { P.xp += N.xp; N.xp = 0; speichern(); hud(); nachtKnoepfe(); } N.knopfLevel = lv; }
@@ -1618,11 +1613,11 @@ function nachtSofort() {
 }
 
 // 📊 Schadensbilanz nach der Nacht: drei Gruppen (Türme, Held, Talente & Wache) mit Balken, bester Turm und Tipp für den schwächsten
-const BILANZ_NAMEN = { held: '🧙 Grundangriff', wache: '🛡️ Torwache', baum: '🌳 Uralter Baum', gift: '🧪 Zerfall', leiche: '🎆 Funkenregen', entropie: '🍂 Entropie',
+const BILANZ_NAMEN = { wache: '🛡️ Torwache', baum: '🌳 Uralter Baum', gift: '🧪 Zerfall', leiche: '🎆 Funkenregen', entropie: '🍂 Entropie',
   riss: '🌀 Chaosriss', dornen: '🌿 Dornen', hoelle: '🟣 Schattenflamme', gewitter: '⛈️ Gewitterschild', spiegel: '🪞 Spiegelschild', hinrichtung: '🌬️ Wegpusten',
-  funken: '🎇 Funkenflug', feuerwall: '🏮 Feuerwall', glut: '🌠 Glutpfeile', blitzpfeile: '🌟 Blitzpfeile', klon: '👥 Schattenklon',
-  brand: '🔥 Brennen', vulkan: '🌋 Vulkan', funkensprung: '🎇 Funkensprung', splitter: '💠 Splittereis', schnee: '🌨️ Schneefeld', donner: '💥 Donnerschlag',
-  wolke: '☁️ Gewitterwolke', dornschild: '🌵 Dornenschild', splitterpfeil: '🪶 Splitterpfeile', querschlag: '🎱 Querschläger', pfeilregen: '🌧️ Pfeilregen',
+  funken: '🎇 Funkenflug', feuerwall: '🏮 Feuerwall', glut: '🌠 Glutpfeile', blitzpfeile: '🌟 Blitzpfeile',
+  brand: '🔥 Brennen', splitter: '💠 Splittereis', schnee: '🌨️ Schneefeld', donner: '💥 Donnerschlag',
+  wolke: '☁️ Gewitterwolke', dornschild: '🌵 Dornenschild', splitterpfeil: '🪶 Splitterpfeile',
   dampf: '♨️ Dampfwolke', irrlicht: '🔮 Irrlichter', stern: '🌠 Sternschnuppen', feuerwerk: '🎆 Feuerwerk', schattengewitter: '🌩️ Schattengewitter',
   funke: '🔗 Kombo-Ausbruch', eule: '🦉 Wächtereule', drachling: '🐲 Drachling', phoenix: '🕊️ Phönix', kristall: '🔷 Kristallmauer', polarstrahl: '🔦 Polarstrahl', ableiter: '🗼 Blitzableiter', jagd: '🐺 Gewitterjagd' };
 // mitTipp: den Hinweis auf einen schwachen Turm nur geben, wenn es auch eng war (Spieltest: ein Turm am Ende des Wegs trifft
@@ -1636,7 +1631,7 @@ function bilanzHtml(schaden, turmArt = {}, mitTipp = true, verloren = false) {
   for (const [q, d] of eintraege) {
     const art = turmArt[q] || P.tuerme[q]?.art;   // auch Türme, die in der Pause verkauft wurden
     if (art) gruppen.turm.push({ q, d, name: `${TUERME[art].ico} ${TUERME[art].name} <span class="hinweis">Nr. ${+q.split('~')[0] + 1}${P.tuerme[q.split('~')[0]]?.art === art && !q.includes('~') ? '' : ' · verkauft'}</span>` });
-    else if (q === 'held' || ZAUBER[q]) gruppen.held.push({ q, d, name: ZAUBER[q] ? `${ZAUBER[q].ico} ${ZAUBER[q].name}` : BILANZ_NAMEN[q] });
+    else if (ZAUBER[q]) gruppen.held.push({ q, d, name: `${ZAUBER[q].ico} ${ZAUBER[q].name}` });
     else gruppen.mehr.push({ q, d, name: BILANZ_NAMEN[q] || q });
   }
   const anteil = (d) => Math.round((d / gesamt) * 100);
@@ -1662,10 +1657,10 @@ function bilanzHtml(schaden, turmArt = {}, mitTipp = true, verloren = false) {
     if (zahl && arten.size === 1) schritte.push(`Du hast nur ${TUERME[[...arten][0]].ico} ${TUERME[[...arten][0]].name}. Jede Turmart hat Stärken und Schwächen – mische sie.`);
     const billigster = Object.values(P.tuerme || {}).filter((t) => turmStufe(t) < MAX_STUFE).map((t) => ausbauPreis(t.art, turmStufe(t))).sort((a, b) => a - b)[0];
     if (billigster && P.gold >= billigster) schritte.push(`Du hast ${P.gold} 🪙 – genug für einen Ausbau (Turm antippen).`);
-    if (zahl && heldAnteil < 8 && !schritte.length) schritte.push('Dein Held hat kaum mitgeholfen – Talente für Held und Zauber machen ihn stärker.');
+    if (zahl && heldAnteil < 8 && !schritte.length) schritte.push('Du hast kaum gezaubert. Tippe nachts unten auf ☄️ oder ❄️ und dann auf die Monster – das hilft genau dann, wenn es eng wird.');
     if (schritte.length) tipp += `<p class="hinweis">🧭 <b>Was jetzt hilft:</b> ${schritte.slice(0, 3).join(' ')}</p>`;
   }
-  return `<div class="bilanz">${block('🏰 Türme', gruppen.turm)}${block('🧙 Held und Zauber', gruppen.held)}${block('✨ Talente und Wache', gruppen.mehr)}</div>${tipp}`;
+  return `<div class="bilanz">${block('🏰 Türme', gruppen.turm)}${block('🧙 Deine Zauber', gruppen.held)}${block('✨ Talente und Wache', gruppen.mehr)}</div>${tipp}`;
 }
 
 // 💡 Warum kam etwas durchs Tor – und was hilft? (Spieltest 2026-11-13: „4× Greif durchs Tor“ ohne Grund half nicht weiter)
@@ -1692,12 +1687,11 @@ function durchTipps(durch) {
   return tipps.slice(0, 3).map((t) => `<p class="hinweis durchtipp">💡 ${t}</p>`).join('');
 }
 
-// 💪 „Deine Stärke“ (Wegknoten): was in dieser Nacht am meisten Schaden gemacht hat – Türme, Grundangriff (+ Eule) oder Zauber
+// 💪 „Deine Stärke“ (Wegknoten): was in dieser Nacht am meisten Schaden gemacht hat – Türme oder Zauber
 function staerkeMerken(N) {
-  const s = { turm: 0, held: 0, zauber: 0 };
+  const s = { turm: 0, zauber: 0 };
   for (const [q, d] of Object.entries(N.schaden || {})) {
     if (/^\d/.test(q)) s.turm += d;
-    else if (q === 'held' || q === 'eule' || q === 'drachling' || q === 'klon') s.held += d;
     else if (ZAUBER[q]) s.zauber += d;
   }
   const best = Object.entries(s).sort((a, b) => b[1] - a[1])[0];

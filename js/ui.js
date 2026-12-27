@@ -468,10 +468,10 @@ function hilfe(willkommen = false) {
       : BURGNR > 9 ? `${BURGEN[BURGNR].ico} ${esc(BURGEN[BURGNR].name)}: Wähle auf der Karte einen Ort und dort einen Auftrag – Python, Fragen, SQL oder Automaten, je nach Thema. Pro Tag hast du einen Versuch je Auftrag – gelöst bringt er 🪙 Gold, ⭐ Sterne bringen mehr.`
       : `Wähle im Dorf einen Hof. Gib ${PROFIL.figur === 'w' ? 'der Bäuerin' : 'dem Bauern'} Befehle (${BURGNR === 8 ? 'in Python' : 'erst mit Blöcken, später in Python'}) und drück ▶ Ausführen. Pro Tag hast du einen Versuch – ein gelöster Hof bringt 🪙 Gold, ⭐ kurzer und ⭐ sparsamer Code bringen mehr.`}</p>
     <p>🌇 <b>Abend:</b> Stelle mit dem Gold Türme neben den Weg, wo du willst, und baue sie aus.</p>
-    <p>🌙 <b>Nacht:</b> Zwei Wellen Monster, am Ende kommt ein 👑 Anführer. Deine Türme und dein Held 🧙 verteidigen die Burg.${willkommen ? '' : ' Zwischen den Wellen ist Zeit zum Bauen. Besiegte Monster bringen ein paar 🪙 – volles Kopfgeld, wenn alle Aufgaben der Burg gelöst sind.'}</p>
+    <p>🌙 <b>Nacht:</b> Zwei Wellen Monster, am Ende kommt ein 👑 Anführer. Deine Türme schießen von selbst, und du wirkst die Zauber deines Helden 🧙: unten antippen, dann ins Feld tippen.${willkommen ? '' : ' Zwischen den Wellen ist Zeit zum Bauen. Besiegte Monster bringen ein paar 🪙 – volles Kopfgeld, wenn alle Aufgaben der Burg gelöst sind.'}</p>
     ${willkommen ? '<p class="hinweis">Alles Weitere (Talente, Zauber …) erklärt dir das Spiel, sobald es soweit ist.</p>' : `
-    <p>✨ <b>Talente:</b> Für jede Nacht bekommt dein Held XP. Mit jedem Level lernt er etwas Neues im Talentnetz – alles Gelernte wirkt immer.</p>
-    <p>🪄 <b>Zauber:</b> Nur Zauber in einem Zauberplatz wirken. Neue Zauber lassen die 👑 Anführer fallen, mehr Plätze gibt es mit dem Level. Wechseln kostet nichts (✨ Talente → 🪄 Zauber).</p>
+    <p>✨ <b>Talente:</b> Für jede Nacht bekommt dein Held XP. Jedes Level bringt einen Punkt für das Talentnetz: stärkere, schnellere und günstigere Türme oder bessere Zauber. Alles Gelernte wirkt immer.</p>
+    <p>🪄 <b>Zauber:</b> Dein Held greift nicht von selbst an. ☄️ Meteor, ❄️ Eisbombe und 🛡️ Schild kann er von Anfang an (einer je Nacht kommt dazu), weitere lassen die 👑 Anführer fallen. Nach jedem Zauber lädt er wieder auf. Wechseln kostet nichts (✨ Talente → 🪄 Zauber).</p>
     <p class="hinweis">Alles, was du schon erklärt bekommen hast, steht auch in deinem 📓 Heft (☰ → Mein Heft, Teil 3).</p>
     <details><summary>Befehle des Bauern</summary><pre class="mono">forward()      einen Schritt vor
 harvest()      ernten

@@ -309,19 +309,22 @@ function heftDrucken() {
 // unter „3 So funktioniert das Spiel“. key = P.gesehen-Schlüssel; basis = steht immer im Heft.
 const ERKL = [
   { key: 'story', basis: true, titel: '📖 Die Burg im Nebel', text: 'Jede Nacht kommen Monster aus dem Nebel. Tagsüber programmierst du deine Hilfe auf dem Hof und verdienst Gold, abends baust du damit Türme.' },
-  { key: 'willkommen', basis: true, titel: '🏰 Tag, Abend und Nacht', text: 'Tagsüber löst du Aufgaben und verdienst damit 🪙 Gold. Abends baust du mit dem Gold Türme. Nachts greifen Monster an – Türme und dein Held 🧙 verteidigen die Burg.' },
+  { key: 'willkommen', basis: true, titel: '🏰 Tag, Abend und Nacht', text: 'Tagsüber löst du Aufgaben und verdienst damit 🪙 Gold. Abends baust du mit dem Gold Türme. Nachts greifen Monster an – deine Türme schießen von selbst, und du hilfst mit den Zaubern deines Helden 🧙.' },
   { key: 'tag', basis: true, titel: '☀️ Der Tag', text: 'Ein gelöster Hof bringt 🪙, jeder ⭐ mehr. Pro Tag hast du einen Versuch.' },
   { key: 'bauen', titel: '🌇 Der Abend: Türme bauen', text: 'Wähle in der 🔨 Bauleiste einen Turm, tippe neben den Weg und dann auf „🔨 bauen“. In Kurven trifft er am meisten.' },
   { key: 'nacht', basis: true, titel: '🌙 Die Nacht', text: 'Zwei Wellen, am Ende ein 👑 Anführer. Kleine Monster am Tor kosten einmal Mauer; Anführer und Drachen bleiben dort und schlagen alle 3 s zu, bis du sie besiegst.' },
   { key: 'nachtgold', titel: '🪙 Kopfgeld in der Nacht', text: 'Jedes besiegte Monster bringt etwas 🪙. Das meiste Gold gibt es aber für Höfe am Tag.' },
-  { key: 'steine', titel: '🪄 Zauber', text: 'Nur Zauber im Zauberplatz wirken. Einsetzen: oben ✨ Talente → Reiter 🪄 Zauber.' },
+  { key: 'zauber', titel: '☄️ Dein erster Zauber: Meteor', text: 'Dein Held 🧙 kann zaubern, wenn du es ihm sagst: Tippe nachts unten auf ☄️ und dann ins Feld. Der Meteor fällt fast eine Sekunde – ziele ein Stück VOR die Monster. Danach lädt er wieder auf.' },
+  { key: 'eisbombe', titel: '❄️ Neuer Zauber: Eisbombe', text: 'Ab heute Nacht hast du die ❄️ Eisbombe: Sie friert alle Monster an einer Stelle 2 Sekunden ein. Tipp: erst einfrieren, dann den ☄️ Meteor darauf – so läuft keiner weg.' },
+  { key: 'schild', titel: '🛡️ Neuer Zauber: Schild', text: 'Der 🛡️ Schild legt sich auf die Mauer und fängt die nächsten 5 Schaden ab. Hebe ihn auf, bis Monster kurz vor dem Tor sind.' },
+  { key: 'steine', titel: '🪄 Zauber wechseln', text: 'Du hast mehr Zauber als Zauberplätze. Nur Zauber in einem Platz kannst du nachts wirken. Wechseln kostet nichts: oben ✨ Talente → Reiter 🪄 Zauber.' },
   { key: 'beute', titel: '👑 Beute vom Anführer', text: 'Der erste 👑 Anführer lässt sicher einen Zauber fallen, spätere manchmal. Du wählst nach der Nacht einen von zwei.' },
   { key: 'talente', titel: '✨ Das Talentnetz', text: 'Pro Level 1 Punkt. Der goldene Ring zeigt einen guten nächsten Knoten – zweimal antippen lernt ihn. Oder oben „🤖 Für mich verteilen“.' },
-  { key: 'kombo', titel: '🔗 Kombos', text: 'Zwei Zauber verschiedener Richtungen im Zauberplatz wirken zusammen als Kombo. Nachlesen: ✨ Talente → 📖 Kombo-Buch.' },
+  { key: 'kombo', titel: '🔗 Kombos', text: 'Zauber verschiedener Richtungen in deinen Zauberplätzen wirken zusammen als Kombo. Nachlesen: ✨ Talente → 📖 Kombo-Buch.' },
   { key: 'stuetz', titel: '➕ Verstärker', text: 'Dieser Zauber hat jetzt einen ➕ Platz. Setz einen Verstärker ein: ✨ Talente → 🪄 Zauber → Zauber antippen.' },
   { key: 'stuetzkauf', titel: '🛒 Verstärker-Plätze kaufen', text: 'Mehr ➕ Plätze kaufen: ✨ Talente → 🪄 Zauber → Zauber antippen.' },
   { key: 'ruhm', titel: '🏆 Ruhm und ⭐ Sterne', text: 'Jede gehaltene Nacht bringt 🏆 Ruhm: Monster werden zäher, nach Nacht 10 kommen ⭐ Elite-Monster dazu – dafür gibt es mehr Gold. Was die Elite heute kann, steht im Späherbericht.' },
-  { key: 'turmschild', titel: '🛡️ Monster mit Turmschild', text: 'Monster mit blauem Ring (🛡️) nehmen von Türmen weniger Schaden. Dein Held 🧙 und seine Zauber treffen voll.' },
+  { key: 'turmschild', titel: '🛡️ Monster mit Turmschild', text: 'Monster mit blauem Ring (🛡️) nehmen von Türmen weniger Schaden. Deine 🪄 Zauber treffen voll.' },
   { key: 'flieger', titel: '🦇 Flieger', text: '🦇 Flieger fliegen quer übers Feld zum Tor. Stell einen 🏹 Pfeilturm nah ans Tor – Katapulte treffen sie nicht.' },
   { key: 'sternenring', titel: '🌌 Sternenring und 💎 Juwelen', text: '🌌 Sternenring: sehr starke Talente mit Nachteil, ganz außen im Netz. 💎 Juwelen setzt du in eine gelernte Fassung.' },
   { key: 'monster', titel: '👾 Das Monsterbuch', text: 'Alle Monster mit Tipp und Python-Klasse: ☰ → 👾 Monsterbuch.' },
@@ -344,7 +347,9 @@ function erklaere(key, extra = '', fn) {
 }
 // Was ist gerade neu? Höchstens eine Karte auf einmal (morgens und abends geprüft)
 const ERKL_WANN = [
-  ['steine', () => P.phase === 'abend' && steinBesitz().length > 0],   // z. B. Zauber aus einem umgestellten alten Spielstand
+  ['eisbombe', () => P.phase === 'abend' && P.nacht >= 2],   // 🐢 die Grundzauber kommen nacheinander (steine.js BASIS)
+  ['schild', () => P.phase === 'abend' && P.nacht >= 3],
+  ['steine', () => P.phase === 'abend' && steinBesitz().length > sockelZahl()],
   ['talente', () => P.xp > 0 && heldOffen() && P.talentVer >= 9 && P.phase === 'abend'],
   ['ruhm', () => P.phase === 'abend' && ruhm() > 0 && P.nacht >= 4],   // erst ab Nacht 4 (Nutzerwunsch 2026-11-15: am Anfang weniger Infos)
   ['turmschild', () => P.phase === 'abend' && P.nacht >= KAMPAGNE + 2],   // am Abend vor der ersten Nacht mit Schilden

@@ -6,7 +6,7 @@
 
 // Ziele im Talentnetz der Reihe nach; der Bot läuft jeweils den kürzesten Weg dorthin (talentWeg).
 // Standard: große Knoten für Zauber, Türme und Tempo, dann Kontrolle und Burg. Für Vergleiche einfach BOT_ZIELE austauschen.
-let BOT_ZIELE = ['Abpraller', 'Schnellzauber', 'Pfeilhagel', 'Funkenregen', 'Steinregen', 'Schockfrost', 'Kettenreaktion', 'Echo', 'Blitzableiter', 'Meisterwerkstatt', 'Aufladen', 'Bollwerk', 'Schattenhand', 'Gewitterwolke']
+let BOT_ZIELE = ['Pfeilhagel', 'Geölte Winden', 'Steinregen', 'Baumeister', 'Glutkern', 'Große Kugeln', 'Kriegsruf', 'Tiefer Frost', 'Zielmarke', 'Lange Kette', 'Schnellzauber', 'Felssturz', 'Meteorschauer', 'Bollwerk']
   .map((name) => Object.values(TALENTE).find((t) => t.typ === 'gross' && t.name === name)?.id).filter(Boolean);
 
 let BOT_GIFT = 1;   // so viele Gifttürme baut der Bot (0 = wie vor dem Giftturm, zum Vergleichen)
@@ -107,13 +107,13 @@ function botTalente() {
 
 // 💎 Steine: Startstein Feuerball; Beute nach Vorliebe (neue Steine in dieser Reihenfolge, dann Stützsteine, dann doppelte);
 // in die Sockel kommen die liebsten Steine, Stützsteine reihum in ihre Stützsockel
-const BOT_STEINE = [0, 1, 2, 4, 5, 3], BOT_STUETZEN = ['doppelt', 'schnell', 'zuender', 'nachbeben', 'glut', 'reif', 'funke', 'schatten'];
+const BOT_STEINE = [0, 1, 2, 3, 4, 5], BOT_STUETZEN = ['doppelt', 'schnell', 'zuender', 'nachbeben', 'glut', 'reif', 'funke', 'schatten'];
 function botBeute(angebot) {
   const wert = (x) => (x.art === 'stein' ? (P.steine[x.t] ? 30 : 0) + BOT_STEINE.indexOf(x.t) : 10 + BOT_STUETZEN.indexOf(x.id));
   return [...angebot].sort((a, b) => wert(a) - wert(b))[0];
 }
 function botSteine() {
-  if (!steinBesitz().length) P.steine[BOT_STEINE[0]] = true;
+  sockel();
   const n = sockelZahl(), liebste = BOT_STEINE.filter((t) => P.steine[t]).slice(0, n);
   P.sockel = Array.from({ length: n }, (_, i) => liebste[i] ?? null);
   // alle Verstärker einsammeln (Vorrat + schon eingesetzte – beuteNehmen setzt sie selbst ein) und neu verteilen
@@ -125,11 +125,14 @@ function botSteine() {
 
 // typ: gut = alle Sterne · mittel = keine Sterne · schwach = jeder zweite Versuch scheitert (Teillohn 50 %)
 // typ 'endlos' = ♾️ Endlos-Modus: kein Tag, nur Kopfgeld (tage = Zahl der Nächte)
+let BOT_ZAUBER = { gut: 1.15, mittel: 1.5, schwach: 2.3, endlos: 1.15 };
 let BOT_ZWEIT = true;   // schwacher Bot nimmt den 🔁 zweiten Versuch (2026-11-28)
 function botLauf(typ = 'gut', tage = 40) {
   const echt = P, zeilen = [], endlosVorher = ENDLOS;
   ENDLOS = typ === 'endlos';
   P = ENDLOS ? endlosStand() : neuerStand();
+  // 🪄 So geschickt zaubert der Bot (v11: Zauber von Hand): gut wartet kaum, schwach vergisst die Hälfte (längere Pausen)
+  const simVorher = ZAUBER_SIM; ZAUBER_SIM = BOT_ZAUBER[typ] || 1.5;
   BOT_AUSG = {}; BOT_SCHADEN = {};
   let versuch = 0;
   for (let tag = 1; tag <= tage; tag++) {
@@ -189,7 +192,7 @@ function botLauf(typ = 'gut', tage = 40) {
       gold: P.gold, ruhm: ruhm(), sterne: ENDLOS ? 0 : sternePunkte(), schaetze: Object.keys(SCHAETZE).filter(schatzHat).length, tuerme: Object.values(P.tuerme).map((t) => TUERME[t.art].ico + turmStufe(t)).join(''), level: heldLevel().level });
   }
   window.BOT_LETZT = P; window.BOT_AUSG = BOT_AUSG; window.BOT_SCHADEN = BOT_SCHADEN;   // zum Nachmessen (z. B. simNacht mit dem Stand des Bots)
-  P = echt; ENDLOS = endlosVorher;
+  P = echt; ENDLOS = endlosVorher; ZAUBER_SIM = simVorher;
   return zeilen;
 }
 

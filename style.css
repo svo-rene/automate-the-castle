@@ -599,8 +599,19 @@ textarea.codefeld { font-size: .8em; word-break: break-all; resize: none; }
 .zknopf .zico { font-size: 22px; position: relative; }
 .zknopf .zname { position: relative; font-size: 13px; }
 .zknopf .ztaste { position: relative; font-size: 10px; opacity: .6; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+.zknopf .zuhr { position: relative; font-size: 13px; min-width: 1.4em; text-align: center; color: #ffd84a; }
+.zknopf .zuhr:empty { display: none; }
+.zwerte { display: flex; flex-wrap: wrap; gap: 6px; }
+.zwerte span { background: rgba(255, 255, 255, .08); border-radius: 8px; padding: 3px 8px; font-size: 13px; }
 .zknopf.bereit { color: #fff; border-color: #ffd84a; background: linear-gradient(#3a4fa8, #22306e); box-shadow: 0 0 12px rgba(255, 216, 74, .55); }
 .zknopf.zielt { border-color: #ff6fd0; box-shadow: 0 0 16px rgba(255, 111, 208, .8); }
+/* 📱 Handy quer: Zauber links neben dem Feld – man muss sie beim Zielen immer sehen (v11: Zauber wirkt man selbst) */
+@media (max-height: 520px) and (orientation: landscape) {
+  #scr-nacht .zauberleiste { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(var(--hudH) + 8px); z-index: 20; margin: 0; width: 132px; gap: 6px; justify-content: flex-start; max-height: calc(100vh - var(--hudH) - 16px); overflow-y: auto; }
+  .zknopf .zname, .zknopf .ztaste { display: none; }
+  .zknopf { padding: 6px 8px; min-width: 58px; min-height: 44px; justify-content: center; }
+  #scr-nacht .nachtbox { max-width: calc((100vh - var(--hudH) - 110px) * 1.6); }
+}
 .zauto { font-size: 11px; color: var(--leise); display: flex; gap: 4px; align-items: center; cursor: pointer; }
 #nachtCanvas.zielt { cursor: crosshair; }
 

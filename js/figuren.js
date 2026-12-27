@@ -29,10 +29,10 @@ const MONSTER_TIPP = {
   geist: 'Pfeile gehen halb durch ihn hindurch. Zauber und Blitze wirken voll.',
   troll: 'Riesig und zäh, Eis wirkt nur halb. Spuckt unterwegs Minischleime aus, die zum Tor rennen.',
   drache: 'Boss! Feuer prallt ab, Rüstung 3. Spuckt Wölfe aus, die direkt zum Tor rennen. Je mehr Leben er verliert, desto müder und langsamer wird er – Türme am ganzen Weg lohnen sich.',
-  fuchs: 'Sehr schnell und läuft weit verteilt – ein Erdbeben oder Kettenblitz erwischt meist nur einen. Betäuben hält nur halb so lang. Türme nah am Tor und dein Held helfen.',
-  felsling: 'Aus Stein: Katapult nur 40 %, Blitz nur 50 % Schaden. Pfeile, Kanone, Eis und die Zauber deines Helden wirken voll.',
+  fuchs: 'Sehr schnell und läuft weit verteilt – ein Erdbeben oder Meteor erwischt meist nur einen. Betäuben hält nur halb so lang. Türme nah am Tor und der 🌩️ Kettenblitz helfen.',
+  felsling: 'Aus Stein: Katapult nur 40 %, Blitz nur 50 % Schaden. Pfeile, Kanone, Eis und deine Zauber wirken voll.',
   fledermaus: 'Fliegt geradewegs zur Burg, nicht über den Weg. Katapult, Erdbeben, brennender Boden und die Torwache erreichen sie nicht – außer sie liegt am Boden (jeder Eistreffer holt sie herunter, auch Blitz und Sturmturm). Pfeile, Kanone, Eis, Blitz und dein Held treffen sie immer.',
-  greif: 'Großer Flieger mit Federpanzer (Pfeile 1 weniger). Wie die Fledermaus: Katapult und Torwache nur, wenn er am Boden liegt. Wichtig: Ein Turm, der ihn trifft (🏹 Pfeil, 💣 Kanone, 🌩️ Blitz), muss dabei sein – ein 🧊 Eisturm holt ihn zu Boden, damit auch Katapult und Wache helfen. Nur Katapulte reichen nicht.',
+  greif: 'Großer Flieger mit Federpanzer (Pfeile 1 weniger). Wie die Fledermaus: Katapult und Torwache nur, wenn er am Boden liegt. Wichtig: Ein Turm, der ihn trifft (🏹 Pfeil, 💣 Kanone, 🌩️ Blitz), muss dabei sein, und dein ☄️ Meteor trifft ihn auch – ein 🧊 Eisturm holt ihn zu Boden, damit auch Katapult und Wache helfen. Nur Katapulte reichen nicht.',
 };
 const klassenName = (art) => art[0].toUpperCase() + art.slice(1);
 function monsterCode(art) {
