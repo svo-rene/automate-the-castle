@@ -116,6 +116,7 @@ HOEFE.push(
     loesung: 'SELECT haendler.name, SUM(verkauf.menge * ware.preis) AS umsatz FROM verkauf JOIN haendler ON verkauf.haendler_id = haendler.id JOIN ware ON verkauf.ware_id = ware.id GROUP BY haendler.id ORDER BY umsatz DESC' }),
   KR({ id: 'ea6', kapitel: 70, ico: '🏘️', titel: 'Welches Dorf handelt am meisten?', lohn: 80, knobel: true, tabellen: ['verkauf', 'haendler', 'dorf'],
     ziel: 'Zeige für jedes Dorf die Zahl der verkauften Stücke (Summe von menge) – nur Dörfer mit mehr als 20 Stück, sortiert nach dem Dorfnamen.',
+    befehle: KW('SELECT', 'SUM()', 'FROM', 'JOIN', 'ON', 'GROUP BY', 'HAVING', 'ORDER BY'),
     tipps: ['verkauf → haendler → dorf: zwei JOINs hintereinander.', 'Gruppiere nach dem Schlüssel dorf.id, dann HAVING SUM(verkauf.menge) > 20.', 'ORDER BY dorf.name ganz am Ende.'],
     loesung: 'SELECT dorf.name, SUM(verkauf.menge) FROM verkauf JOIN haendler ON verkauf.haendler_id = haendler.id JOIN dorf ON haendler.dorf_id = dorf.id GROUP BY dorf.id HAVING SUM(verkauf.menge) > 20 ORDER BY dorf.name' }),
 
@@ -151,6 +152,7 @@ HOEFE.push(
   KR({ id: 'eb4', kapitel: 71, ico: '🥇', titel: 'Die meistverkaufte Ware', lohn: 85, knobel: true, tabellen: ['verkauf', 'ware'],
     ziel: 'Zeige Name und Gesamtmenge der Ware, von der insgesamt am meisten Stück verkauft wurden – ohne LIMIT, mit Subselect (bei Gleichstand alle).',
     muss: [/\(\s*select\b/i, 'Ohne LIMIT: Vergleiche die Summe mit dem größten Wert aus einem Subselect.'],
+    befehle: KW('SELECT', 'SUM()', 'MAX()', 'AS', 'FROM', 'JOIN', 'ON', 'GROUP BY', 'HAVING', '(', ')'),
     tipps: ['Je Ware summieren: GROUP BY ware.id mit SUM(verkauf.menge) – gruppiert wird nach dem Schlüssel.', 'Die größte Summe: SELECT MAX(s) FROM (SELECT SUM(menge) AS s FROM verkauf GROUP BY ware_id)', 'HAVING SUM(verkauf.menge) = ( … )'],
     loesung: 'SELECT ware.name, SUM(verkauf.menge) FROM verkauf JOIN ware ON verkauf.ware_id = ware.id GROUP BY ware.id HAVING SUM(verkauf.menge) = (SELECT MAX(s) FROM (SELECT SUM(menge) AS s FROM verkauf GROUP BY ware_id))' }),
 

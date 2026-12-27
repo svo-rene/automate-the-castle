@@ -123,7 +123,7 @@ const beeteVon = (st) => st.t[st.y].slice(st.x + 1).join('').split('.').map((b) 
 const pyListe = (l) => `[${l.join(', ')}]`;
 const KAROL = ['forward', 'pick_up', 'place'], KAROL_DREH = [...KAROL, 'turn_right', 'turn_left'];
 // selbst = Selbst schreiben ohne Klick-Bausteine (Burg 7, Kapitel 2 „Python tippen“; befehlsleiste in tag.js)
-const hof = (h) => ({ varianten: [], sprache: [], bloecke: BLOCK_KAPITEL.includes(h.kapitel), selbst: h.kapitel === 2, ...h });
+const hof = (h) => ({ varianten: [], sprache: [], befehle: [], bloecke: BLOCK_KAPITEL.includes(h.kapitel), selbst: h.kapitel === 2, ...h });
 const S_7 = ['for', 'var'];   // Burg 7: Variablen und for, noch kein while
 // 🔮 Vorhersage-Hof (PRIMM): code steht fest, man spielt den Bauern mit den Knöpfen (vorhersageStart in tag.js).
 // Kommt direkt nach der Einführung einer neuen Struktur, damit man sie erst liest, bevor man sie schreibt.

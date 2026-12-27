@@ -455,7 +455,7 @@ HOEFE.push(
     daten: { monster: MONSTER_PUNKTE }, listen: [[], [], [], []],
     aufrufFn: (l, k) => `knn(monster, ${JSON.stringify(KNN_TESTS[k][0])}, ${KNN_TESTS[k][1]})`, soll: (l, k) => jsKnn(MONSTER_PUNKTE, KNN_TESTS[k][0], KNN_TESTS[k][1]),
     testName: (k) => `Monster bei (${KNN_TESTS[k][0].join(', ')}), k = ${KNN_TESTS[k][1]}`,
-    bild: (lauf, k) => monsterBild(KNN_TESTS[k][0], lauf?.wert, KNN_TESTS[k][1]),
+    bild: (lauf, k) => knnKarte(KNN_TESTS[k][0], lauf?.wert, KNN_TESTS[k][1]),
     befehle: [K_B('def knn(daten, neu, k):'), K_B('list(¦)'), K_B('for runde in range(k):')],
     merke: { titel: '📍 k-nächste Nachbarn (k-NN)', text: 'k-NN merkt sich alle Trainingsdaten. Für ein neues Beispiel sucht es die k nächsten (kleinster Abstand) und nimmt das Label, das dort am häufigsten ist (Mehrheit). k ist ein Hyperparameter: Kleines k reagiert auf Ausreißer, großes k wird ungenau. Merkmale sollten ähnlich skaliert sein.', code: 'for runde in range(k):\n    beste = …   # nächster Nachbar in rest\n    …\n    rest.pop(beste)',
       probe: { frage: 'Die drei nächsten Nachbarn sind friedlich, frech und friedlich. Was sagt k-NN bei k = 1 und bei k = 3? (Der nächste steht zuerst.)', optionen: ['beide Male friedlich', 'k = 1: friedlich, k = 3: frech', 'k = 1: frech, k = 3: friedlich', 'beide Male frech'], erkl: 'Bei k = 1 zählt nur der nächste: friedlich. Bei k = 3 steht es 2 zu 1 für friedlich.' } },
@@ -464,7 +464,7 @@ HOEFE.push(
   STERN({ id: 'sn2v', kapitel: 42, sortArt: 'vorher', funktion: 'knn', ico: '🔮', titel: 'Ein Nachbar oder fünf?', lohn: 70, ansicht: 'punkte', titelAnsicht: 'Monsterkarte',
     ziel: 'Das neue Monster steht bei (4, 6). Sag voraus, was k-NN mit k = 1 und mit k = 5 sagt.',
     daten: { monster: MONSTER_PUNKTE }, listen: [[]], code: C_KNN, aufruf: '[knn(monster, (4, 6), 1), knn(monster, (4, 6), 5)]',
-    bild: (lauf) => monsterBild([4, 6], lauf?.wert?.[1] || null, 5),
+    bild: (lauf) => knnKarte([4, 6], lauf?.wert?.[1] || null, 5),
     fragen: [W('Was sagt k-NN mit k = 1?', ['frech', 'friedlich'], jsKnn(MONSTER_PUNKTE, [4, 6], 1) === 'frech' ? 0 : 1),
       W('Und mit k = 5?', ['frech', 'friedlich'], jsKnn(MONSTER_PUNKTE, [4, 6], 5) === 'frech' ? 0 : 1),
       W('Warum nimmt man für k meist eine ungerade Zahl?', ['weil es schneller rechnet', 'damit es bei zwei Klassen kein Unentschieden gibt', 'weil gerade Zahlen bei k-NN nicht erlaubt sind', 'damit Ausreißer bei der Abstimmung mehr zählen'], 1)],
@@ -695,7 +695,7 @@ HOEFE.push(
 // --- Bilder ---
 const SFARBE = { frech: '#ff7b6b', friedlich: '#7cc4ff' };
 const CLUSTER_FARBE = ['#ffd84a', '#7cf0a0', '#ff8fd8', '#b67aff', '#ffb86b', '#7cc4ff'];
-function monsterBild(neu, ergebnis, k) {
+function knnKarte(neu, ergebnis, k) {
   const nah = [...MONSTER_PUNKTE].sort((a, b) => dist(a, neu) - dist(b, neu)).slice(0, k);
   return { punkte: MONSTER_PUNKTE.map(([x, y, l]) => ({ x, y, farbe: SFARBE[l], ring: nah.some((n) => n[0] === x && n[1] === y) })),
     neu: { x: neu[0], y: neu[1], farbe: ergebnis ? SFARBE[ergebnis] || '#fff' : '#fff', text: ergebnis || '?' }, max: 10, achsen: ['Größe', 'Tempo'], legende: [['frech', SFARBE.frech], ['friedlich', SFARBE.friedlich]] };
