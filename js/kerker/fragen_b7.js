@@ -28,7 +28,7 @@ KERKER_FRAGEN.push(
       const n = z.int(2, 4), zeilen = [];
       for (let i = 0; i < n; i++) { const r = z.wahl([true, false]); zeilen.push(r ? 'turn_right()' : 'turn_left()'); d = (d + (r ? 1 : 3)) % 4; }
       return { frage: `Der Bauer schaut nach ${start}. Wohin schaut er nach diesen Befehlen?`, code: zeilen.join('\n'),
-        antworten: [R[d], 'nach ' + R[d]],
+        antworten: [R[d], 'nach ' + R[d], ['Nord', 'Ost', 'Süd', 'West'][d]],
         erkl: `Rechts herum geht es Norden → Osten → Süden → Westen, links herum andersherum. Am Ende schaut der Bauer nach ${R[d]}.` };
     } },
   { id: 'k7_006', burg: 7, kap: 1, stufe: 2, art: 'reihe', frage: 'Der Bauer schaut nach Osten. Eine Rübe liegt direkt vor ihm, eine zweite direkt darunter. Bring die Schritte in die richtige Reihenfolge.',
@@ -290,7 +290,7 @@ KERKER_FRAGEN.push(
       return { frage: 'Wie viele Schritte (forward) geht der Bauer insgesamt?', code: `for i in range(${a}):\n    forward()\n    forward()\nturn_right()\nfor i in range(${b}):\n    forward()`,
         antworten: [String(2 * a + b)], erkl: `Die erste Schleife macht ${a}-mal je 2 Schritte = ${2 * a}, die zweite ${b} Schritte: ${2 * a} + ${b} = ${2 * a + b}. turn_right() ist kein Schritt.` };
     } },
-  { id: 'k7_071', burg: 7, kap: 2, stufe: 3, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'Spiel Burg 7 Kap. 2 (Falsch eingerückt)',
+  { id: 'k7_071', burg: 7, kap: 2, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'Spiel Burg 7 Kap. 2 (Falsch eingerückt)',
     gen: (z) => {
       const a = z.int(3, 6), drin = z.wahl([true, false]);
       return { frage: 'Wie oft wird turn_right() ausgeführt?', code: `for i in range(${a}):\n    forward()\n    harvest()\n${drin ? '    ' : ''}turn_right()`,
@@ -299,7 +299,7 @@ KERKER_FRAGEN.push(
   { id: 'k7_072', burg: 7, kap: 22, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'Spiel Burg 7 Kap. 22 (Erst sammeln, dann flicken)',
     gen: (z) => {
       const k = z.int(0, 4), a = z.int(2, 5), b = z.int(1, Math.min(5, k + a));
-      return { frage: `Im Korb sind am Anfang ${k} Ziegel. Vor dem Bauern liegen erst ${a} lose Ziegel, dann ${b} Löcher. Wie viele Ziegel sind danach im Korb?`,
+      return { frage: `Im Korb ${k === 1 ? 'ist' : 'sind'} am Anfang ${k} Ziegel. Vor dem Bauern liegen erst ${a} lose Ziegel, dann ${b} ${b === 1 ? 'Loch' : 'Löcher'}. Wie viele Ziegel sind danach im Korb?`,
         code: `for i in range(${a}):\n    forward()\n    pick_up()\nfor i in range(${b}):\n    forward()\n    place()`, antworten: [String(k + a - b)],
         erkl: `${k} + ${a} aufgehoben − ${b} gelegt = ${k + a - b}.` };
     } },

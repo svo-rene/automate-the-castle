@@ -100,9 +100,10 @@ const B10_REGEX = `<div class="dbtab"><table>
   <tr><td class="mono">a|b</td><td>a oder b</td></tr>
   <tr><td class="mono">a*</td><td>a beliebig oft – auch gar nicht</td></tr>
   <tr><td class="mono">a+</td><td>a mindestens einmal</td></tr>
+  <tr><td class="mono">a?</td><td>a höchstens einmal – darf fehlen</td></tr>
   <tr><td class="mono">(ab)*</td><td>Klammern fassen zusammen: ab beliebig oft</td></tr>
   <tr><td class="mono">[0-9] · [a-z] · [A-Z]</td><td>eine Ziffer · ein kleiner · ein großer Buchstabe</td></tr>
-  <tr><td class="mono">x{4} · x{1,3}</td><td>genau 4-mal · 1- bis 3-mal</td></tr>
+  <tr><td class="mono">x{4} · x{1,3} · x{2,}</td><td>genau 4-mal · 1- bis 3-mal · mindestens 2-mal</td></tr>
   <tr><td class="mono">\\.</td><td>ein echter Punkt</td></tr></table></div>
   <p class="hinweis">Das Muster muss auf das ganze Wort passen.</p>`;
 
@@ -199,13 +200,15 @@ HOEFE.push(
     vorlage: 'anzahl = 1\nwhile can_move():\n    forward()\n    harvest()\n    anzahl = anzahl + 1\nprint(anzahl)',
     tipps: ['Lass den Code laufen und verfolge anzahl in der Zeitleiste (📦 Variablen).', 'Wie viel steht in anzahl, bevor die erste Rübe geerntet ist?', 'Ein Zähler beginnt bei 0.'],
     loesung: 'anzahl = 0\nwhile can_move():\n    forward()\n    harvest()\n    anzahl = anzahl + 1\nprint(anzahl)' }),
-  hof({ id: 'xb4', kapitel: 111, ico: '🧯', titel: 'Drei Syntaxfehler', ziel: 'In diesem Code stecken drei Syntaxfehler. Lies die Fehlermeldungen und behebe sie, bis der Bauer alle Rüben erntet.', lohn: 60,
+  hof({ id: 'xb4', kapitel: 111, ico: '🧯', titel: 'Drei Fehlermeldungen', ziel: 'In diesem Code stecken drei Fehler: zwei Syntaxfehler und ein falsch geschriebener Name (NameError). Lies die Fehlermeldungen und behebe sie, bis der Bauer alle Rüben erntet.', lohn: 60,
     start: O(['.rrr', '...r', '...r']), sprache: B10_ACKER, befehle: [...DREH, 'for'],
     vorlage: 'for i in range(3)\n    forward()\n    harvest()\nturn_right()\nfor i in range(2):\nforward()\n    Harvest()',
-    tipps: ['Python meldet immer nur den ersten Fehler – danach den nächsten.', 'Nach for … gehört ein Doppelpunkt, und die Zeilen darunter werden python-typisch eingerückt.', 'Groß- und Kleinschreibung zählt: harvest().'],
+    tipps: ['Python meldet immer nur den ersten Fehler – danach den nächsten.', 'Nach for … gehört ein Doppelpunkt, und die Zeilen darunter werden python-typisch eingerückt.', 'Groß- und Kleinschreibung zählt: harvest(). Einen falschen Namen meldet echtes Python erst beim Laufen – als NameError.'],
     loesung: 'for i in range(3):\n    forward()\n    harvest()\nturn_right()\nfor i in range(2):\n    forward()\n    harvest()' }),
   B10_K({ id: 'xb5', kapitel: 111, sortArt: 'funktion', ico: '➕', titel: 'Die Summe bis n', lohn: 65,
     ziel: 'summe_bis(n) soll 1 + 2 + … + n ausrechnen. Bei summe_bis(3) kommt aber 3 statt 6 heraus. Finde den Fehler.',
+    merke: { titel: '🔢 range genau lesen', text: 'range(start, ende) beginnt bei start und hört bei ende − 1 auf. Mit einer dritten Zahl gibst du die Schrittweite an. Das def und return drumherum lernst du im nächsten Kapitel – hier geht es nur um die Schleife.', code: 'range(2, 6)       # 2, 3, 4, 5\nrange(1, 10, 4)   # 1, 5, 9',
+      probe: { code: 'for i in range(3, 6):\n    print(i)', frage: 'Welche Zahlen erscheinen?', optionen: ['3, 4, 5', '3, 4, 5, 6', '0, 1, 2', '3, 6'], erkl: 'Die 3 gehört dazu, die 6 nicht mehr.' } },
     vorlage: 'def summe_bis(n):\n    summe = 0\n    for i in range(1, n):\n        summe = summe + i\n    return summe',
     ...B10_T(['summe_bis(3)', 'summe_bis(10)', 'summe_bis(1)'], [6, 55, 1], ['1 bis 3', '1 bis 10', 'nur 1']),
     befehle: [],
@@ -242,13 +245,12 @@ HOEFE.push(
     loesung: 'def seite(n):\n    for i in range(n):\n        forward()\n        harvest()\n\ndef rahmen(n):\n    for i in range(4):\n        seite(n)\n        turn_right()\n\nrahmen(4)\nturn_right()\nforward()\nturn_left()\nforward()\nrahmen(2)' }),
   hof({ id: 'xc5', kapitel: 112, ico: '↩️', titel: 'Funktion mit Rückgabewert', ziel: 'Ernte beide Reihen bis zum Zaun bzw. Rand (Setzlinge bleiben stehen) und melde, wie viele Rüben es insgesamt waren. Deine Funktion gibt mit return zurück, wie viele sie geerntet hat.', lohn: 75,
     start: O(['.rsrr#', 'rrsr..']), varianten: [O(['.rsrrsr#', 'srrsrr..']), O(['.sr#', 'rr..'])], meldung: meldeErnte, sprache: B10_ACKER,
-    befehle: [...DREH, 'while', 'if', V('def ernte_bis_ende():', true), V('return ', true)],
-    merke: { titel: '↩️ Rückgabewert', text: 'Mit return gibt eine Funktion einen Wert zurück – und hört sofort auf. Den Rückgabewert kann man speichern oder ausgeben: print(quadrat(3)). Ohne return gibt eine Funktion nichts (None) zurück.', code: 'def quadrat(x):\n    return x * x\n\nprint(quadrat(3))   # 9' },
+    befehle: [...DREH, 'while', 'if', V('def ernte_bis_ende():', true), V('return ')],
     tipps: ['Die Funktion läuft bis zum Zaun, erntet nur Rüben (if can_harvest()) und zählt mit.', 'Zwischen den Reihen: turn_right(), forward(), turn_right() – dann zeigt der Bauer nach links.', 'a = ernte_bis_ende() · Wechsel · b = ernte_bis_ende() · print(a + b)'],
     loesung: 'def ernte_bis_ende():\n    anzahl = 0\n    while can_move():\n        forward()\n        if can_harvest():\n            harvest()\n            anzahl = anzahl + 1\n    return anzahl\n\na = ernte_bis_ende()\nturn_right()\nforward()\nturn_right()\nb = ernte_bis_ende()\nprint(a + b)' }),
   B10_VH({ id: 'xc6', kapitel: 112, ico: '🏠', titel: 'Lokal oder global?', lohn: 65, ortInfo: B10_ORT, ansicht: 'tabelle', titelAnsicht: 'Ausgabe', tabelle: B10_ausgabe(),
     ziel: 'Es gibt zwei Variablen mit dem Namen a. Das Hauptprogramm steht in versuch(). Sag voraus, was print jeweils ausgibt.',
-    merke: { titel: '🏠 Lokale und globale Variablen', text: 'Lokale Variablen gibt es nur in der Funktion, in der sie einen Wert bekommen. Globale Variablen werden außerhalb von Funktionen angelegt und sind überall sichtbar. Soll eine Funktion eine globale Variable ändern, braucht sie global – lokale Variablen werden aber bevorzugt.', code: 'a = 1\n\ndef show_var():\n    a = 2      # lokal\n    print(a)\n\nshow_var()   # 2\nprint(a)     # 1' },
+    merke: { titel: '🏠 Lokale und globale Variablen', text: 'Lokale Variablen gibt es nur in der Funktion, in der sie einen Wert bekommen. Globale Variablen werden außerhalb von Funktionen angelegt und sind überall sichtbar. Soll eine Funktion eine globale Variable ändern, braucht sie global – lokale Variablen werden aber bevorzugt. Fertige Funktionen holst du aus einer Bibliothek: Nach from random import randint schreibst du randint(1, 6), nach import random schreibst du random.randint(1, 6).', code: 'a = 1\n\ndef show_var():\n    a = 2      # lokal\n    print(a)\n\nshow_var()   # 2\nprint(a)     # 1' },
     code: 'a = 1\n\ndef show_var():\n    a = 2\n    return a\n\nxpos = 0\n\ndef bewege():\n    global xpos\n    xpos = xpos + 2\n\ndef versuch():\n    print(show_var())\n    print(a)\n    bewege()\n    bewege()\n    print(xpos)',
     fragen: [{ art: 'zahl', text: 'Was gibt print(show_var()) aus?', soll: (l) => B10_zahl(l, 0) },
       { art: 'zahl', text: 'Was gibt danach print(a) aus?', soll: (l) => B10_zahl(l, 1) },
@@ -265,13 +267,13 @@ HOEFE.push(
     loesung: 'def zahlen_tauschen(zahl1, zahl2):\n    hilf = zahl1\n    zahl1 = zahl2\n    zahl2 = hilf\n    return zahl1, zahl2' }),
 
   // --- Kapitel 113: 📋 Listen (svp SW 11 „Notenliste auswerten“; Kurs 3_7_arrays) ---
-  hof({ id: 'xd1', kapitel: 113, ico: '📋', titel: 'Die Längenliste', ziel: 'In der Liste laengen steht, wie lang jede Reihe ist. Ernte Reihe für Reihe: hin, zurück zum Rand, eine Reihe tiefer – mit for l in laengen.', lohn: 70,
+  hof({ id: 'xd1', kapitel: 113, ico: '📋', titel: 'Die Längenliste', ziel: 'In der Liste laengen steht, wie lang jede Reihe ist. Ernte Reihe für Reihe: hin, zurück zum Rand, eine Reihe tiefer – mit for laenge in laengen.', lohn: 70,
     start: O(['.rrr..', '.rrrrr', '.rr...', '.rrrr.', '......']), sprache: B10_LISTE,
-    befehle: [...DREH, 'for', V('for l in laengen:', true)],
+    befehle: [...DREH, 'for', V('for laenge in laengen:', true)],
     vorlage: 'laengen = [3, 5, 2, 4]\n',
-    merke: { titel: '📋 Listen', text: 'Eine Liste ist eine geordnete Sammlung von Werten in eckigen Klammern: laengen = [3, 5, 2, 4]. Mit for l in laengen: nimmt l bei jedem Durchlauf den nächsten Wert der Liste an.', code: 'tiere = ["Hund", "Katze", "Maus"]\nfor tier in tiere:\n    print("Tier:", tier)' },
-    tipps: ['Für jede Länge l: l Schritte mit Ernten, umdrehen, l Schritte zurück.', 'Eine Reihe tiefer: turn_left(), forward(), turn_left().', 'for l in laengen: · for i in range(l): forward(), harvest() · 2× turn_right() · for i in range(l): forward() · turn_left(), forward(), turn_left()'],
-    loesung: 'laengen = [3, 5, 2, 4]\nfor l in laengen:\n    for i in range(l):\n        forward()\n        harvest()\n    turn_right()\n    turn_right()\n    for i in range(l):\n        forward()\n    turn_left()\n    forward()\n    turn_left()' }),
+    merke: { titel: '📋 Listen', text: 'Eine Liste ist eine geordnete Sammlung von Werten in eckigen Klammern: laengen = [3, 5, 2, 4]. Mit for laenge in laengen: nimmt laenge bei jedem Durchlauf den nächsten Wert der Liste an.', code: 'tiere = ["Hund", "Katze", "Maus"]\nfor tier in tiere:\n    print("Tier:", tier)' },
+    tipps: ['Für jede laenge: laenge Schritte mit Ernten, umdrehen, laenge Schritte zurück.', 'Eine Reihe tiefer: turn_left(), forward(), turn_left().', 'for laenge in laengen: · for i in range(laenge): forward(), harvest() · 2× turn_right() · for i in range(laenge): forward() · turn_left(), forward(), turn_left()'],
+    loesung: 'laengen = [3, 5, 2, 4]\nfor laenge in laengen:\n    for i in range(laenge):\n        forward()\n        harvest()\n    turn_right()\n    turn_right()\n    for i in range(laenge):\n        forward()\n    turn_left()\n    forward()\n    turn_left()' }),
   hof({ id: 'xd2', kapitel: 113, ico: '🧺', titel: 'Ernte je Reihe', ziel: 'Ernte drei Reihen (Setzlinge bleiben stehen). Häng in einer Liste an, wie viele Rüben jede Reihe hatte. Such am Ende mit einer Schleife die beste Reihe und melde sie: print(beste).', lohn: 75,
     start: O(['.rsrrs', '.rrrsr', '.srsrs', '......']), varianten: [O(['.rrsrrrs', '.srsrsrr', '.rrrrsrr', '........']), O(['.rrs', '.srr', '.ssr', '....'])],
     meldung: B10_maxReihe, sprache: B10_LISTE,
@@ -330,7 +332,7 @@ HOEFE.push(
     ...B10_T(['naechste_drohne([[2, 3], [8, 1], [5, 7]], 3, 3)', 'naechste_drohne([[2, 3], [8, 1], [5, 7]], 7, 2)', 'naechste_drohne([[2, 3], [8, 1], [5, 7]], 5, 9)', 'naechste_drohne([[0, 0]], 4, 4)'],
       [[3, 3], [7, 2], [5, 9], null].map((p, i) => (i === 3 ? 0 : B10_naechste([[2, 3], [8, 1], [5, 7]], p[0], p[1]))), ['Ort (3, 3)', 'Ort (7, 2)', 'Ort (5, 9)', 'nur eine Drohne']),
     befehle: [K_B('def naechste_drohne(drohnen, x, y):'), K_B('for i in range(¦):'), K_B('if ¦:'), K_B('return ¦')],
-    tipps: ['Jede Drohne ist selbst eine Liste: d[0] ist x, d[1] ist y.', 'Merk dir den Index der bisher nächsten Drohne und ihren Abstand.', 'Nur bei echt kleinerem Abstand (<) wechseln – dann bleibt bei Gleichstand die erste.'],
+    tipps: ['Jede Drohne ist selbst eine Liste: d[0] ist x, d[1] ist y.', 'Beginne mit beste = 0 und dem Abstand von Drohne 0. Geh dann alle durch: Ist ein Abstand kleiner, merkst du dir Abstand und Index i. Die Funktion abstand aus der letzten Aufgabe darfst du hineinkopieren.', 'Nur bei echt kleinerem Abstand (<) wechseln – dann bleibt bei Gleichstand die erste.'],
     loesung: 'def naechste_drohne(drohnen, x, y):\n    beste = 0\n    kleinster = (drohnen[0][0] - x) ** 2 + (drohnen[0][1] - y) ** 2\n    for i in range(len(drohnen)):\n        d = drohnen[i]\n        abstand = (d[0] - x) ** 2 + (d[1] - y) ** 2\n        if abstand < kleinster:\n            kleinster = abstand\n            beste = i\n    return beste' }),
   B10_VO({ id: 'xe4', kapitel: 114, knobel: true, ico: '🧲', titel: 'k-Means an der Straße', lohn: 85,
     ziel: 'Die Einsätze liegen an einer Straße (Kilometer). Zwei Drohnen sollen so stehen, dass sie ihre Einsätze schnell erreichen. Der Code ist das partitionierende Verfahren k-Means mit k = 2. Verfolge es.',
@@ -346,7 +348,7 @@ HOEFE.push(
   B10_FR({ id: 'xf1', kapitel: 115, ico: '🔣', titel: 'Alphabet, Wort, Sprache', lohn: 55,
     ziel: 'Programmiersprachen sind formale Sprachen. Was bedeuten Alphabet, Wort und Sprache?',
     story: 'Am Burgtor prüfen die Wachen Losungen, Kennzeichen und Daten – nach festen Regeln. Solche Regeln kann man genau aufschreiben: als regulären Ausdruck, als Automat oder als Grammatik.',
-    merke: { titel: '🔣 Formale Sprachen', text: 'Ein Alphabet Σ ist eine endliche, nichtleere Menge von Zeichen, z. B. Σ = {I, V, X, L, C, D, M}. Ein Wort über Σ ist eine Zeichenkette nur aus Zeichen des Alphabets; das leere Wort ε gehört zu jedem Alphabet. Eine Sprache L ist eine Teilmenge der Wörter über Σ.' },
+    merke: { titel: '🔣 Formale Sprachen', text: 'Ein Alphabet Σ ist eine endliche, nichtleere Menge von Zeichen, z. B. Σ = {I, V, X, L, C, D, M}. Ein Wort über Σ ist eine Zeichenkette nur aus Zeichen des Alphabets; das leere Wort ε (gar kein Zeichen) ist ein Wort über jedem Alphabet. Eine Sprache L ist eine Teilmenge der Wörter über Σ.' },
     fragen: [W('Was ist ein Alphabet?', ['eine endliche, nichtleere Menge von Zeichen', 'nur die 26 Buchstaben von a bis z', 'eine beliebige Menge von Wörtern'], 0),
       W('Σ = {I, V, X, L, C, D, M}. Welches Wort gehört zur Sprache der römischen Zahlen?', ['LXX', 'XXL', 'LILLI'], 0),
       W('XXL ist ein Wort über Σ, aber keine römische Zahl. Also ist die Sprache der römischen Zahlen …', ['eine Teilmenge aller Wörter über Σ', 'das Alphabet selbst', 'genau die Menge aller Wörter über Σ'], 0),
@@ -375,11 +377,12 @@ HOEFE.push(
       { art: 'liste', text: 'Welche der Wörter Rabe, Robe, Rebe, Rbe, Raabe passen zu R(a|e|o)be? (in dieser Reihenfolge, mit Leerzeichen)', soll: () => ['Rabe', 'Robe', 'Rebe', 'Rbe', 'Raabe'].filter((w) => /^R(a|e|o)be$/.test(w)) }],
     tipps: ['Ein echter Punkt wird als \\. geschrieben.', '(a|e|o) ist genau EIN Buchstabe.'] }),
   B10_K({ id: 'xf4', kapitel: 115, sortArt: 'funktion', ico: '📅', titel: 'Ein Datum validieren', lohn: 70,
-    ziel: 'Validieren = prüfen, ob eine Eingabe die richtige Form hat. Schreib ist_datum(text): True, wenn der Text die Form TT.MM.JJJJ hat (10 Zeichen, Punkte an Platz 2 und 5, sonst Ziffern) und Tag 1–31 und Monat 1–12 stimmen. Sonst False.',
+    ziel: 'Validieren = prüfen, ob eine Eingabe die richtige Form hat. Schreib ist_datum(text): True, wenn der Text die Form TT.MM.JJJJ hat (10 Zeichen, Punkte an Platz 2 und 5, sonst Ziffern) und Tag 1–31 und Monat 1–12 stimmen. Sonst False. Ein Teil steht schon da: Ergänze die drei ✏️-Stellen. Passt etwas nicht, gibst du sofort False zurück.',
     ...B10_T(['ist_datum("24.12.2026")', 'ist_datum("1.1.2026")', 'ist_datum("24-12-2026")', 'ist_datum("32.01.2026")', 'ist_datum("05.13.2026")', 'ist_datum("ab.cd.efgh")'],
       ['24.12.2026', '1.1.2026', '24-12-2026', '32.01.2026', '05.13.2026', 'ab.cd.efgh'].map(B10_datum), ['24.12.2026', '1.1.2026', 'mit Strichen', 'Tag 32', 'Monat 13', 'Buchstaben']),
+    vorlage: 'def ist_datum(text):\n    if len(text) != 10:\n        return False\n    # ✏️ 1. Punkte auf Platz 2 und 5?\n\n    ziffern = text[0:2] + text[3:5] + text[6:10]\n    if not ziffern.isdigit():\n        return False\n    tag = int(text[0:2])   # "24" → 24\n    # ✏️ 2. monat aus Platz 3 und 4\n\n    # ✏️ 3. Tag 1–31 und Monat 1–12?\n\n    return True',
     befehle: [K_B('def ist_datum(text):'), K_B('if ¦:'), K_B('return False'), K_B('return ¦')],
-    tipps: ['Prüf Schritt für Schritt und gib sofort False zurück, wenn etwas nicht passt.', 'isdigit() ist True, wenn ein String nur aus Ziffern besteht. text[0:2] sind die Zeichen auf Platz 0 und 1.', 'Am Ende: return 1 <= tag <= 31 and 1 <= monat <= 12'],
+    tipps: ['Fülle die drei ✏️-Lücken nacheinander und lass den Code nach jeder laufen.', 'isdigit() ist True, wenn ein String nur aus Ziffern besteht. text[0:2] sind die Zeichen auf Platz 0 und 1.', 'if tag < 1 or tag > 31 or monat < 1 or monat > 12: return False'],
     loesung: 'def ist_datum(text):\n    if len(text) != 10:\n        return False\n    if text[2] != "." or text[5] != ".":\n        return False\n    ziffern = text[0:2] + text[3:5] + text[6:10]\n    if not ziffern.isdigit():\n        return False\n    tag = int(text[0:2])\n    monat = int(text[3:5])\n    return 1 <= tag <= 31 and 1 <= monat <= 12' }),
   B10_FR({ id: 'xf5', kapitel: 115, ico: '🚪', titel: 'Der DEA mit zwei Nullen', lohn: 70, ansicht: 'tabelle', titelAnsicht: 'DEA 1',
     // Zustandsgraph wie im Kurs (svgAutomat aus torwerk.js, erst beim Zeichnen aufgerufen)
@@ -487,6 +490,42 @@ B10_nach('xf4', B10_K({ id: 'xf7', kapitel: 115, sortArt: 'funktion', ico: '🧵
   pruefWert: B10_rePruef, okText: (w, k) => `${B10_RE_TESTS[k].was}: „${w}“ ✓`,
   tipps: ['Eine Ziffer ist [0-9], genau fünf Ziffern: [0-9]{5}.', 'Kennzeichen: [A-Z]{1,3} für 1–3 Großbuchstaben, danach ein Strich -, dann [A-Z]{1,2}, ein Leerzeichen und [0-9]{1,4}.', 'Uhrzeit: Die Stunde ist entweder 0 oder 1 mit einer beliebigen Ziffer – oder 2 mit 0 bis 3: ([01][0-9]|2[0-3]). Danach : und die Minuten [0-5][0-9].'],
   loesung: 'plz = "[0-9]{5}"\nkennzeichen = "[A-Z]{1,3}-[A-Z]{1,2} [0-9]{1,4}"\nuhrzeit = "([01][0-9]|2[0-3]):[0-5][0-9]"' }));
+
+// --- Zwischenschritte (Prüfung 2026-12-27): neue Ideen einzeln einführen, bevor zwei auf einmal kommen ---
+// 110: elif aus Burg 8 auffrischen und am Ende des Kapitels selbst etwas verändern (bisher nur Fragen und Vorhersagen). Noch ohne def.
+const B10_sterne = (st) => (st.rueben >= 6 ? 3 : st.rueben >= 3 ? 2 : 1);
+B10_nach('xa4', hof({ id: 'xa7', kapitel: 110, ico: '⭐', titel: 'Sterne für die Ernte', lohn: 60,
+  ziel: 'Der Bauer erntet bis zum Zaun und bewertet seine Ernte: ab 6 Rüben 3 Sterne, bei 3 bis 5 Rüben 2 Sterne, sonst 1 Stern. Im Code fehlt der mittlere Fall. Ergänze ihn!',
+  start: O(['.rrrr#']), varianten: [O(['.rrrrrr#']), O(['.rr#']), O(['.rrr#'])], meldung: B10_sterne, sprache: B10_ACKER,
+  befehle: [...SEQ, V('elif anzahl '), V('sterne = ')],
+  merke: { titel: '🔀 Zur Erinnerung: if … elif … else', text: 'Python prüft die Bedingungen von oben nach unten und nimmt nur den ersten Fall, der passt. Alle weiteren werden übersprungen – darum ist die Reihenfolge wichtig. elif heißt „sonst wenn“, else gilt für alles, was übrig bleibt.', code: 'if grad >= 25:\n    print("heiß")\nelif grad >= 15:\n    print("warm")     # 15 bis unter 25\nelse:\n    print("kalt")',
+    probe: { code: 'alter = 15\nif alter >= 6:\n    preis = 4\nelif alter >= 14:\n    preis = 7\nprint(preis)', frage: 'Was wird ausgegeben?', optionen: ['4', '7', '11', 'erst 4, dann 7'], erkl: '15 >= 6 stimmt schon, also wird elif übersprungen. Für 7 müsste alter >= 14 zuerst geprüft werden.' } },
+  vorlage: 'anzahl = 0\nwhile can_move():\n    forward()\n    harvest()\n    anzahl = anzahl + 1\nif anzahl >= 6:\n    sterne = 3\nelse:\n    sterne = 1\nprint(sterne)',
+  tipps: ['Der neue Fall gehört zwischen if und else – so weit eingerückt wie if.', 'Bei 6 oder mehr Rüben hat schon das if gepasst. Im elif reicht deshalb anzahl >= 3.', 'elif anzahl >= 3: und darunter eingerückt sterne = 2'],
+  loesung: 'anzahl = 0\nwhile can_move():\n    forward()\n    harvest()\n    anzahl = anzahl + 1\nif anzahl >= 6:\n    sterne = 3\nelif anzahl >= 3:\n    sterne = 2\nelse:\n    sterne = 1\nprint(sterne)' }));
+// 112: return zuerst ohne Bauer und Schleife
+B10_nach('xc4', B10_K({ id: 'xc8', kapitel: 112, sortArt: 'funktion', ico: '🪵', titel: 'Wie viel Zaun?', lohn: 60,
+  ziel: 'Ein Beet ist breite Meter breit und hoehe Meter hoch. Schreib zaun(breite, hoehe): Sie gibt mit return zurück, wie viele Meter Zaun ringsum nötig sind.',
+  merke: { titel: '↩️ Rückgabewert', text: 'Mit return gibt eine Funktion einen Wert zurück – und hört sofort auf. Den Rückgabewert kann man speichern oder ausgeben: print(quadrat(3)). Ohne return gibt eine Funktion nichts (None) zurück.', code: 'def quadrat(x):\n    return x * x\n\nprint(quadrat(3))   # 9',
+    probe: { code: 'def plus2(x):\n    return x + 2\n\na = plus2(5)\nprint(a + 1)', frage: 'Was wird ausgegeben?', optionen: ['8', '7', '6', 'None'], erkl: 'plus2(5) gibt 7 zurück. Die 7 wird in a gespeichert, dann kommt 1 dazu.' } },
+  ...B10_T(['zaun(3, 2)', 'zaun(5, 5)', 'zaun(1, 1)'], [10, 20, 4], ['3 mal 2', '5 mal 5', 'ein Feld']),
+  befehle: [K_B('def zaun(breite, hoehe):'), K_B('return ¦')],
+  tipps: ['Ringsum heißt: zweimal die Breite und zweimal die Höhe.', 'return statt print – die Funktion soll den Wert zurückgeben.', 'return 2 * (breite + hoehe)'],
+  loesung: 'def zaun(breite, hoehe):\n    return 2 * (breite + hoehe)' }));
+// 114: Abstand und Liste in der Liste, bevor xe3 daraus die nächste Drohne sucht
+B10_nach('xe2', B10_K({ id: 'xe6', kapitel: 114, sortArt: 'funktion', ico: '📐', titel: 'Wie weit ist es?', lohn: 60,
+  ziel: 'Schreib abstand(d, x, y): Sie gibt den Abstand zum Quadrat zwischen der Drohne d und dem Einsatzort (x, y) zurück. d ist eine Liste mit zwei Zahlen, z. B. [2, 3].',
+  merke: { titel: '📐 Abstand zum Quadrat', text: 'Ein Punkt lässt sich als Liste speichern: d = [2, 3], dann ist d[0] das x und d[1] das y. Abstand zum Quadrat: x-Unterschied mal sich selbst plus y-Unterschied mal sich selbst. Eine Liste kann auch Listen enthalten: drohnen[1] ist die zweite Drohne, drohnen[1][0] ihr x.', code: 'drohnen = [[2, 3], [8, 1]]\nprint(drohnen[1])      # [8, 1]\nprint(drohnen[1][0])   # 8',
+    probe: { code: 'drohnen = [[2, 3], [8, 1]]\nprint(drohnen[0][1])', frage: 'Was wird ausgegeben?', optionen: ['3', '2', '8', '[2, 3]'], erkl: 'drohnen[0] ist die erste Drohne [2, 3], davon Platz 1: die 3.' } },
+  ...B10_T(['abstand([2, 3], 3, 3)', 'abstand([8, 1], 3, 3)', 'abstand([5, 7], 5, 9)', 'abstand([0, 0], 3, 4)'], [1, 29, 4, 25], ['ganz nah', 'weit weg', 'genau darüber', 'vom Ursprung']),
+  befehle: [K_B('def abstand(d, x, y):'), K_B('return ¦')],
+  tipps: ['Der x-Unterschied ist d[0] - x.', 'Hoch 2 schreibst du mit ** 2.', 'return (d[0] - x) ** 2 + (d[1] - y) ** 2'],
+  loesung: 'def abstand(d, x, y):\n    return (d[0] - x) ** 2 + (d[1] - y) ** 2' }));
+// 113: vom Leichten zum Schweren – durchlaufen (xd1), Index (xd3), zählen (xd5), Durchschnitt (xd4), erst dann append + Maximum auf dem Acker (xd2)
+for (const [id, nach] of [['xd5', 'xd3'], ['xd2', 'xd4']]) {
+  const [h] = HOEFE.splice(HOEFE.findIndex((x) => x.id === id), 1);
+  HOEFE.splice(HOEFE.findIndex((x) => x.id === nach) + 1, 0, h);
+}
 
 // Notenrechner (xa5) und Pacman (xa6) brauchen def/return – die kommen erst in Kapitel 112 (Didaktik-Prüfung). Dorthin verschieben:
 // xa5 hinter xc5 (Rückgabewert), xa6 als Knobelhof ans Ende.

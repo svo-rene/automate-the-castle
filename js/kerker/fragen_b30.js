@@ -25,7 +25,7 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const n = z.wahl([15, 31, 100, 500, 1000, 4096, 1000000]), r = Math.floor(Math.log2(n)) + 1;
       return { frage: `Eine sortierte Liste hat ${n.toLocaleString('de-DE')} Einträge. Wie viele Runden braucht die binäre Suche höchstens?`, antworten: [String(r)],
-        erkl: `Jede Runde halbiert den Suchbereich. Nach ${r - 1} Halbierungen sind höchstens ${Math.ceil(n / 2 ** (r - 1))} Einträge übrig, mit Runde ${r} ist sicher Schluss (⌊log₂ n⌋ + 1 = ${r}). Sequenziell wären es bis zu ${n.toLocaleString('de-DE')} Vergleiche.` };
+        erkl: `Jede Runde halbiert den Suchbereich mindestens. Nach ${r - 1} Runden ist höchstens 1 Eintrag übrig, mit Runde ${r} ist sicher Schluss (⌊log₂ n⌋ + 1 = ${r}). Sequenziell wären es bis zu ${n.toLocaleString('de-DE')} Vergleiche.` };
     } },
   { id: 'k30_006', burg: 30, kap: 130, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 0 Prüfung (Teil A), Abiturvorbereitung 3.1',
     gen: (z) => {
@@ -87,7 +87,7 @@ KERKER_FRAGEN.push(
       const m = [];
       while (li <= re) { const mi = Math.floor((li + re) / 2); r++; m.push(l[mi]); if (l[mi] === x) break; if (l[mi] < x) li = mi + 1; else re = mi - 1; }
       return { frage: `liste = [${l.join(', ')}]. Wie viele Durchläufe der while-Schleife braucht binaer(liste, ${x})?`, antworten: [String(r)],
-        erkl: `Werte an der Stelle mitte: ${m.join(', ')}. ${l.includes(x) ? `${x} gefunden` : `${x} kommt nicht vor, danach ist links > rechts`} – ${r} Durchläufe.` };
+        erkl: `Werte an der Stelle mitte: ${m.join(', ')}. ${l.includes(x) ? `${x} gefunden` : `${x} kommt nicht vor, danach ist links > rechts`} – ${r === 1 ? '1 Durchlauf' : r + ' Durchläufe'}.` };
     } },
   { id: 'k30_016', burg: 30, kap: 131, stufe: 3, art: 'wahl', frage: 'Ein Mitglied der Turnierleitung meint: „Für eine Million Teams dürfen wir die rekursive Fassung nicht verwenden, Python bricht sonst wegen zu tiefer Rekursion ab.“ Nimm Stellung.',
     code: 'def runden(teams):\n    if teams <= 1:\n        return 0\n    return 1 + runden((teams + 1) // 2)',
@@ -163,7 +163,7 @@ KERKER_FRAGEN.push(
     bild: () => AB_bild(AB_tab(['id', 'titel', 'lehrkraft_id', 'gebuehr'], AB_DB.daten('A').kurs, 'kurs') + AB_tab(['id', 'schueler_id', 'kurs_id'], AB_DB.daten('A').belegung, 'belegung')),
     antworten: ['4'], erkl: 'Lehrkraft 1 unterrichtet Kurs 1 und 2. Belegungen dafür: (1, 1), (3, 2), (5, 1), (7, 1) – vier Zeilen (Lena, Sophie, Mia, Emma).', quelle: 'OPAL Abiturvorbereitung 7.1.2' },
   { id: 'k30_034', burg: 30, kap: 133, stufe: 3, art: 'wahl', frage: 'Gezählt werden sollen nur Kurse mit einer Gebühr über 40 €. Warum gehört die Bedingung gebuehr > 40 in die WHERE-Klausel und nicht in HAVING?',
-    optionen: ['Die Gebühr ist ein Wert jeder einzelnen Zeile', 'Weil HAVING nur mit ganzen Zahlen umgehen kann', 'Weil WHERE schneller ist, sonst wäre es egal', 'Weil in HAVING nur die Funktion COUNT erlaubt ist'],
+    optionen: ['Die Gebühr ist ein Wert jeder einzelnen Zeile', 'Weil HAVING nur mit ganzen Zahlen umgehen kann', 'Weil HAVING nur zusammen mit ORDER BY erlaubt ist', 'Weil in HAVING nur die Funktion COUNT erlaubt ist'],
     erkl: 'WHERE filtert einzelne Zeilen vor dem Gruppieren, HAVING ganze Gruppen (z. B. COUNT(*)). Faustregel: Bedingungen an Spalten → WHERE, Bedingungen an Aggregatfunktionen → HAVING.', quelle: 'OPAL Abiturvorbereitung 7.1.4 c' },
   { id: 'k30_035', burg: 30, kap: 133, stufe: 1, art: 'zuordnen', frage: 'Eine Tabelle Kursliste speichert in jeder Zeile Kurs, Lehrkraft und deren Telefonnummer. Ordne die Anomalie zu.',
     paare: [['Einfügeanomalie', 'Eine neue Lehrkraft kann erst gespeichert werden, wenn sie einen Kurs hat'], ['Löschanomalie', 'Mit dem letzten Kurs einer Lehrkraft gehen auch ihre Kontaktdaten verloren'], ['Änderungsanomalie', 'Eine neue Telefonnummer muss in vielen Zeilen geändert werden – vergisst man eine, ist die Datenbank widersprüchlich']],
@@ -228,8 +228,9 @@ KERKER_FRAGEN.push(
     } },
   { id: 'k30_050', burg: 30, kap: 135, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 6.2.1 f (modulare Multiplikation)',
     gen: (z) => {
-      const [n, e] = z.wahl([[55, 3], [77, 7], [65, 5], [91, 5]]), m = z.int(2, 12);
-      let c = 1;
+      const [n, e] = z.wahl([[55, 3], [77, 7], [65, 5], [91, 5]]), pot = (x) => { let r = 1; for (let i = 0; i < e; i++) r = (r * x) % n; return r; };
+      let m = z.int(2, 12), c = 1;
+      while (pot(m) === m) m = z.int(2, 12);   // c = m sähe aus wie „nicht verschlüsselt“
       const schritte = [];
       for (let i = 0; i < e; i++) { c = (c * m) % n; schritte.push(c); }
       return { frage: `Verschlüsseln Sie m = ${m} mit dem öffentlichen Schlüssel (e, n) = (${e}, ${n}): c = mᵉ mod n.`, antworten: [String(c)],
@@ -282,13 +283,13 @@ KERKER_FRAGEN.push(
   { id: 'k30_063', burg: 30, kap: 132, stufe: 2, art: 'zeile', frage: 'Grammatik S → xSy | z. Tippe den ersten falschen Ableitungsschritt an.',
     code: 'S\n⇒ xSy\n⇒ xxSy\n⇒ xxzy',
     fehler: [3], erkl: 'S → xSy ersetzt S durch xSy: xSy ⇒ x(xSy)y = xxSyy. Jede Anwendung setzt links ein x UND rechts ein y.', quelle: 'OPAL Abiturvorbereitung 5.1.1 e' },
-  { id: 'k30_064', burg: 30, kap: 135, stufe: 2, art: 'zeile', frage: 'RSA mit p = 5, q = 11 und e = 3. Tippe den fehlerhaften Schritt an.',
+  { id: 'k30_064', burg: 30, kap: 135, stufe: 2, art: 'zeile', frage: 'RSA mit p = 5, q = 11 und e = 3. Tippe den ersten fehlerhaften Schritt an.',
     code: 'n = p · q = 55\nφ(n) = (p − 1) · (q − 1) = 40\nd mit 3 · d mod 40 = 1: d = 13\nöffentlicher Schlüssel (3, 55), privater (13, 55)',
     fehler: [3], erkl: '3 · 13 = 39 ≡ 39 (mod 40), nicht 1. Richtig ist d = 27: 3 · 27 = 81 = 2 · 40 + 1.', quelle: 'OPAL Abiturvorbereitung 6.2.1' },
-  { id: 'k30_065', burg: 30, kap: 134, stufe: 2, art: 'zeile', frage: 'Die Unterklasse soll den Preis von der Oberklasse übernehmen. Beim Aufruf von e.gebuehr() gibt es einen AttributeError. Tippe die fehlerhafte Zeile an.',
-    code: 'class Kurs:\n    def __init__(self, preis):\n        self.preis = preis\n\nclass Einzel(Kurs):\n    def __init__(self, preis, lehrkraft):\n        self.lehrkraft = lehrkraft\n    def gebuehr(self):\n        return self.preis * 2',
-    fehler: [7], erkl: 'Der Konstruktor der Unterklasse ruft den der Oberklasse nicht auf – self.preis entsteht nie. Vor Zeile 7 gehört super().__init__(preis).', quelle: 'OPAL Abiturvorbereitung 4.1.3' },
-  { id: 'k30_066', burg: 30, kap: 132, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 5.1.1 a',
+  { id: 'k30_065', burg: 30, kap: 134, stufe: 2, art: 'zeile', frage: 'Die Unterklasse soll den Preis von der Oberklasse übernehmen. e = Einzel(30, "Frau Berger"): e.gebuehr() soll 60 liefern, gibt aber "Frau BergerFrau Berger" zurück. Tippe die fehlerhafte Zeile an.',
+    code: 'class Kurs:\n    def __init__(self, preis):\n        self.preis = preis\n\nclass Einzel(Kurs):\n    def __init__(self, preis, lehrkraft):\n        super().__init__(lehrkraft)\n        self.lehrkraft = lehrkraft\n    def gebuehr(self):\n        return self.preis * 2',
+    fehler: [7], erkl: 'Der Konstruktor der Oberklasse erwartet den Preis, bekommt aber die Lehrkraft – so landet der Name in self.preis. Richtig: super().__init__(preis).', quelle: 'OPAL Abiturvorbereitung 4.1.3' },
+  { id: 'k30_066', burg: 30, kap: 132, stufe: 1, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 5.1.1 a',
     bild: () => svgAutomat({ zustaende: ['q0', 'q1', 'q2', 'q3', 'q4'], start: 'q0', ende: ['q3'], delta: { q0: { k: 'q1', l: 'q4' }, q1: { k: 'q1', l: 'q2' }, q2: { k: 'q1', l: 'q3' }, q3: { k: 'q1', l: 'q3' }, q4: { k: 'q4', l: 'q4' } } }, { fang: 'q4' }),
     gen: (z) => {
       const d = { q0: { k: 'q1', l: 'q4' }, q1: { k: 'q1', l: 'q2' }, q2: { k: 'q1', l: 'q3' }, q3: { k: 'q1', l: 'q3' }, q4: { k: 'q4', l: 'q4' } };
@@ -313,4 +314,18 @@ KERKER_FRAGEN.push(
   { id: 'k30_070', burg: 30, kap: 135, stufe: 1, art: 'zeile', frage: 'Ermittelt werden die Netzdaten von 192.168.10.77/26. Tippe den fehlerhaften Schritt an.',
     code: '/26 → Maske 255.255.255.192\n77 AND 192 = 64 → Netzadresse 192.168.10.64\nBlockgröße 2⁶ = 64 → Broadcast 192.168.10.127\nHostadressen: 2⁶ = 64',
     fehler: [4], erkl: 'Netz- und Broadcast-Adresse bekommt kein Rechner: 2⁶ − 2 = 62 Hostadressen.', quelle: 'OPAL Abiturvorbereitung 6.1.4 a, Prüfungssaal jf1' },
+
+  // ---------- Ergänzung 2026-12-27: Grundlagen der Rekursion (Stufe 1 vor dem doppelten Aufruf in k30_010) ----------
+  { id: 'k30_071', burg: 30, kap: 131, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 2.2 (Grundlage Rekursion)',
+    code: 'def s(n):\n    if n == 0:\n        return 0\n    return n + s(n - 1)',
+    gen: (z) => {
+      const n = z.int(3, 7), summe = (n * (n + 1)) / 2, kette = Array.from({ length: n }, (_, i) => n - i);
+      return { frage: `Was gibt print(s(${n})) aus?`, antworten: [String(summe)], erkl: `Abstieg bis s(0) = 0, im Aufstieg wird addiert: ${kette.join(' + ')} + 0 = ${summe}.` };
+    } },
+  { id: 'k30_072', burg: 30, kap: 131, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 2.3.2 (Grundlage Aufrufe zählen)',
+    code: 'def s(n):\n    if n == 0:\n        return 0\n    return n + s(n - 1)',
+    gen: (z) => {
+      const n = z.int(3, 9);
+      return { frage: `Wie viele Aufrufe von s entstehen beim Aufruf s(${n}) – der erste Aufruf zählt mit?`, antworten: [String(n + 1)], erkl: `s(${n}), s(${n - 1}), …, s(0): ${n + 1} Aufrufe. Bei nur einem rekursiven Aufruf entsteht eine Kette, kein Baum – O(n).` };
+    } },
 );

@@ -205,9 +205,27 @@ document.addEventListener('keydown', (ev) => {
 });
 
 // Lernkarte: höchstens 3 Sätze, optional ein kurzes Beispiel
+// m.befehle = [[Schreibweise, Bedeutung] …]; m.probe = 🔮 kleine Vorhersagefrage (einfuehrung.js): kostet nichts, hilft nur beim Verstehen
+const merkeBefehle = (m) => (m.befehle ? `<table class="merkbefehle">${m.befehle.map(([b, t]) => `<tr><td><code>${esc(b)}</code></td><td>${esc(t)}</td></tr>`).join('')}</table>` : '');
 function lernkarte(m, fn) {
-  karte(`<h2>${esc(m.titel)}</h2><p>${esc(m.text)}</p>${m.code ? `<pre class="mono">${esc(m.code)}</pre>` : ''}${m.echt ? `<p class="hinweis">🌍 ${esc(m.echt)}</p>` : ''}`,
+  const p = m.probe;
+  karte(`<h2>${esc(m.titel)}</h2><p>${esc(m.text)}</p>${m.code ? `<pre class="mono">${esc(m.code)}</pre>` : ''}${merkeBefehle(m)}${m.echt ? `<p class="hinweis">🌍 ${esc(m.echt)}</p>` : ''}
+    ${p ? `<div class="probe"><b>🔮 Sag voraus</b>${p.code ? `<pre class="mono">${esc(p.code)}</pre>` : ''}<p>${esc(p.frage)}</p><div class="probeopt"></div><div class="probeerg" aria-live="polite"></div></div>` : ''}`,
     [{ label: 'Verstanden', fn }]);
+  if (!p) return;
+  const box = $('.probeopt'), erg = $('.probeerg');
+  // Reihenfolge gemischt (die richtige Antwort steht in den Daten vorn)
+  for (const j of p.optionen.map((_, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) {
+    const b = document.createElement('button');
+    b.className = 'btn leise'; b.textContent = figurText(p.optionen[j]);
+    b.onclick = () => {
+      if (j) { b.disabled = true; b.classList.add('falsch'); erg.textContent = '🤔 Noch nicht – lies die Karte noch einmal und versuch es wieder.'; return; }
+      for (const x of box.children) x.disabled = true;
+      b.classList.add('richtig');
+      erg.textContent = figurText(`✅ Genau! ${p.erkl}`);
+    };
+    box.appendChild(b);
+  }
 }
 
 let toastT = 0;

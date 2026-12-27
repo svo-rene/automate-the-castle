@@ -6,7 +6,7 @@
 KERKER_FRAGEN.push(
   // ---------- Kapitel 100: Zahlen im Rechner ----------
   { id: 'k28_001', burg: 28, kap: 100, stufe: 1, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB1 1.1 Zahlenformate',
-    gen: (z) => { const n = z.int(20, 250); return { frage: `Wandle die Dezimalzahl ${n} in eine Binärzahl um.`, antworten: [n.toString(2)], erkl: `${n} = ${n.toString(2)}₂ (fortlaufend durch 2 teilen, Reste von unten nach oben lesen).` }; } },
+    gen: (z) => { const n = z.int(20, 250); return { frage: `Wandle die Dezimalzahl ${n} in eine Binärzahl um.`, antworten: [n.toString(2), n.toString(2).padStart(8, '0')], erkl: `${n} = ${n.toString(2)}₂ (fortlaufend durch 2 teilen, Reste von unten nach oben lesen).` }; } },
   { id: 'k28_002', burg: 28, kap: 100, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB1 1.1, Abiturvorbereitung 1.1.4 a',
     gen: (z) => {
       const n = z.int(16, 255), h = n.toString(16).toUpperCase().padStart(2, '0');
@@ -57,7 +57,7 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const k = z.int(1, 255), b = k.toString(2).padStart(8, '0'), w = k / 16;
       return { frage: `Festkommazahl ohne Vorzeichen mit 4 Bit vor und 4 Bit nach dem Komma: Welchen Wert hat ${b.slice(0, 4)} ${b.slice(4)}?`, antworten: [String(w)],
-        erkl: `Ganzzahlteil ${b.slice(0, 4)} = ${Math.floor(w)}, Bruchteil ${b.slice(4)} mit den Stellenwerten ½, ¼, ⅛, 1/16 = ${(k % 16) / 16}. Zusammen ${String(w).replace('.', ',')}.` };
+        erkl: `Ganzzahlteil ${b.slice(0, 4)} = ${Math.floor(w)}, Bruchteil ${b.slice(4)} mit den Stellenwerten ½, ¼, ⅛, 1/16 = ${String((k % 16) / 16).replace('.', ',')}. Zusammen ${String(w).replace('.', ',')}.` };
     } },
   { id: 'k28_011', burg: 28, kap: 100, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB1 1.3, Abiturvorbereitung 1.1.4 c',
     gen: (z) => {
@@ -99,7 +99,7 @@ KERKER_FRAGEN.push(
   { id: 'k28_018', burg: 28, kap: 101, stufe: 1, art: 'zuordnen', frage: 'Wie viele Byte braucht das Zeichen in UTF-8? Ordne zu.',
     paare: [['A', '1 Byte'], ['ü', '2 Byte'], ['€', '3 Byte'], ['😀', '4 Byte']],
     erkl: 'UTF-8 speichert Zeichen bis U+007F (ASCII) in 1 Byte, bis U+07FF in 2 Byte, bis U+FFFF in 3 Byte, darüber (z. B. Emojis) in 4 Byte.', quelle: 'OPAL LB1 1.4 Zeichenkodierung' },
-  { id: 'k28_019', burg: 28, kap: 101, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 1.1.11 c',
+  { id: 'k28_019', burg: 28, kap: 162, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 1.1.11 c',
     gen: (z) => {
       const t = z.wahl(['Grüße aus Dresden', 'Bäckerei Kornblume', 'Preis: 5 €', 'Ölwechsel', 'Straße']);
       return { frage: `Wie viele Byte belegt „${t}“ in UTF-32?`, antworten: [String(4 * [...t].length)],
@@ -203,7 +203,7 @@ KERKER_FRAGEN.push(
       return { frage: `In einem Addierwerk aus ${n} hintereinandergeschalteten Volladdierern läuft der Übertrag im ungünstigsten Fall durch alle Stellen. Ein Volladdierer braucht 0,2 ns, bis sein Übertrag stabil ist. Wie viele ns dauert die Addition höchstens?`, antworten: [String(t)],
         erkl: `${n} · 0,2 ns = ${String(t).replace('.', ',')} ns – jede Stufe muss auf den Übertrag der vorigen warten.` };
     } },
-  { id: 'k28_045', burg: 28, kap: 103, stufe: 3, art: 'eingabe', zahl: true, tol: 1, frage: 'Eine 64-Bit-Addition mit Ripple-Carry dauert 64 · 0,2 ns = 12,8 ns. Ein Prozessor taktet mit 3 GHz. Etwa wie viele Takte dauert diese Addition?',
+  { id: 'k28_045', burg: 28, kap: 164, stufe: 3, art: 'eingabe', zahl: true, tol: 1, frage: 'Eine 64-Bit-Addition mit Ripple-Carry dauert 64 · 0,2 ns = 12,8 ns. Ein Prozessor taktet mit 3 GHz. Etwa wie viele Takte dauert diese Addition?',
     antworten: ['38'], erkl: 'Taktdauer = 1 / 3 GHz ≈ 0,33 ns. 12,8 ns : 0,33 ns ≈ 38 Takte – viel zu langsam. Echte Prozessoren nutzen deshalb schnellere Addierwerke.', quelle: 'OPAL LB1 6.2 Übungsstunde, Station 3.5' },
   { id: 'k28_046', burg: 28, kap: 103, stufe: 3, art: 'wahl', frage: 'Ein Antrag im Schülerrat ist angenommen, wenn mindestens zwei von drei Mitgliedern A, B, C mit Ja stimmen. Ein Mitschüler schlägt J = (A ∨ B) ∧ C vor. Beurteile.',
     optionen: ['Falsch: Bei A = B = 1, C = 0 müsste J = 1 sein, die Schaltung liefert 0', 'Richtig, die Schaltung ist gleichwertig zur Mehrheitsfunktion', 'Falsch: Bei A = B = C = 1 liefert sie 0', 'Falsch: Bei A = B = 0, C = 1 liefert sie 1'],
@@ -212,9 +212,9 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const d = [z.int(0, 1), z.int(0, 1), z.int(0, 1)], p = d[0] ^ d[1] ^ d[2];
       return { frage: `Ein Sender hängt an die Datenbits D2 D1 D0 = ${d.join('')} ein Prüfbit P an, sodass die Anzahl der Einsen in allen vier Bits gerade ist. Welchen Wert hat P?`, antworten: [String(p)],
-        erkl: `Die Datenbits enthalten ${d[0] + d[1] + d[2]} Einsen. P = D2 ⊕ D1 ⊕ D0 = ${p}.` };
+        erkl: `Anzahl der Einsen in den Datenbits: ${d[0] + d[1] + d[2]}. P = D2 ⊕ D1 ⊕ D0 = ${p}.` };
     } },
-  { id: 'k28_048', burg: 28, kap: 103, stufe: 2, art: 'eingabe', zahl: true, frage: 'Es gibt nur NAND-Gatter. Wie viele braucht man mindestens für ein ODER-Gatter mit den Eingängen A und B?',
+  { id: 'k28_048', burg: 28, kap: 103, stufe: 3, art: 'eingabe', zahl: true, frage: 'Ein NAND-Gatter ist ein UND mit negiertem Ausgang: ¬(A ∧ B). Es gibt nur NAND-Gatter. Wie viele braucht man mindestens für ein ODER-Gatter mit den Eingängen A und B?',
     antworten: ['3'],
     erkl: 'De Morgan: A ∨ B = ¬(¬A ∧ ¬B). Je ein NAND mit verbundenen Eingängen bildet ¬A und ¬B, ein drittes NAND verknüpft sie.', quelle: 'OPAL Abiturvorbereitung 1.1.7 b' },
 
@@ -238,7 +238,7 @@ KERKER_FRAGEN.push(
     erkl: 'Hohe Feuchte allein reicht bei Regen nicht. Bei R = 1 ist der zweite Term 0, es bleibt W ∧ ¬S. Bei Sturm bleibt das Fenster in jedem Fall zu.', quelle: 'OPAL Abiturvorbereitung 1.1.2 e' },
 
   // ---------- Kapitel 104: Der Rechner ----------
-  { id: 'k28_054', burg: 28, kap: 104, stufe: 1, art: 'luecke', frage: 'Ergänze die drei Teile des Bussystems.',
+  { id: 'k28_054', burg: 28, kap: 164, stufe: 1, art: 'luecke', frage: 'Ergänze die drei Teile des Bussystems.',
     text: 'Über den {} wird gesagt, welche Speicherzelle gemeint ist. Über den {} wird der Wert transportiert. Über den {} laufen Kommandos wie „lesen“ oder „schreiben“.',
     luecken: [['Adressbus'], ['Datenbus'], ['Steuerbus']], woerter: ['Adressbus', 'Datenbus', 'Steuerbus', 'Befehlszähler'],
     erkl: 'Adressbus: welche Zelle. Datenbus: der Wert (oder Befehl). Steuerbus: was passieren soll (Lesen/Schreiben, Takt). Der Befehlszähler ist ein Register, keine Leitung.', quelle: 'OPAL Abiturvorbereitung 1.1.8 a, LB1 4.1' },
@@ -255,8 +255,8 @@ KERKER_FRAGEN.push(
   { id: 'k28_057', burg: 28, kap: 104, stufe: 3, art: 'wahl', frage: 'Akkumulator-Maschine (JZ = springe, wenn Akku = 0). Zelle 20 enthält 10, Zelle 21 enthält 3. Der Akku kann hier beliebig große und negative Zahlen speichern (kein Überlauf). Was passiert?',
     code: '00 LOAD 20\n01 JZ 05\n02 SUB 21\n03 JMP 01\n04 HLT\n05 HLT',
     optionen: ['Es hält nie an, weil der Akku nie genau 0 wird', 'Es hält nach 3 Durchläufen mit Akku = 1 an', 'Es hält nach 4 Durchläufen mit Akku = 0 an', 'Es hält sofort an, weil 10 nicht 0 ist'],
-    erkl: 'Der Akku geht 10, 7, 4, 1, −2 … – die Terminierung ist verletzt. JZ springt nur bei genau 0. Bei 12 statt 10 würde SUB viermal ausgeführt und das Programm hielte – mit 10 springt der Akku über die 0 hinweg. (Mit einem 8-Bit-Akku wie in Aufgabe 4.1.7 würde er nach 174 Subtraktionen durch den Überlauf doch 0 erreichen.)', quelle: 'OPAL LB1 4.1, Abiturvorbereitung 2.3 (Algorithmeneigenschaften)' },
-  { id: 'k28_058', burg: 28, kap: 104, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 1.1.8 c',
+    erkl: 'Der Akku geht 10, 7, 4, 1, −2 … – die Terminierung ist verletzt. JZ springt nur bei genau 0. Bei 12 statt 10 würde SUB viermal ausgeführt und das Programm hielte – mit 10 springt der Akku über die 0 hinweg. (Mit einem 8-Bit-Akku würde er nach 174 Subtraktionen durch den Überlauf doch 0 erreichen.)', quelle: 'OPAL LB1 4.1, Abiturvorbereitung 2.3 (Algorithmeneigenschaften)' },
+  { id: 'k28_058', burg: 28, kap: 164, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Abiturvorbereitung 1.1.8 c',
     gen: (z) => {
       const n = z.int(16, 24);
       return { frage: `Ein Adressbus ist ${n} Bit breit, jede Adresse steht für 1 Byte. Wie viele KiB kann der Prozessor höchstens direkt ansprechen?`, antworten: [String(2 ** n / 1024)],
@@ -273,7 +273,7 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const f = z.wahl([2, 2.5, 4]), p = z.int(2, 8), w = z.wahl([50, 60, 80, 100]), t = Math.round((1 / f + (p / 100) * w) * 1000) / 1000;
       return { frage: `Prozessor mit ${String(f).replace('.', ',')} GHz: Ein Befehl braucht 1 Takt, wenn seine Daten im Cache liegen. Bei ${p} % der Befehle liegen sie nicht im Cache, dann wartet er zusätzlich ${w} ns. Wie lange dauert ein Befehl im Mittel (in ns)?`, antworten: [String(t)],
-        erkl: `Mittlere Zeit = Taktdauer + Anteil der Fehlzugriffe · Wartezeit = ${String(1 / f).replace('.', ',')} + ${p / 100} · ${w} = ${String(t).replace('.', ',')} ns.` };
+        erkl: `Mittlere Zeit = Taktdauer + Anteil der Fehlzugriffe · Wartezeit = ${String(1 / f).replace('.', ',')} + ${String(p / 100).replace('.', ',')} · ${w} = ${String(t).replace('.', ',')} ns.` };
     } },
   { id: 'k28_062', burg: 28, kap: 164, stufe: 3, art: 'wahl', frage: 'Ein Händler wirbt: „4 GHz statt 2 GHz – doppelt so schnell!“ Das Programm muss oft auf Daten aus dem Arbeitsspeicher warten. Beurteile.',
     optionen: ['Stimmt nicht: Die Wartezeit auf den Speicher bleibt gleich', 'Stimmt immer, die Laufzeit halbiert sich bei doppeltem Takt', 'Stimmt, mit großem Cache wird es sogar mehr als doppelt so schnell', 'Stimmt nicht, ein höherer Takt macht Programme langsamer'],

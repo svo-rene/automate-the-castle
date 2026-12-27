@@ -100,13 +100,13 @@ KERKER_FRAGEN.push(
     } },
   { id: 'k29_025', burg: 29, kap: 123, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB7 7.6, Abiturvorbereitung 6.1.4 a',
     gen: (z) => {
-      const p = z.int(24, 30), a = [z.wahl([10, 172, 192]), z.int(0, 255), z.int(0, 255), z.int(1, 254)], blk = 2 ** (32 - p), n = Math.floor(a[3] / blk) * blk;
+      const p = z.int(24, 30), blk = 2 ** (32 - p), n = z.int(0, 256 / blk - 1) * blk, a = [z.wahl([10, 172, 192]), z.int(0, 255), z.int(0, 255), n + z.int(1, blk - 2)];
       return { frage: `Ein Rechner hat die Adresse ${a.join('.')}/${p}. Wie lautet die Netzadresse?`, antworten: [`${a[0]}.${a[1]}.${a[2]}.${n}`],
         erkl: `/${p} → Blöcke zu 2^${32 - p} = ${blk} Adressen im letzten Byte. Das Vielfache von ${blk} direkt unter ${a[3]} ist ${n} (= IP AND Maske).` };
     } },
   { id: 'k29_026', burg: 29, kap: 123, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB7 7.6, Abiturvorbereitung 6.1.4 a',
     gen: (z) => {
-      const p = z.int(24, 30), a = [z.wahl([10, 172, 192]), z.int(0, 255), z.int(0, 255), z.int(1, 254)], blk = 2 ** (32 - p), n = Math.floor(a[3] / blk) * blk;
+      const p = z.int(24, 30), blk = 2 ** (32 - p), n = z.int(0, 256 / blk - 1) * blk, a = [z.wahl([10, 172, 192]), z.int(0, 255), z.int(0, 255), n + z.int(1, blk - 2)];
       return { frage: `Ein Rechner hat die Adresse ${a.join('.')}/${p}. Wie lautet die Broadcast-Adresse seines Netzes?`, antworten: [`${a[0]}.${a[1]}.${a[2]}.${n + blk - 1}`],
         erkl: `Netzadresse ${a[0]}.${a[1]}.${a[2]}.${n}, Blockgröße ${blk}. Die letzte Adresse des Blocks ist die Broadcast-Adresse: ${n} + ${blk} − 1 = ${n + blk - 1}.` };
     } },
@@ -123,14 +123,14 @@ KERKER_FRAGEN.push(
       return { frage: `Ein Subnetz soll ${g} Geräte und zusätzlich das Gateway aufnehmen. Welche Präfixlänge ist die größte, die noch reicht? (nur die Zahl, z. B. 26)`, antworten: [String(32 - h)],
         erkl: `Bedarf ${b} Adressen. Kleinstes h mit 2^h − 2 ≥ ${b}: h = ${h} (${2 ** h - 2} Hosts), also /${32 - h}. Mit /${33 - h} wären es nur ${2 ** (h - 1) - 2}.` };
     } },
-  { id: 'k29_030', burg: 29, kap: 123, stufe: 3, art: 'eingabe', frage: 'Fortsetzung: Die Subnetze werden vom größten zum kleinsten lückenlos ab 10.20.30.0 vergeben (Bedarf 51, 26, 13). Welche Broadcast-Adresse hat das kleinste Subnetz?',
+  { id: 'k29_030', burg: 29, kap: 123, stufe: 3, art: 'eingabe', frage: 'Drei Subnetze brauchen 51, 26 und 13 Adressen (Gateway schon mitgezählt). Sie werden vom größten zum kleinsten lückenlos ab 10.20.30.0 vergeben. Welche Broadcast-Adresse hat das kleinste Subnetz?',
     antworten: ['10.20.30.111'], erkl: '10.20.30.0/26 (0–63), 10.20.30.64/27 (64–95), 10.20.30.96/28 (96–111). Frei bleibt alles ab 10.20.30.112.', quelle: 'OPAL Abiturvorbereitung 6.1.1 d, 6.1.3 a' },
   { id: 'k29_031', burg: 29, kap: 123, stufe: 2, art: 'wahl', frage: 'Zwei Router werden über eine Funkstrecke verbunden. Warum ist /30 das kleinste passende Netz? (Rechne mit 2ʰ − 2 Hostadressen.)',
     optionen: ['/30 hat genau 2 Hostadressen, /31 hätte keine', 'Weil Router grundsätzlich immer ein /30 brauchen', '/30 hat 30 Hostadressen, das reicht für viele Router', 'Weil /32 nicht erlaubt ist und /31 zu groß wäre'],
     erkl: '/30 hat 4 Adressen, davon 2 Hostadressen – genau die zwei Router. /31 ließe nach Abzug von Netz- und Broadcast-Adresse keine übrig. Vergleiche 2ʰ − 2 für h = 1 (0 Hosts) und h = 2 (2 Hosts). (In der Praxis erlaubt RFC 3021 /31 als Sonderfall für Punkt-zu-Punkt-Strecken.)', quelle: 'OPAL Abiturvorbereitung 6.1.4 b' },
   { id: 'k29_032', burg: 29, kap: 123, stufe: 3, art: 'wahl', frage: 'Ein Helfer sagt: „Im Netz 10.30.4.0/23 bekommen alle 512 Kassen-Tablets eine eigene Adresse.“ Im Netz gibt es außerdem einen Router. Prüfe die Aussage.',
     optionen: ['Falsch: Es passen nur 509 Tablets', 'Richtig, /23 hat genau 512 Adressen', 'Falsch, /23 hat nur 254 Hostadressen', 'Falsch, /23 hat 1024 Adressen, es passen mehr'],
-    erkl: '/23 hat 512 Adressen, davon 510 Hostadressen, eine braucht der Router: 509 Tablets (10.30.4.1 bis 10.30.5.254). Bei /23 reicht der Hostanteil ins dritte Byte: 9 Hostbits, 2⁹ = 512 Adressen. Netz- und Broadcast-Adresse sowie der Router fallen weg.', quelle: 'OPAL Abiturvorbereitung 6.1.4 c' },
+    erkl: '/23 hat 512 Adressen, davon 510 Hostadressen (10.30.4.1 bis 10.30.5.254). Eine davon braucht der Router: 509 Tablets. Bei /23 reicht der Hostanteil ins dritte Byte: 9 Hostbits, 2⁹ = 512 Adressen. Netz- und Broadcast-Adresse sowie der Router fallen weg.', quelle: 'OPAL Abiturvorbereitung 6.1.4 c' },
   { id: 'k29_033', burg: 29, kap: 123, stufe: 3, art: 'wahl', frage: 'Ein DNS-Server 10.40.3.2 hat versehentlich die Maske 255.255.0.0 statt 255.255.255.0. Er kann seinen Router 10.40.3.1 anpingen, ein Büro-Notebook 10.40.1.3 aber nicht. Erkläre.',
     optionen: ['Mit /16 hält er 10.40.1.3 für lokal und fragt per ARP', 'Der Router blockiert grundsätzlich alle Pings aus dem DNS-Netz', 'Die Maske spielt keine Rolle, das Kabel zum Büro ist defekt', 'Er hat das falsche Standardgateway eingetragen'],
     erkl: 'Im eigenen Segment antwortet auf die ARP-Anfrage niemand. Ein Host entscheidet mit IP AND Maske, ob das Ziel lokal ist. Für den Router 10.40.3.1 stimmt die Entscheidung zufällig trotzdem.', quelle: 'OPAL Abiturvorbereitung 6.1.2 g' },
@@ -180,7 +180,7 @@ KERKER_FRAGEN.push(
     erkl: 'Die IP-Adresse bestimmt den Rechner, der Port das Programm auf diesem Rechner.', quelle: 'OPAL LB7 7.10 Anwendungsschicht' },
   { id: 'k29_045', burg: 29, kap: 125, stufe: 1, art: 'mehr', frage: 'Kreuze alle Eigenschaften von TCP an.',
     optionen: ['verbindungsorientiert', 'Drei-Wege-Handshake beim Verbindungsaufbau', 'Bestätigungen und erneutes Senden verlorener Daten', 'verbindungslos', 'keine Bestätigungen'], richtig: [0, 1, 2],
-    erkl: 'Die beiden letzten Eigenschaften gehören zu UDP: schlank, ohne Bestätigung und ohne Neusenden.', quelle: 'OPAL LB7 7.9 TCP und UDP' },
+    erkl: '„verbindungslos“ und „keine Bestätigungen“ gehören zu UDP: schlank, ohne Bestätigung und ohne Neusenden.', quelle: 'OPAL LB7 7.9 TCP und UDP' },
   { id: 'k29_046', burg: 29, kap: 125, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB7 7.9 Drei-Wege-Handshake',
     gen: (z) => { const x = z.int(100, 9000); return { frage: `Ein Client sendet beim Verbindungsaufbau SYN mit Seq = ${x}. Welche Ack-Nummer steht im SYN-ACK des Servers?`, antworten: [String(x + 1)], erkl: `Das SYN zählt wie ein Byte. Der Server bestätigt mit Ack = ${x} + 1 = ${x + 1} (nächstes erwartetes Byte).` }; } },
   { id: 'k29_047', burg: 29, kap: 125, stufe: 3, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB7 7.9 Sequenz- und Bestätigungsnummern',
@@ -226,12 +226,12 @@ KERKER_FRAGEN.push(
     fehler: [3], erkl: ':: darf nur einmal vorkommen – sonst wüsste man nicht, wie viele Nullgruppen an welcher Stelle fehlen. 2001:db8::42:0:0:1 ist richtig.', quelle: 'OPAL LB7 7.5 IPv6-Grundlagen' },
   { id: 'k29_056', burg: 29, kap: 123, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB7 7.5 IPv6-Grundlagen',
     gen: (z) => { const p = z.wahl([48, 52, 56, 60]); return { frage: `Ein Anbieter vergibt ein /${p}-Präfix. Wie viele /64-Netze lassen sich daraus bilden?`, antworten: [String(2 ** (64 - p))], erkl: `Zwischen /${p} und /64 liegen ${64 - p} Bit: 2^${64 - p} = ${2 ** (64 - p)} Netze. Die letzten 64 Bit sind die Interface-ID.` }; } },
-  { id: 'k29_057', burg: 29, kap: 123, stufe: 2, art: 'zeile', frage: 'Gesucht ist die Netzadresse von 172.16.45.13/20. Tippe den fehlerhaften Schritt an.',
+  { id: 'k29_057', burg: 29, kap: 123, stufe: 2, art: 'zeile', frage: 'Gesucht ist die Netzadresse von 172.16.45.13/20. Tippe den ersten fehlerhaften Schritt an.',
     code: '/20 → Maske 255.255.240.0\ndrittes Byte: 45 AND 240 = 44\nviertes Byte: 13 AND 0 = 0\nNetzadresse: 172.16.44.0',
     fehler: [2], erkl: '45 = 0010 1101 und 240 = 1111 0000. AND lässt nur das obere Halbbyte stehen: 0010 0000 = 32. Die Netzadresse ist 172.16.32.0 (typischer Fehler: nur die letzten Bits „abschneiden“ wie beim Abrunden auf 4).', quelle: 'OPAL LB7 7.6 Subnetting' },
 
   // ---------- Ergänzungen 2026-11-14: weitere Fehler-finden-Aufgaben (Botenturm id2, id5, ie2, if2) ----------
-  { id: 'k29_058', burg: 29, kap: 123, stufe: 1, art: 'zeile', frage: 'Gesucht ist die Broadcast-Adresse von 192.168.10.77/27. Tippe den fehlerhaften Schritt an.',
+  { id: 'k29_058', burg: 29, kap: 123, stufe: 2, art: 'zeile', frage: 'Gesucht ist die Broadcast-Adresse von 192.168.10.77/27. Tippe den fehlerhaften Schritt an.',
     code: '/27 → Maske 255.255.255.224\nviertes Byte: 77 AND 224 = 64 → Netz 192.168.10.64\nBlockgröße 2⁵ = 32\nBroadcast: 64 + 32 = 192.168.10.96',
     fehler: [4], erkl: 'Die Broadcast-Adresse ist die LETZTE Adresse des Blocks: 64 + 32 − 1 = 95. 192.168.10.96 ist schon die Netzadresse des nächsten Blocks.', quelle: 'OPAL LB7 7.6 Subnetting, Botenturm id5' },
   { id: 'k29_059', burg: 29, kap: 123, stufe: 2, art: 'zeile', frage: 'ip_zu_zahl("0.0.1.0") soll 256 liefern, gibt aber 10 zurück. Tippe die fehlerhafte Zeile an.',
@@ -243,4 +243,12 @@ KERKER_FRAGEN.push(
   { id: 'k29_061', burg: 29, kap: 125, stufe: 2, art: 'zeile', frage: 'Drei-Wege-Handshake und erstes Datensegment. Tippe die Zeile mit der falschen Nummer an.',
     code: 'Client → Server: SYN, Seq = 500\nServer → Client: SYN-ACK, Seq = 9000, Ack = 501\nClient → Server: ACK, Seq = 501, Ack = 9000\nClient → Server: 200 Byte Daten, Seq = 501',
     fehler: [3], erkl: 'Auch das SYN des Servers zählt wie ein Byte: Der Client bestätigt mit Ack = 9000 + 1 = 9001.', quelle: 'OPAL LB7 7.9.2 Drei-Wege-Handshake, Botenturm if2' },
+
+  // ---------- Ergänzung 2026-12-27: leichte Vorstufe zu k29_025 (Grenze genau zwischen zwei Bytes) ----------
+  { id: 'k29_062', burg: 29, kap: 123, stufe: 1, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB7 7.6 Subnetting (Grundlage)',
+    gen: (z) => {
+      const a = z.int(1, 250), b = z.int(1, 250), h = z.int(2, 250), p = z.wahl([16, 24]), netz = p === 24 ? `10.${a}.${b}.0` : `10.${a}.0.0`;
+      return { frage: `Ein Rechner hat die Adresse 10.${a}.${b}.${h}/${p}. Wie lautet die Netzadresse?`, antworten: [netz],
+        erkl: `/${p} → die ersten ${p / 8} Bytes sind der Netzanteil und bleiben stehen, im Hostanteil wird alles 0: ${netz}.` };
+    } },
 );

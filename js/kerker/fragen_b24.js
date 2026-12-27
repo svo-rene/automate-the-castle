@@ -12,7 +12,7 @@ KERKER_FRAGEN.push(
       const [a, b, c, d] = z.mische([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
       const r = [c, d, b];
       return { frage: `Ein Stapel ist leer. Nacheinander: push(${a}), push(${b}), push(${c}), pop(), push(${d}), pop(), pop(). Welche Werte liefern die drei pop()-Aufrufe? (Schreibweise: 1, 2, 3)`,
-        antworten: [r.join(', '), r.join(',')],
+        antworten: [r.join(', '), r.join(','), r.join('')],
         erkl: `LIFO: pop() nimmt immer das zuletzt aufgelegte Element. Zuerst ${c}, dann das neu aufgelegte ${d}, dann ${b}. Übrig bleibt nur ${a}.` };
     } },
   { id: 'k24_002', burg: 24, kap: 60, stufe: 1, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 2/3 3.2 Queue; 3.8 Kurz geprüft 3',
@@ -96,7 +96,7 @@ KERKER_FRAGEN.push(
       const r = [x, a, c, y];
       return { frage: `Die Liste p sieht aus wie im Bild. Danach: p.insert_at_start(${x}), p.append(${y}), p.delete(${b}). Gib alle Werte ab head an (Schreibweise: 1, 2, 3).`,
         bild: () => svgKette([a, b, c]),
-        antworten: [r.join(', '), r.join(',')], erkl: `insert_at_start stellt ${x} vor den Kopf, append hängt ${y} hinten an, delete entfernt ${b}: ${r.join(' → ')} → None.` };
+        antworten: [r.join(', '), r.join(','), r.join('')], erkl: `insert_at_start stellt ${x} vor den Kopf, append hängt ${y} hinten an, delete entfernt ${b}: ${r.join(' → ')} → None.` };
     } },
 
   // ---------------------------------------------------------------------------------------------
@@ -122,10 +122,10 @@ KERKER_FRAGEN.push(
       const pre = (n) => (n ? [n[0], ...pre(n[1]), ...pre(n[2])] : []);
       const post = (n) => (n ? [...post(n[1]), ...post(n[2]), n[0]] : []);
       const level = (n) => { const q = [n], e = []; while (q.length) { const k = q.shift(); if (!k) continue; e.push(k[0]); q.push(k[1], k[2]); } return e; };
-      const [name, f, wie] = z.wahl([['Pre-Order', pre, 'Knoten – links – rechts'], ['Post-Order', post, 'links – rechts – Knoten'], ['Level-Order', level, 'Ebene für Ebene, jeweils von links nach rechts']]);
+      const [name, f, wie] = z.wahl([['Preorder', pre, 'Knoten – links – rechts'], ['Postorder', post, 'links – rechts – Knoten'], ['Levelorder', level, 'Ebene für Ebene, jeweils von links nach rechts']]);
       const s = f(r);
       return { frage: `Gib die ${name} des binären Suchbaums an (Schreibweise: 1, 2, 3).`, bild: () => svgBaum(r),
-        antworten: [s.join(', '), s.join(',')], erkl: `${name}: ${wie}. Ergebnis: ${s.join(', ')}.` };
+        antworten: [s.join(', '), s.join(','), s.join('')], erkl: `${name}: ${wie}. Ergebnis: ${s.join(', ')}.` };
     } },
   { id: 'k24_020', burg: 24, kap: 61, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL 3.5 Binärbaum; Abiturvorbereitung 3.2.1 b und 3.2.4',
     gen: (z) => {
@@ -153,8 +153,8 @@ KERKER_FRAGEN.push(
         antworten: [String(n)], erkl: `Die Suche läuft denselben Weg wie das Einfügen: ab der Wurzel kleiner → links, größer → rechts, bis ${ziel} gefunden ist – ${n} Vergleiche, höchstens einer je Ebene.` };
     } },
   { id: 'k24_023', burg: 24, kap: 61, stufe: 1, art: 'zuordnen', frage: 'Ordne jeder Traversierung die Anwendung zu, für die sie passt.',
-    paare: [['Pre-Order', 'Inhaltsverzeichnis: Überschrift vor den Unterkapiteln'], ['In-Order', 'Suchbaum aufsteigend sortiert ausgeben'], ['Post-Order', 'Ordnergröße: erst alle Unterordner, dann der Ordner'], ['Level-Order', 'Ebene für Ebene mit einer Schlange']],
-    erkl: 'Pre: Knoten zuerst. In: links – Knoten – rechts, beim Suchbaum sortiert. Post: Knoten nach seinen Kindern. Level-Order arbeitet mit einer Warteschlange wie die Breitensuche.', quelle: 'OPAL 3.6 Praxisbezug; Abiturvorbereitung 3.2.7 c, d' },
+    paare: [['Preorder', 'Inhaltsverzeichnis: Überschrift vor den Unterkapiteln'], ['Inorder', 'Suchbaum aufsteigend sortiert ausgeben'], ['Postorder', 'Ordnergröße: erst alle Unterordner, dann der Ordner'], ['Levelorder', 'Ebene für Ebene mit einer Schlange']],
+    erkl: 'Pre: Knoten zuerst. In: links – Knoten – rechts, beim Suchbaum sortiert. Post: Knoten nach seinen Kindern. Levelorder arbeitet mit einer Warteschlange wie die Breitensuche.', quelle: 'OPAL 3.6 Praxisbezug; Abiturvorbereitung 3.2.7 c, d' },
   { id: 'k24_024', burg: 24, kap: 61, stufe: 2, art: 'luecke', frage: 'Ergänze die rekursive Hilfsmethode, die die Höhe wie im Kurs berechnet (nur Wurzel = 0).',
     text: 'def __hoehe(self, knoten):\n    if knoten is None:\n        return {}\n    return 1 + {}(self.__hoehe(knoten.left), self.__hoehe(knoten.right))',
     luecken: [['-1'], ['max']], woerter: ['-1', '0', '1', 'max', 'min', 'sum'],
@@ -162,7 +162,7 @@ KERKER_FRAGEN.push(
   { id: 'k24_025', burg: 24, kap: 61, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL 3.6 Kurz geprüft 3',
     gen: (z) => {
       const n = z.int(3, 15);
-      return { frage: `in_order(knoten) ruft sich für knoten.links und knoten.rechts auf – auch wenn dort None steht. Wie oft wird in_order insgesamt aufgerufen, wenn der Baum ${n} Knoten hat?`,
+      return { frage: `in_order(knoten) ruft sich für knoten.left und knoten.right auf – auch wenn dort None steht. Wie oft wird in_order insgesamt aufgerufen, wenn der Baum ${n} Knoten hat?`,
         antworten: [String(2 * n + 1)], erkl: `Ein Aufruf je Knoten (${n}) plus je ein Aufruf für jeden leeren Platz. Ein Binärbaum mit n Knoten hat n + 1 leere Plätze: ${n} + ${n + 1} = ${2 * n + 1}.` };
     } },
   { id: 'k24_026', burg: 24, kap: 61, stufe: 3, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'Abiturvorbereitung 3.2.2 e und 3.2.5 b',
@@ -265,7 +265,7 @@ print(netz["Markt"]["Kirche"])`,
       const weg = [];
       for (let k = 'Z'; k; k = vor[k]) weg.unshift(k);
       return { frage: 'Bestimme mit dem Algorithmus von Dijkstra die kürzeste Entfernung von S nach Z.', bild: () => svgGraph({ pos, kanten, gerichtet: false }),
-        antworten: [String(dist.Z)], erkl: `Immer den offenen Knoten mit der kleinsten Distanz festlegen und seine Kanten relaxieren. Kürzester Weg: ${weg.join(' → ')} mit der Länge ${dist.Z}.` };
+        antworten: [String(dist.Z)], erkl: `Immer den offenen Knoten mit der kleinsten Distanz festlegen und seine Kanten relaxieren. Ein kürzester Weg: ${weg.join(' → ')} mit der Länge ${dist.Z}.` };
     } },
   { id: 'k24_040', burg: 24, kap: 63, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL 3.9 Kurz geprüft 2; PRIMM 3.9',
     gen: (z) => {
@@ -371,10 +371,10 @@ def find_path(self, start, end, path=None):
   { id: 'k24_053', burg: 24, kap: 64, stufe: 1, art: 'wahl', frage: 'Warum kann man die Churchsche These nicht beweisen?',
     optionen: ['Weil „intuitiv berechenbar“ kein mathematisch definierter Begriff ist.', 'Weil noch niemand eine echte Turingmaschine mit unendlichem Band gebaut hat.', 'Weil das Halteproblem entscheidbar ist.', 'Weil heutige Computer schneller sind als eine Turingmaschine.'],
     erkl: 'Die These verbindet einen anschaulichen Begriff mit einem mathematischen Modell. Gestützt wird sie dadurch, dass alle bekannten Modelle genau dieselben Funktionen berechnen.', quelle: 'OPAL 2.2.10 Die Churchsche These' },
-  { id: 'k24_054', burg: 24, kap: 64, stufe: 1, art: 'wahl', frage: 'Was bedeutet es, dass ein Entscheidungsproblem in NP liegt?',
+  { id: 'k24_054', burg: 24, kap: 64, stufe: 3, art: 'wahl', frage: 'Was bedeutet es, dass ein Entscheidungsproblem in NP liegt?',
     optionen: ['Eine vorgeschlagene Lösung lässt sich in Polynomialzeit prüfen.', 'Es gibt sicher keinen schnellen Algorithmus, der das Problem lösen kann.', 'Das Problem ist unentscheidbar.', 'Das Problem lässt sich in O(n log n) lösen.'],
     erkl: 'NP heißt: Ein Zertifikat ist schnell prüfbar. Jedes Problem aus P liegt auch in NP. Ob P = NP gilt, ist ungelöst.', quelle: 'OPAL 2.2.10 Das P-vs.-NP-Problem' },
-  { id: 'k24_055', burg: 24, kap: 64, stufe: 3, art: 'eingabe', zahl: true, frage: 'Vier Burgen auf einer Karte grenzen jeweils an alle drei anderen. Jede Burg bekommt eine Wappenfarbe, benachbarte Burgen verschiedene. Wie viele Farben braucht man mindestens?',
+  { id: 'k24_055', burg: 24, kap: 64, stufe: 1, art: 'eingabe', zahl: true, frage: 'Vier Burgen auf einer Karte grenzen jeweils an alle drei anderen. Jede Burg bekommt eine Wappenfarbe, benachbarte Burgen verschiedene. Wie viele Farben braucht man mindestens?',
     antworten: ['4'], erkl: 'Jede Burg ist mit jeder benachbart, also müssen alle vier Farben verschieden sein. Backtracking mit drei Farben läuft für jede Belegung in eine Sackgasse.', quelle: 'OPAL 3.10 Belegungsprobleme (Klausurplan, Färben)' },
   { id: 'k24_056', burg: 24, kap: 64, stufe: 3, art: 'wahl', frage: 'Ein Stundenplanprogramm probiert alle Verteilungen von k Kursen auf 30 Zeitfenster durch (30^k Möglichkeiten). Ein tausendmal schnellerer Rechner wird gekauft. Welche Beurteilung ist richtig?',
     optionen: ['Hilft kaum: Zwei Kurse mehr (Faktor 900) fressen den Gewinn auf.', 'Löst das Problem dauerhaft, weil der Aufwand nur linear mit k wächst.', 'Das ist unnötig, weil das Problem unentscheidbar ist.', 'Das löst das Problem, weil 30^k nur polynomial wächst.'],

@@ -89,8 +89,8 @@ HOEFE.push(
 
   // --- Kapitel 12: 🔎 Filtern mit WHERE ---
   AUFTRAG({ id: 'd6', kapitel: 12, ico: '🐀', titel: 'Nur Ratten', ziel: 'Zeige alle Spalten, aber nur die Ratten.', lohn: 30,
-    befehle: [...Q_SELECT, ...Q_WHERE], neu: [Q_WHERE[0]],
-    merke: { titel: 'Filtern mit WHERE', text: 'WHERE behält nur die Zeilen, für die die Bedingung stimmt. Texte stehen in einfachen Anführungszeichen: art = \'ratte\'. Zahlen ohne: leben > 20.', code: "SELECT *\nFROM monster\nWHERE art = 'ratte'" },
+    befehle: [...Q_SELECT, Q_WHERE[0]],
+    leiste: 'zeilen',   // das Gerüst (Zeilen mit …) steht hier von Anfang an da: erstes eigenes Schreiben nach der 🔮 Vorhersage
     tipps: ['Hinter FROM monster kommt WHERE.', "Die Art steht in der Spalte art – als Text in 'ratte'.", "SELECT * FROM monster WHERE art = 'ratte'"],
     loesung: "SELECT * FROM monster WHERE art = 'ratte'" }),
   AUFTRAG({ id: 'd7', kapitel: 12, ico: '💪', titel: 'Die Zähen', ziel: 'Zeige Name und Leben aller Monster mit mehr als 20 Leben.', lohn: 30,
@@ -115,7 +115,6 @@ HOEFE.push(
     loesung: 'SELECT * FROM ernte WHERE menge >= 10' }),
   AUFTRAG({ id: 'd9', kapitel: 12, ico: '⚡', titel: 'Schnell und stark', ziel: 'Zeige die Namen aller Monster, die mindestens 2 Schaden machen und schneller als 1 sind.', lohn: 35,
     befehle: [...Q_SELECT, ...Q_WHERE, Q('schaden >= 2'), Q('tempo > 1')], neu: [Q_WHERE[1]],
-    merke: { titel: 'AND und OR', text: 'Mit AND müssen beide Bedingungen stimmen, mit OR reicht eine. >= heißt „mindestens“, <= „höchstens“.', code: 'WHERE leben >= 20 AND tempo < 1' },
     tipps: ['Zwei Bedingungen, die beide stimmen müssen: AND.', 'Mindestens 2: schaden >= 2', 'SELECT name FROM monster WHERE schaden >= 2 AND tempo > 1'],
     loesung: 'SELECT name FROM monster WHERE schaden >= 2 AND tempo > 1' }),
   AUFTRAG({ id: 'd10', kapitel: 12, ico: '🐺', titel: 'Ratten oder Wölfe', ziel: 'Zeige Name und Art aller Ratten und Wölfe.', lohn: 35,
@@ -129,8 +128,8 @@ HOEFE.push(
 
   // --- Kapitel 13: ↕️ Sortieren ---
   AUFTRAG({ id: 'd12', kapitel: 13, ico: '↕️', titel: 'Nach Leben sortiert', ziel: 'Zeige Name und Leben aller Monster – vom kleinsten zum größten Leben.', lohn: 35,
-    befehle: [...Q_SELECT, ...Q_ORDER], neu: [Q_ORDER[0]],
-    merke: { titel: 'Sortieren mit ORDER BY', text: 'ORDER BY sortiert das Ergebnis nach einer Spalte – erst klein, dann groß. Mit DESC dahinter geht es andersherum. ORDER BY steht hinter WHERE (nur LIMIT darf noch danach kommen).', code: 'SELECT name, schaden\nFROM monster\nORDER BY schaden' },
+    befehle: [...Q_SELECT, Q_ORDER[0]],
+    leiste: 'zeilen',
     tipps: ['Am Ende der Abfrage: ORDER BY und die Spalte.', 'Klein nach groß ist die normale Reihenfolge.', 'SELECT name, leben FROM monster ORDER BY leben'],
     loesung: 'SELECT name, leben FROM monster ORDER BY leben' }),
   AUFTRAG({ id: 'd13', kapitel: 13, ico: '🏃', titel: 'Die Schnellsten zuerst', ziel: 'Zeige Name und Tempo aller Monster – die schnellsten zuerst.', lohn: 35,
@@ -139,7 +138,6 @@ HOEFE.push(
     loesung: 'SELECT name, tempo FROM monster ORDER BY tempo DESC' }),
   AUFTRAG({ id: 'd14', kapitel: 13, ico: '🥇', titel: 'Die drei Zähesten', ziel: 'Zeige Name und Leben der drei Monster mit dem meisten Leben.', lohn: 40,
     befehle: [...Q_SELECT, ...Q_ORDER], neu: [Q_ORDER[2]],
-    merke: { titel: 'Nur die ersten: LIMIT', text: 'LIMIT 3 schneidet das Ergebnis nach 3 Zeilen ab. Zusammen mit ORDER BY bekommst du so die Größten oder Kleinsten.', code: 'ORDER BY schaden DESC\nLIMIT 2' },
     tipps: ['Erst groß nach klein sortieren, dann abschneiden.', 'ORDER BY leben DESC LIMIT 3', 'SELECT name, leben FROM monster ORDER BY leben DESC LIMIT 3'],
     loesung: 'SELECT name, leben FROM monster ORDER BY leben DESC LIMIT 3' }),
   AUFTRAG({ id: 'd15', kapitel: 13, ico: '🗂️', titel: 'Welche Arten gibt es?', ziel: 'Zeige jede Monsterart genau einmal.', lohn: 40,
@@ -154,8 +152,8 @@ HOEFE.push(
 
   // --- Kapitel 14: 🧮 Zählen und Rechnen ---
   AUFTRAG({ id: 'd17', kapitel: 14, ico: '🔢', titel: 'Wie viele Monster?', ziel: 'Wie viele Monster stehen im Buch? Zeige nur die Anzahl.', lohn: 40,
-    befehle: [Q('SELECT COUNT(*)', true), Q('FROM monster')],
-    merke: { titel: 'Zählen mit COUNT', text: 'COUNT(*) zählt die Zeilen. Statt einer langen Liste bekommst du eine einzige Zahl.', code: 'SELECT COUNT(*)\nFROM monster' },
+    befehle: [Q('SELECT COUNT(*)'), Q('FROM monster')],
+    leiste: 'zeilen',
     tipps: ['Gezählt wird mit COUNT(*).', 'COUNT(*) steht hinter SELECT.', 'SELECT COUNT(*) FROM monster'],
     loesung: 'SELECT COUNT(*) FROM monster' }),
   AUFTRAG({ id: 'd18', kapitel: 14, ico: '🧺', titel: 'Die ganze Ernte', ziel: 'Wie viel wurde insgesamt geerntet? Zeige die Summe der Spalte menge.', lohn: 40, tabellen: ['ernte'],
@@ -187,9 +185,8 @@ HOEFE.push(
     tipps: ['Gruppen je Frucht, darin addieren.', 'Sortieren geht auch nach SUM(menge).', 'SELECT frucht, SUM(menge) FROM ernte GROUP BY frucht ORDER BY SUM(menge) DESC'],
     loesung: 'SELECT frucht, SUM(menge) FROM ernte GROUP BY frucht ORDER BY SUM(menge) DESC' }),
 
-  AUFTRAG({ id: 'd23', kapitel: 15, ico: '🔗', titel: 'Wer hat geerntet?', ziel: 'Zeige zu jeder Ernte den Namen des Bauern, die Frucht und die Menge.', lohn: 45, tabellen: ['bauern', 'ernte'],
-    befehle: [Q('JOIN … ON … = …', true)],   // nur das Muster – die fertigen Zeilen waren die Lösung (Selbsttest-Hinweis)
-    merke: { titel: 'Tabellen verbinden: JOIN', text: 'Oft steht in einer Tabelle nur die Nummer einer Zeile aus einer anderen Tabelle (ein Fremdschlüssel, z. B. klasse_id). Mit JOIN … ON holst du die passende Zeile dazu: ON sagt, welche Nummer zu welcher id gehört. Gleiche Spaltennamen unterscheidest du mit tabelle.spalte.', code: '-- Beispiel aus einer Schule:\nSELECT schueler.name, klasse.raum\nFROM schueler\nJOIN klasse ON schueler.klasse_id = klasse.id' },
+  AUFTRAG({ id: 'd23', kapitel: 15, ico: '🔗', titel: 'Wer hat geerntet?', ziel: 'Zeige zu jeder Ernte den Namen des Bauern, die Frucht und die Menge. Das Gerüst steht schon da: Ersetze die beiden „…“.', lohn: 45, vorlage: 'SELECT …\nFROM ernte\nJOIN bauern ON …', tabellen: ['bauern', 'ernte'],
+    befehle: [Q('JOIN … ON … = …')],   // nur das Muster – die fertigen Zeilen waren die Lösung (Selbsttest-Hinweis)
     tipps: ['Die Nummer in ernte.bauer_id gehört zu bauern.id.', 'FROM ernte JOIN bauern ON ernte.bauer_id = bauern.id', 'SELECT bauern.name, ernte.frucht, ernte.menge FROM ernte JOIN bauern ON ernte.bauer_id = bauern.id'],
     loesung: 'SELECT bauern.name, ernte.frucht, ernte.menge FROM ernte JOIN bauern ON ernte.bauer_id = bauern.id' }),
   AUFTRAG({ id: 'd24', kapitel: 15, ico: '🌳', titel: 'Ernte aus Lindenhain', ziel: 'Zeige Name, Frucht und Menge – aber nur für Bauern aus Lindenhain.', lohn: 45, tabellen: ['bauern', 'ernte'],
@@ -218,8 +215,8 @@ HOEFE.push(
     loesung: "INSERT INTO bauern VALUES (20, 'Jonas', 'Steinfeld', 29)" }),
   AUFTRAG({ id: 'd29', kapitel: 16, ico: '🎂', titel: 'Geburtstag', ziel: 'Anna hat Geburtstag: Mach sie ein Jahr älter.', lohn: 50, tabellen: ['bauern'],
     pruef: 'SELECT name, jahre FROM bauern ORDER BY id',
-    befehle: [Q('UPDATE bauern', true), Q('SET jahre = jahre + 1'), Q("WHERE name = 'Anna'")],
-    merke: { titel: 'Ändern: UPDATE', text: 'UPDATE tabelle SET spalte = neuer Wert ändert Zeilen. Ganz wichtig: WHERE – sonst ändert sich jede Zeile!', code: "UPDATE monster\nSET leben = leben + 5\nWHERE name = 'Flitz'" },
+    leiste: 'zeilen',
+    befehle: [Q('UPDATE bauern'), Q('SET jahre = jahre + 1'), Q("WHERE name = 'Anna'")],
     tipps: ['Nur Anna soll sich ändern – also WHERE.', 'SET jahre = jahre + 1 rechnet mit dem alten Wert.', "UPDATE bauern SET jahre = jahre + 1 WHERE name = 'Anna'"],
     loesung: "UPDATE bauern SET jahre = jahre + 1 WHERE name = 'Anna'" }),
   AUFTRAG({ id: 'd30', kapitel: 16, ico: '🧹', titel: 'Ratten austragen', ziel: 'Die Ratten sind weggezogen. Streiche alle Ratten aus dem Monsterbuch.', lohn: 55,
@@ -241,35 +238,42 @@ HOEFE.push(
 );
 
 // 🔮 Abfragen vorhersagen (PRIMM): Die Abfrage steht fest, man sagt voraus, was herauskommt – in Archiv A.
+// Ein neues SQL-Wort kommt immer zuerst hier vor (Lernkarte + Vorhersage, vorAuftrag), dann erst schreibt man es selbst.
+// tipp1 = eigener erster Tipp (sonst: Abfrage lesen von FROM an)
 // lesen.typ: 'zeilen' = alle Zeilen der Tabelle antippen, die herauskommen (soll = Abfrage, die ihre rowids liefert),
 // 'erste' = die Zeile antippen, die ganz oben steht, 'zahl' = die Zahl eintippen (pruef = Abfrage danach, z. B. bei UPDATE).
 const LESEN = (a) => AUFTRAG({ ico: '🔮', loesung: a.code, befehle: [], ...a,
-  tipps: ['Lies die Abfrage Teil für Teil: FROM (welche Tabelle?), WHERE (welche Zeilen?), dann der Rest.', ...a.tipps] });
+  tipps: [a.tipp1 || 'Lies die Abfrage Teil für Teil: FROM (welche Tabelle?), WHERE (welche Zeilen?), dann der Rest.', ...a.tipps] });
 function nachAuftrag(id, neu) { HOEFE.splice(HOEFE.findIndex((h) => h.id === id) + 1, 0, neu); }
-nachAuftrag('d6', LESEN({ id: 'd6v', kapitel: 12, titel: 'Wen findet WHERE?', lohn: 30, tabellen: ['monster'],
+function vorAuftrag(id, neu) { HOEFE.splice(HOEFE.findIndex((h) => h.id === id), 0, neu); }
+vorAuftrag('d6', LESEN({ id: 'd6v', kapitel: 12, titel: 'Wen findet WHERE?', lohn: 30, tabellen: ['monster'],
   ziel: 'Tippe alle Monster an, die diese Abfrage liefert. Dann ✔ Prüfen.',
   lesen: { typ: 'zeilen', tabelle: 'monster', soll: 'SELECT rowid FROM monster WHERE leben > 15' },
-  merke: { titel: '🔮 Abfragen vorhersagen', text: 'Hier ist die Abfrage schon fertig. Sag voraus, was herauskommt: Tippe in der Tabelle die passenden Zeilen an (nochmal tippen = abwählen) und dann ✔ Prüfen.' },
+  merke: { titel: 'Filtern mit WHERE', text: 'WHERE behält nur die Zeilen, für die die Bedingung stimmt. Texte stehen in einfachen Anführungszeichen (\'ratte\'), Zahlen ohne. Vergleiche: = gleich, > größer, < kleiner, >= mindestens, <= höchstens. 🔮 Hier ist die Abfrage schon fertig: Tippe in der Tabelle die Zeilen an, die übrig bleiben (nochmal tippen = abwählen).', code: "SELECT *\nFROM monster\nWHERE art = 'ratte'   -- nur die Ratten\n-- oder: WHERE leben > 20" },
   tipps: ['Nur Monster mit mehr als 15 Leben – genau 15 zählt nicht.'],
   code: 'SELECT name, leben\nFROM monster\nWHERE leben > 15' }));
-nachAuftrag('d9', LESEN({ id: 'd9v', kapitel: 12, titel: 'AND oder OR?', lohn: 35, tabellen: ['monster'],
+vorAuftrag('d9', LESEN({ id: 'd9v', kapitel: 12, titel: 'AND oder OR?', lohn: 35, tabellen: ['monster'],
   ziel: 'Tippe alle Monster an, die diese Abfrage liefert. Dann ✔ Prüfen.',
   lesen: { typ: 'zeilen', tabelle: 'monster', soll: "SELECT rowid FROM monster WHERE art = 'geist' OR schaden >= 3" },
+  merke: { titel: 'AND und OR', text: 'Mit AND müssen beide Bedingungen stimmen, mit OR reicht eine. >= heißt „mindestens“, <= „höchstens“.', code: 'WHERE leben >= 20 AND tempo < 1' },
   tipps: ['Bei OR reicht es, wenn eine Bedingung stimmt.', 'Alle Geister – und dazu alle mit mindestens 3 Schaden.'],
   code: "SELECT name\nFROM monster\nWHERE art = 'geist' OR schaden >= 3" }));
-nachAuftrag('d12', LESEN({ id: 'd12v', kapitel: 13, titel: 'Wer steht oben?', lohn: 35, tabellen: ['monster'],
+vorAuftrag('d12', LESEN({ id: 'd12v', kapitel: 13, titel: 'Wer steht oben?', lohn: 35, tabellen: ['monster'],
   ziel: 'Tippe das Monster an, das bei dieser Abfrage ganz oben steht.',
   lesen: { typ: 'erste', tabelle: 'monster', soll: 'SELECT rowid FROM monster ORDER BY tempo' },
+  merke: { titel: 'Sortieren mit ORDER BY', text: 'ORDER BY sortiert das Ergebnis nach einer Spalte – erst klein, dann groß. Mit DESC dahinter geht es andersherum. ORDER BY steht hinter WHERE (nur LIMIT darf noch danach kommen).', code: 'SELECT name, schaden\nFROM monster\nORDER BY schaden' },
   tipps: ['ORDER BY ohne DESC: das Kleinste zuerst.', 'Gesucht ist das langsamste Monster.'],
   code: 'SELECT name, tempo\nFROM monster\nORDER BY tempo' }));
-nachAuftrag('d14', LESEN({ id: 'd14v', kapitel: 13, titel: 'Die drei Schnellsten', lohn: 40, tabellen: ['monster'],
+vorAuftrag('d14', LESEN({ id: 'd14v', kapitel: 13, titel: 'Die drei Schnellsten', lohn: 40, tabellen: ['monster'],
   ziel: 'Tippe die Monster an, die diese Abfrage liefert. Dann ✔ Prüfen.',
   lesen: { typ: 'zeilen', tabelle: 'monster', soll: 'SELECT rowid FROM monster ORDER BY tempo DESC LIMIT 3' },
+  merke: { titel: 'Nur die ersten: LIMIT', text: 'LIMIT 3 schneidet das Ergebnis nach 3 Zeilen ab. Zusammen mit ORDER BY bekommst du so die Größten oder Kleinsten.', code: 'ORDER BY schaden DESC\nLIMIT 2' },
   tipps: ['DESC: das Größte zuerst. LIMIT 3: nur die ersten drei.', 'Such die drei mit dem höchsten Tempo.'],
   code: 'SELECT name, tempo\nFROM monster\nORDER BY tempo DESC\nLIMIT 3' }));
-nachAuftrag('d17', LESEN({ id: 'd17v', kapitel: 14, titel: 'Was zählt COUNT?', lohn: 40, tabellen: ['monster'],
+vorAuftrag('d17', LESEN({ id: 'd17v', kapitel: 14, titel: 'Was zählt COUNT?', lohn: 40, tabellen: ['monster'],
   ziel: 'Welche Zahl liefert diese Abfrage? Tipp sie ein.',
   lesen: { typ: 'zahl' },
+  merke: { titel: 'Zählen mit COUNT', text: 'COUNT(*) zählt die Zeilen. Statt einer langen Liste bekommst du eine einzige Zahl. Steht WHERE dabei, wird erst gefiltert: Gezählt werden nur die Zeilen, die übrig bleiben.', code: "SELECT COUNT(*)\nFROM monster              -- alle Monster\n\nSELECT COUNT(*)\nFROM monster\nWHERE art = 'ratte'       -- nur die Ratten" },
   tipps: ['COUNT(*) zählt die Zeilen, die nach WHERE übrig bleiben.', 'Zähl alle Orks und Trolle.'],
   code: "SELECT COUNT(*)\nFROM monster\nWHERE art = 'ork' OR art = 'troll'" }));
 nachAuftrag('d20', LESEN({ id: 'd20v', kapitel: 14, titel: 'Was rechnet SUM?', lohn: 45, tabellen: ['ernte'],
@@ -277,16 +281,27 @@ nachAuftrag('d20', LESEN({ id: 'd20v', kapitel: 14, titel: 'Was rechnet SUM?', l
   lesen: { typ: 'zahl' },
   tipps: ['Erst nur die Zeilen aus Woche 1, dann die Mengen addieren.', 'Schau in der Spalte woche nach der 1.'],
   code: 'SELECT SUM(menge)\nFROM ernte\nWHERE woche = 1' }));
-nachAuftrag('d23', LESEN({ id: 'd23v', kapitel: 15, titel: 'Was gehört zu Anna?', lohn: 45, tabellen: ['bauern', 'ernte'],
+// Zwischenschritt vor JOIN: die Nummer (Fremdschlüssel) erst von Hand nachschlagen
+nachAuftrag('d22', AUFTRAG({ id: 'd44', kapitel: 15, ico: '🔢', titel: 'Nur eine Nummer', lohn: 35, tabellen: ['bauern', 'ernte'],
+  ziel: 'Was hat Bruno geerntet? Such seine id in der Tabelle bauern und zeige dann Frucht und Menge seiner Ernten aus der Tabelle ernte.',
+  story: 'Im Erntebuch steht nirgends „Bruno“ – nur Nummern. Findest du seine Ernten trotzdem?',
+  befehle: [Q('SELECT frucht, menge'), Q('FROM ernte'), Q('WHERE bauer_id = 2')],
+  tipps: ['Welche id hat Bruno in der Tabelle bauern?', 'In ernte steht diese Nummer in der Spalte bauer_id.', 'SELECT frucht, menge FROM ernte WHERE bauer_id = 2'],
+  danach: 'Gefunden! Aber jede Nummer von Hand nachschlagen? Gleich lernst du, wie SQL das selbst macht.',
+  loesung: 'SELECT frucht, menge FROM ernte WHERE bauer_id = 2' }));
+vorAuftrag('d23', LESEN({ id: 'd23v', kapitel: 15, titel: 'Was gehört zu Anna?', lohn: 45, tabellen: ['bauern', 'ernte'],
   ziel: 'Tippe in der Tabelle ernte alle Zeilen an, die diese Abfrage liefert. Dann ✔ Prüfen.',
   lesen: { typ: 'zeilen', tabelle: 'ernte', soll: "SELECT ernte.rowid FROM ernte JOIN bauern ON ernte.bauer_id = bauern.id WHERE bauern.name = 'Anna'" },
+  merke: { titel: 'Tabellen verbinden: JOIN', text: 'Oft steht in einer Tabelle nur die Nummer einer Zeile aus einer anderen Tabelle (ein Fremdschlüssel, z. B. klasse_id). Mit JOIN … ON holst du die passende Zeile dazu: ON sagt, welche Nummer zu welcher id gehört. Gleiche Spaltennamen unterscheidest du mit tabelle.spalte.', code: '-- Beispiel aus einer Schule:\nSELECT schueler.name, klasse.raum\nFROM schueler\nJOIN klasse ON schueler.klasse_id = klasse.id' },
   tipps: ['Welche id hat Anna in der Tabelle bauern?', 'In ernte gehören alle Zeilen mit dieser bauer_id zu ihr.'],
   code: "SELECT ernte.frucht, ernte.menge\nFROM ernte\nJOIN bauern ON ernte.bauer_id = bauern.id\nWHERE bauern.name = 'Anna'" }));
-nachAuftrag('d29', LESEN({ id: 'd29v', kapitel: 16, titel: 'Wie alt danach?', lohn: 50, tabellen: ['bauern'],
+vorAuftrag('d29', LESEN({ id: 'd29v', kapitel: 16, titel: 'Wie alt danach?', lohn: 50, tabellen: ['bauern'],
   ziel: 'Nach diesen Änderungen: Wie viele Jahre ist Bruno alt? Tipp die Zahl ein.',
   lesen: { typ: 'zahl', pruef: "SELECT jahre FROM bauern WHERE name = 'Bruno'" },
+  merke: { titel: 'Ändern: UPDATE', text: 'UPDATE tabelle SET spalte = neuer Wert ändert Zeilen. SET leben = leben + 5 rechnet mit dem alten Wert weiter. Ganz wichtig: WHERE sagt, für wen es gilt – ohne WHERE ändert sich jede Zeile! Mehrere Anweisungen trennt ein Semikolon ; sie laufen nacheinander.', code: "UPDATE monster\nSET leben = leben + 5\nWHERE name = 'Flitz'" },
+  tipp1: 'Lies die Anweisungen nacheinander: UPDATE (welche Tabelle?), WHERE (für wen?), SET (was ändert sich?).',
   tipps: ['Bruno wohnt in Lindenhain – also gilt die erste Änderung für ihn.', 'Gilt die zweite auch? Prüf seinen Namen.'],
-  code: "UPDATE bauern SET jahre = jahre + 2 WHERE dorf = 'Lindenhain';\nUPDATE bauern SET jahre = jahre + 10 WHERE name = 'Anna'" }));
+  code: "UPDATE bauern\nSET jahre = jahre + 2\nWHERE dorf = 'Lindenhain';\n\nUPDATE bauern\nSET jahre = jahre + 10\nWHERE name = 'Anna'" }));
 
 // --- 📚 Transfer: die Schulbibliothek (eigene Datenbank, Fassung A und B wie 🗄️ KOENIGREICH_DB) ---
 // Am Ende eines Kapitels dasselbe Werkzeug in neuer Lage (Didaktik-Prüfung: „Übertragen fehlt“). Dazu MIN, Fehler finden und Datenschutz.
@@ -787,6 +802,7 @@ async function sqlAusfuehren() {
   const hinweis = sqlHinweis(src, runs);
   if (hinweis) log(`💡 ${hinweis}`, 'leise');
   await archivZeigen(runs[0].ist);
+  if (!runs.every((r) => r.ok) && vorlageUnveraendert(src)) { vorlageHinweis(); haupt('▶ Ausführen', ausfuehren, true); return; }
   sqlAbrechnen(runs, hinweis);
 }
 
@@ -818,7 +834,7 @@ function sqlAbrechnen(runs, hinweis = '') {
       ${hinweis ? `<p>💡 ${esc(hinweis)}</p>` : ''}`}
     <p class="lohn">+${gold} 🪙${!ok && gold ? ' Teillohn' : ''}${lohnHinweis()}</p>
     ${ok && warFertig ? '<p class="hinweis">Schon gelöster Auftrag: weniger Lohn, neue Sterne zählen voll.</p>' : ''}
-    ${!ok ? `<p class="hinweis">Vergleiche links „Dein Ergebnis“ mit dem Ziel. Morgen kannst du die Abfrage verbessern${H.leiste === 'woerter' || Array.isArray(H.leiste) || H.merke || !H.befehle.some((b) => !/…/.test(b.text) || b.hilfe) ? '' : ' – dann zeigen dir Hilfe-Zeilen unten den Aufbau'}.</p>` : ''}
+    ${!ok ? `<p class="hinweis">Vergleiche links „Dein Ergebnis“ mit dem Ziel. Morgen kannst du die Abfrage verbessern${typeof H.leiste === 'string' || Array.isArray(H.leiste) || H.merke || !H.befehle.some((b) => !/…/.test(b.text) || b.hilfe) ? '' : ' – dann zeigen dir Hilfe-Zeilen unten den Aufbau'}.</p>` : ''}
     ${ok ? `<details><summary>Musterlösung ansehen</summary><pre class="mono">${esc(H.loesung)}</pre></details>` : ''}`,
   [...zweitKnopf(ok), { label: '👀 Ansehen', fn: () => haupt(feierabendText(), feierabend) }, { label: feierabendText(), fn: feierabend }]);
   neben([]);

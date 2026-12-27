@@ -13,7 +13,7 @@ KERKER_FRAGEN.push(
   { id: 'k25_001', burg: 25, kap: 70, stufe: 1, art: 'wahl', frage: 'Gesucht sind alle Händler (haendler_id genügt), die mindestens zwei Verkäufe haben, mit der Zahl ihrer Verkäufe. Welche Abfrage liefert genau das?',
     optionen: ['SELECT haendler_id, COUNT(*) FROM verkauf GROUP BY haendler_id HAVING COUNT(*) >= 2;', 'SELECT haendler_id, COUNT(*) FROM verkauf WHERE COUNT(*) >= 2 GROUP BY haendler_id;', 'SELECT haendler_id, COUNT(*) FROM verkauf HAVING COUNT(*) >= 2;', 'SELECT haendler_id, COUNT(*) FROM verkauf GROUP BY haendler_id ORDER BY COUNT(*) DESC;'],
     erkl: 'WHERE prüft einzelne Zeilen, bevor gezählt wird – Aggregatfunktionen dürfen dort nicht stehen. Ohne GROUP BY gibt es nur eine Gruppe (die ganze Tabelle). ORDER BY sortiert nur, es filtert nicht.', quelle: 'OPAL LB 9 1.5 Aggregatfunktionen (WHERE oder HAVING); Abiturvorbereitung 7.1.4 a' },
-  { id: 'k25_002', burg: 25, kap: 70, stufe: 1, art: 'reihe', frage: 'In welcher Reihenfolge wertet die Datenbank die Teile einer SELECT-Abfrage aus?',
+  { id: 'k25_002', burg: 25, kap: 70, stufe: 2, art: 'reihe', frage: 'In welcher Reihenfolge wertet die Datenbank die Teile einer SELECT-Abfrage aus?',
     teile: ['FROM (mit JOIN)', 'WHERE', 'GROUP BY', 'HAVING', 'SELECT', 'ORDER BY'],
     erkl: 'Erst werden die Tabellen verbunden, dann einzelne Zeilen gefiltert (WHERE), gruppiert, ganze Gruppen gefiltert (HAVING), die Spalten berechnet und zuletzt sortiert.', quelle: 'Abiturvorbereitung 7.1.4 c Stufe 2' },
   { id: 'k25_003', burg: 25, kap: 70, stufe: 2, art: 'eingabe', zahl: true, frage: 'Wie viele Zeilen liefert die Abfrage?',
@@ -39,8 +39,13 @@ SELECT h.name, d.name
 FROM haendler h
 INNER JOIN dorf d ON h.dorf_id = d.id;`,
     antworten: ['5'], erkl: 'INNER JOIN liefert nur Paare, die über die Bedingung zusammenpassen. Ella (dorf_id NULL) fällt heraus, Seedorf hat keinen Händler. Bleiben 5 Zeilen.', quelle: 'OPAL LB 9 1.6 SQL-Joins' },
-  { id: 'k25_005', burg: 25, kap: 70, stufe: 2, art: 'wahl', frage: 'Dieselben Tabellen, aber jetzt mit LEFT JOIN. Was ändert sich?',
-    code: `SELECT h.name, d.name
+  { id: 'k25_005', burg: 25, kap: 70, stufe: 2, art: 'wahl', frage: 'Mit INNER JOIN liefert diese Abfrage 5 Zeilen. Was ändert sich mit LEFT JOIN?',
+    code: `dorf(id, name)
+ 1 Lindenhain | 2 Mühlbach | 3 Steinfeld | 4 Seedorf
+haendler(id, name, dorf_id)
+ 1 Anna 1 | 2 Bruno 1 | 3 Clara 2 | 4 David 3 | 5 Ella NULL | 6 Anna 2
+
+SELECT h.name, d.name
 FROM haendler h
 LEFT JOIN dorf d ON h.dorf_id = d.id;`,
     optionen: ['Ella erscheint zusätzlich, bei ihr steht im Dorfnamen NULL. Seedorf fehlt weiterhin.', 'Seedorf erscheint zusätzlich mit NULL beim Händlernamen. Ella fehlt dagegen weiterhin.', 'Ella und Seedorf erscheinen beide zusätzlich.', 'Nichts – LEFT JOIN und INNER JOIN liefern immer dasselbe.'],
@@ -88,7 +93,7 @@ LEFT JOIN haendler h ON h.dorf_id = d.id
 GROUP BY d.id, d.name;`,
     optionen: ['1', '0', 'NULL', 'Seedorf fehlt im Ergebnis.'],
     erkl: 'LEFT JOIN erzeugt für Seedorf eine Zeile mit NULL bei den Händlerspalten. COUNT(*) zählt diese Zeile mit. Richtig wäre COUNT(h.id) – das zählt nur Werte, die nicht NULL sind, und liefert 0.', quelle: 'OPAL LB 9 1.5 und 1.6' },
-  { id: 'k25_012', burg: 25, kap: 70, stufe: 2, art: 'wahl', frage: 'Gesucht ist für jede Ware die Zahl der verschiedenen Händler, die sie verkauft haben. Manche Händler haben dieselbe Ware mehrmals verkauft. Was gehört in die SELECT-Zeile?',
+  { id: 'k25_012', burg: 25, kap: 70, stufe: 3, art: 'wahl', frage: 'Gesucht ist für jede Ware die Zahl der verschiedenen Händler, die sie verkauft haben. Manche Händler haben dieselbe Ware mehrmals verkauft. Was gehört in die SELECT-Zeile?',
     optionen: ['COUNT(DISTINCT haendler_id)', 'COUNT(*)', 'COUNT(DISTINCT verkauf.ware_id)', 'MAX(haendler_id)'],
     erkl: 'COUNT(*) zählt Verkaufszeilen, also Händler doppelt. DISTINCT zählt jede haendler_id je Gruppe nur einmal.', quelle: 'Abiturvorbereitung 7.1.2 a Stufe 2/3' },
   { id: 'k25_013', burg: 25, kap: 70, stufe: 1, art: 'wahl', frage: 'In der Tabelle haendler gibt es die Spalte dorf_id. Was ist sie?',
@@ -132,7 +137,7 @@ WHERE menge > (SELECT AVG(menge) FROM verkauf);`,
     text: 'SELECT vorname, nachname FROM schueler\nWHERE sid {} ({} sid FROM auftritt)\nORDER BY nachname;',
     luecken: [['NOT IN'], ['SELECT']], woerter: ['NOT IN', 'IN', '=', 'SELECT', 'COUNT', 'JOIN'],
     erkl: 'Die Unterabfrage sammelt alle sid, die in auftritt vorkommen. NOT IN behält nur die übrigen.', quelle: 'Abiturvorbereitung 7.1.3 c1' },
-  { id: 'k25_019', burg: 25, kap: 71, stufe: 2, art: 'wahl', frage: 'Gesucht sind alle Händler aus Dörfern mit id < 3. Die Unterabfrage liefert mehrere ids. Welcher Operator gehört in die Lücke?',
+  { id: 'k25_019', burg: 25, kap: 71, stufe: 1, art: 'wahl', frage: 'Gesucht sind alle Händler aus Dörfern mit id < 3. Die Unterabfrage liefert mehrere ids. Welcher Operator gehört in die Lücke?',
     code: `SELECT name FROM haendler
 WHERE dorf_id ___ (SELECT id FROM dorf WHERE id < 3);`,
     optionen: ['IN', 'LIKE', 'BETWEEN', 'AS'],
@@ -203,7 +208,7 @@ WHERE ware = 'Rüben' OR menge < 5;`,
   { id: 'k25_030', burg: 25, kap: 72, stufe: 2, art: 'wahl', frage: 'Finn (sid 12) verlangt, dass seine Daten gelöscht werden. Er steht in schueler, belegung und auftritt. Warum muss DELETE FROM schueler WHERE sid = 12 zuletzt kommen?',
     optionen: ['Fremdschlüssel dürfen nicht ins Leere zeigen.', 'DELETE läuft alphabetisch nach Tabellen.', 'schueler ist die größte Tabelle.', 'Egal – die Datenbank sortiert die Befehle selbst.'],
     erkl: 'Referentielle Integrität: Jeder Fremdschlüssel muss auf einen vorhandenen Datensatz verweisen – also erst die verweisenden Zeilen löschen, dann den Schüler. Würde der Schüler zuerst gelöscht, zeigten seine Belegungen auf eine sid, die es nicht mehr gibt. Mit eingeschalteten Fremdschlüsseln meldet SQLite „FOREIGN KEY constraint failed“.', quelle: 'Abiturvorbereitung 7.1.8 b, c' },
-  { id: 'k25_031', burg: 25, kap: 72, stufe: 3, art: 'wahl', frage: 'Mit welcher Abfrage weist du nach, dass es in belegung keine Zeile mehr gibt, die auf einen nicht vorhandenen Schüler verweist? (Ergebnis muss leer sein.)',
+  { id: 'k25_031', burg: 25, kap: 72, stufe: 3, art: 'wahl', frage: 'Mit welcher Abfrage weist du nach, dass es in belegung keine Zeile mehr gibt, die auf einen nicht vorhandenen Schüler verweist? (Das Ergebnis muss leer sein. IS NULL prüft, ob ein Wert fehlt.)',
     optionen: ['SELECT * FROM belegung b LEFT JOIN schueler s ON b.sid = s.sid WHERE b.sid IS NOT NULL AND s.sid IS NULL;', 'SELECT * FROM belegung b INNER JOIN schueler s ON b.sid = s.sid WHERE s.sid IS NOT NULL;', 'SELECT * FROM schueler WHERE sid IS NULL;', 'SELECT COUNT(*) FROM belegung;'],
     erkl: 'LEFT JOIN behält jede Belegung. Findet sich kein Schüler dazu, stehen bei s.sid NULL-Werte – genau diese verwaisten Zeilen filtert IS NULL heraus.', quelle: 'OPAL LB 9 1.8 Beispiel 2; Abiturvorbereitung 7.1.8 c' },
   { id: 'k25_032', burg: 25, kap: 72, stufe: 1, art: 'mehr', frage: 'Kreuze alle Befehle an, die gespeicherte Datensätze verändern, hinzufügen oder entfernen.',
@@ -224,7 +229,7 @@ WHERE ware = 'Rüben' OR menge < 5;`,
   { id: 'k25_036', burg: 25, kap: 73, stufe: 2, art: 'wahl', frage: 'Eine Werkstatt speichert alles in einer Tabelle Brand(BrandNr, Datum, OfenNr, Ofen, Höchsttemperatur, LeiterNr, Kursleitung). Ein neuer Ofen O4 wird gekauft, in dem noch nie gebrannt wurde. Welche Aussage trifft zu?',
     optionen: ['Einfügeanomalie', 'keine Anomalie', 'Änderungsanomalie', 'Löschanomalie'],
     erkl: 'Ohne einen Brand gibt es keine Zeile, in der der Ofen stehen könnte. Eine erfundene BrandNr wäre kein echter Brand. Erst eine eigene Relation Ofen(OfenNr, Ofen, Höchsttemperatur) erlaubt es, Öfen ohne Brand zu speichern.', quelle: 'Abiturvorbereitung 7.1.7 a1' },
-  { id: 'k25_037', burg: 25, kap: 73, stufe: 2, art: 'wahl', frage: 'Dieselbe Tabelle Brand: Brand 34 fällt aus und wird gelöscht. Es war der einzige Brand im Rakuofen. Welche Aussage trifft zu?',
+  { id: 'k25_037', burg: 25, kap: 73, stufe: 2, art: 'wahl', frage: 'Eine Werkstatt speichert alles in einer Tabelle Brand(BrandNr, Datum, OfenNr, Ofen, Höchsttemperatur, LeiterNr, Kursleitung). Brand 34 fällt aus und wird gelöscht. Es war der einzige Brand im Rakuofen. Welche Aussage trifft zu?',
     optionen: ['Löschanomalie: Mit Brand 34 gehen auch die einzigen Angaben zum Rakuofen verloren.', 'Löschanomalie, weil der Brand 34 verloren geht.', 'Keine Anomalie, weil der Ofen später wieder eingetragen werden kann.', 'Änderungsanomalie, weil die Kursleitung danach einen Brand weniger zu betreuen hat.'],
     erkl: 'Dass der gelöschte Brand weg ist, ist gewollt. Die Anomalie ist, dass eine andere Information (der Ofen) ungewollt mit verschwindet.', quelle: 'Abiturvorbereitung 7.1.7 a2' },
   { id: 'k25_038', burg: 25, kap: 73, stufe: 2, art: 'wahl', frage: 'Position(AuftragNr, TeilNr, Teilbezeichnung, Anzahl) hat den Primärschlüssel (AuftragNr, TeilNr). Teilbezeichnung hängt nur von TeilNr ab. Welche Normalform ist verletzt?',
@@ -246,7 +251,7 @@ WHERE ware = 'Rüben' OR menge < 5;`,
     bild: () => svgErm(),
     optionen: ['in die Relation Händler (n-Seite) als ↑dorf_id', 'in die Relation Dorf (1-Seite) als ↑haendler_id', 'in eine eigene Relation wohnt_in', 'nirgendwohin – 1:n-Beziehungen braucht man nicht zu speichern'],
     erkl: 'Bei 1:n wandert der Schlüssel der 1-Seite als Fremdschlüssel auf die n-Seite. Ein Dorf hat viele Händler, jeder Händler wohnt in einem Dorf.', quelle: 'OPAL LB 9 1.11; Abiturvorbereitung 7.1.3 b Stufe 1' },
-  { id: 'k25_044', burg: 25, kap: 73, stufe: 2, art: 'zuordnen', frage: 'Rückweg vom SQL-Skript zum ER-Modell: Ordne zu, welche Beziehung du erkennst.',
+  { id: 'k25_044', burg: 25, kap: 73, stufe: 2, art: 'zuordnen', frage: 'Rückweg vom SQL-Skript zum ER-Modell: Ordne zu, welche Beziehung du erkennst. (UNIQUE: Jeder Wert kommt höchstens einmal vor.)',
     paare: [['Tabelle hat einen Fremdschlüssel auf eine andere Tabelle', '1:n-Beziehung'], ['Tabelle, deren Primärschlüssel aus zwei Fremdschlüsseln besteht', 'n:m-Beziehung'], ['Fremdschlüssel mit UNIQUE', '1:1-Beziehung']],
     erkl: 'Die Regeln von „ER-Modell → Relationen“ rückwärts gelesen. Fremdschlüssel selbst zeichnet man im ER-Modell nicht ein; die übrigen Spalten einer n:m-Tabelle werden Attribute der Beziehung.', quelle: 'OPAL LB 9 Selbstcheck 1.21; Abiturvorbereitung 7.1.5 a' },
   { id: 'k25_045', burg: 25, kap: 73, stufe: 3, art: 'wahl', frage: 'In einer Tabelle stehen die Brände 31 und 32 beide am 2027-02-03. Jemand meint: „Das Datum steht zweimal – das ist Redundanz und muss in eine eigene Tabelle.“ Welche Stellungnahme ist richtig?',
@@ -323,7 +328,7 @@ print(summe['Lindenhain'] / anzahl['Lindenhain'])`,
   { id: 'k25_058', burg: 25, kap: 75, stufe: 2, art: 'wahl', frage: 'Die Datenbank einer Bank ist auf mehrere Rechenzentren verteilt. Bei einer Netzwerkstörung zeigt die App lieber „Dienst nicht erreichbar“ als einen falschen Kontostand. Wie ordnest du das System ein?',
     optionen: ['CP: Konsistenz und Partitionstoleranz, Verfügbarkeit wird geopfert', 'AP: Verfügbarkeit und Partitionstoleranz, Konsistenz wird geopfert', 'CA: Es gibt keine Partitionen', 'keine Einordnung möglich, weil Banken relationale Datenbanken nutzen'],
     erkl: 'In einem verteilten System ist P Pflicht. Die Bank wählt im Störfall C vor A. Ein Online-Shop oder ein soziales Netzwerk würde eher weiter antworten (AP) und später abgleichen.', quelle: 'OPAL LB 9 2.1 Praxisbezug; Selbstcheck 2.4' },
-  { id: 'k25_059', burg: 25, kap: 75, stufe: 1, art: 'wahl', frage: 'Warum kann eine SQLite-Datenbank auf einem einzigen Schulserver als „CA“ eingeordnet werden?',
+  { id: 'k25_059', burg: 25, kap: 75, stufe: 2, art: 'wahl', frage: 'Warum kann eine SQLite-Datenbank auf einem einzigen Schulserver als „CA“ eingeordnet werden?',
     optionen: ['Weil sie nicht verteilt ist.', 'Weil SQLite nie ausfallen kann.', 'Weil SQLite eine NoSQL-Datenbank ist.', 'Weil relationale Datenbanken alles erfüllen.'],
     erkl: 'Ohne mehrere Knoten kann es keine Partition geben – fällt der Server aus, ist allerdings alles weg. CA heißt nicht „besonders ausfallsicher“, sondern nur: Partitionen kommen nicht vor, weil es nur einen Knoten gibt.', quelle: 'OPAL LB 9 2.1 Überblick CA/CP/AP' },
   { id: 'k25_060', burg: 25, kap: 75, stufe: 1, art: 'reihe', frage: 'Bringe die Phasen des Data Life Cycle in die richtige Reihenfolge.',
@@ -368,14 +373,14 @@ print(len(lager), lager["Kohl"])`,
       return { frage: `dorf enthält die ids 1, 2, 3. Wie viele Zeilen liefert die Abfrage mit ${links ? 'LEFT' : 'INNER'} JOIN?`,
         code: `haendler(name, dorf_id): ${namen.map((n, i) => `${n} ${dorf[i] === null ? 'NULL' : dorf[i]}`).join(' | ')}\n\nSELECT haendler.name, dorf.name\nFROM haendler\n${links ? 'LEFT' : 'INNER'} JOIN dorf ON haendler.dorf_id = dorf.id;`,
         antworten: [String(links ? namen.length : inner)],
-        erkl: links ? `LEFT JOIN behält jeden Händler – auch die ohne passendes Dorf (NULL oder ein Dorf, das es nicht gibt): ${namen.length} Zeilen.` : `INNER JOIN behält nur Händler, deren dorf_id in dorf vorkommt. NULL und die 5 finden keinen Partner: ${inner} Zeilen.` };
+        erkl: links ? `LEFT JOIN behält jeden Händler – auch die ohne passendes Dorf (NULL oder ein Dorf, das es nicht gibt): ${namen.length} Zeilen.` : `INNER JOIN behält nur Händler, deren dorf_id in dorf vorkommt. NULL und die 5 finden keinen Partner. Anzahl Zeilen: ${inner}.` };
     } },
   { id: 'k25_068', burg: 25, kap: 71, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 9 1.19 Subselects',
     gen: (z) => {
       const m = []; for (let i = 0; i < 7; i++) m.push(z.int(1, 30));
       const avg = m.reduce((a, b) => a + b, 0) / m.length, n = m.filter((x) => x > avg).length;
       return { frage: 'Was liefert die Abfrage?', code: `verkauf.menge: ${m.join(', ')}\n\nSELECT COUNT(*) FROM verkauf\nWHERE menge > (SELECT AVG(menge) FROM verkauf);`,
-        antworten: [String(n)], erkl: `Die innere Abfrage liefert den Durchschnitt ${m.reduce((a, b) => a + b, 0)} : 7 ≈ ${String(Math.round(avg * 100) / 100).replace('.', ',')}. Größer sind ${n} Werte.` };
+        antworten: [String(n)], erkl: `Die innere Abfrage liefert den Durchschnitt ${m.reduce((a, b) => a + b, 0)} : 7 ≈ ${String(Math.round(avg * 100) / 100).replace('.', ',')}. Anzahl größerer Werte: ${n}.` };
     } },
   { id: 'k25_069', burg: 25, kap: 72, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 9 1.8 CRUD',
     gen: (z) => {
@@ -422,15 +427,15 @@ print(bester['Name'])`,
       const g = z.int(6, 12), sum = {}; for (const [h, m] of zeilen) sum[h] = (sum[h] || 0) + m;
       const n = Object.values(sum).filter((s) => s > g).length;
       return { frage: 'Wie viele Zeilen liefert die Abfrage?', code: `verkauf(haendler_id, menge): ${zeilen.map(([h, m]) => `${h} ${m}`).join(' | ')}\n\nSELECT haendler_id, SUM(menge)\nFROM verkauf\nGROUP BY haendler_id\nHAVING SUM(menge) > ${g};`,
-        antworten: [String(n)], erkl: `Summen je Händler: ${Object.keys(sum).sort().map((h) => `${h} → ${sum[h]}`).join(', ')}. HAVING behält nur Gruppen mit mehr als ${g}: ${n} Zeilen.` }; } },
+        antworten: [String(n)], erkl: `Summen je Händler: ${Object.keys(sum).sort().map((h) => `${h} → ${sum[h]}`).join(', ')}. HAVING behält nur Gruppen mit mehr als ${g}. Anzahl Zeilen: ${n}.` }; } },
   { id: 'k25_077', burg: 25, kap: 71, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 9 1.19 Subselect',
     gen: (z) => { const p = [z.int(2, 15), z.int(2, 15), z.int(2, 15), z.int(2, 15), z.int(2, 15)], avg = p.reduce((a, b) => a + b, 0) / p.length, n = p.filter((x) => x > avg).length;
       return { frage: 'Welche Zahl liefert die Abfrage?', code: `ware(name, preis): ${['Rüben', 'Kohl', 'Äpfel', 'Honig', 'Wolle'].map((w, i) => `${w} ${p[i]}`).join(' | ')}\n\nSELECT COUNT(*)\nFROM ware\nWHERE preis > (SELECT AVG(preis) FROM ware);`,
-        antworten: [String(n)], erkl: `Das Subselect liefert den Durchschnitt ${String(Math.round(avg * 100) / 100).replace('.', ',')}. Teurer sind ${n} Waren.` }; } },
+        antworten: [String(n)], erkl: `Das Subselect liefert den Durchschnitt ${String(Math.round(avg * 100) / 100).replace('.', ',')}. Anzahl teurerer Waren: ${n}.` }; } },
   { id: 'k25_078', burg: 25, kap: 72, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 9 1.8 UPDATE',
     gen: (z) => { const p = [z.int(1, 12), z.int(1, 12), z.int(1, 12), z.int(1, 12), z.int(1, 12)], x = z.int(4, 9), n = p.filter((v) => v < x).length;
       return { frage: 'Wie viele Zeilen ändert der Befehl?', code: `ware(name, preis): ${['Rüben', 'Kohl', 'Äpfel', 'Honig', 'Wolle'].map((w, i) => `${w} ${p[i]}`).join(' | ')}\n\nUPDATE ware\nSET preis = preis * 2\nWHERE preis < ${x};`,
-        antworten: [String(n)], erkl: `Geändert werden nur Zeilen, auf die WHERE zutrifft: Preise unter ${x} → ${n} Zeilen. Ohne WHERE wären es alle 5.` }; } },
+        antworten: [String(n)], erkl: `Geändert werden nur Zeilen, auf die WHERE zutrifft: Preise unter ${x}. Anzahl Zeilen: ${n}. Ohne WHERE wären es alle 5.` }; } },
   { id: 'k25_079', burg: 25, kap: 72, stufe: 2, art: 'zeile', frage: 'Die Tabelle ausleihe soll Leser und Bücher verbinden. Tippe die fehlerhafte Zeile an.',
     code: 'CREATE TABLE ausleihe (\n  leser_id INTEGER REFERENCES leser(id),\n  buch_id INTEGER REFERENCES leser(id),\n  datum TEXT\n);',
     fehler: [3], erkl: 'buch_id ist ein Fremdschlüssel auf die Tabelle buch: REFERENCES buch(id). So zeigt er auf einen Leser – die Datenbank würde Bücher mit Lesernummern prüfen.', quelle: 'OPAL LB 9 1.11 CREATE TABLE mit Fremdschlüssel' },

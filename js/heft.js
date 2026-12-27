@@ -50,7 +50,7 @@ const HEFT_MERKE = {
   17: { titel: 'Maschinelles Lernen: der Entscheidungsbaum', text: ['Beim maschinellen Lernen wird aus Daten ein Modell erstellt und trainiert.', 'Ein Entscheidungsbaum erkennt in beschrifteten Daten Zusammenhänge und teilt sie in Gruppen auf (z. B. frech und friedlich).', 'Er stellt Fragen und folgt je nach Antwort einem Zweig – von der Wurzel bis zu einem Blatt.'] },
   18: { titel: 'Trainingsdaten und Testdaten', text: ['Mit Trainingsdaten wird das Modell erstellt, mit Testdaten, die es nie gesehen hat, wird es geprüft.', 'Overfitting (Überanpassung): Das Modell lernt die Trainingsdaten zu genau und erkennt neue Daten schlecht.', 'Ein Modell passt nie zu 100 % – wichtig ist, dass es auch Neues gut erkennt.'] },
   19: { titel: 'Verzerrung durch einseitige Daten', text: ['Eine KI lernt nur, was in ihren Daten steckt.', 'Ist die Datenbasis einseitig, lernt sie falsche Regeln. Das kann Menschen benachteiligen, z. B. bei einem Bewerbungsfilter.'] },
-  20: { titel: 'Verstärkendes Lernen', text: ['Beim verstärkenden Lernen (Reinforcement Learning) lernt eine KI durch Belohnung und Bestrafung.', 'Gewinnt der Roboter, kommt eine Perle für seinen Zug dazu. Verliert er, wird sie entfernt.', 'Ein Expertensystem folgt dagegen festen Regeln und lernt nicht dazu.'] },
+  20: { titel: 'Bestärkendes Lernen', text: ['Beim bestärkenden Lernen (auch verstärkendes Lernen, Reinforcement Learning) lernt eine KI durch Belohnung und Bestrafung.', 'Gewinnt der Roboter, kommt eine Perle für seinen Zug dazu. Verliert er, wird sie entfernt.', 'Ein Expertensystem folgt dagegen festen Regeln und lernt nicht dazu.'] },
   21: { titel: 'Sprachmodelle', text: ['Ein Sprachmodell berechnet das wahrscheinlichste nächste Wort.', 'Die Temperatur bringt Zufall dazu: Die Texte werden abwechslungsreicher.', 'Sprachmodelle wirken echt, ohne den Inhalt zu verstehen – sie können auch Falsches erfinden.'] },
   // LK Sortieren & Komplexität (Burg 21)
   30: { titel: 'Sortieren wie ein Computer', text: ['Ein Computer vergleicht immer nur zwei Werte und vertauscht sie bei Bedarf – zum Tauschen braucht man einen Zwischenspeicher temp.', 'Der Aufwand eines Sortierverfahrens wird in Vergleichen (V) und Schreibzugriffen (Z) gezählt.', 'Vergleicht man jedes Paar einmal, sind das n·(n−1)/2 Vergleiche.'],
@@ -217,10 +217,18 @@ function heftKi(h) {
   return '';
 }
 
+// 🆕 Alle Lernkarten des Kapitels, die man schon gesehen hat – so steht jeder neue Befehl und Begriff auch im Heft (Nutzerwunsch 2026-12-27)
+function heftNeues(k) {
+  const da = kapitelHoefe(k).filter((h) => h.merke && (P.hoefe[h.id]?.fertig || (!h.merkeNach && P.gesehen['merke:' + h.id])));
+  if (!da.length) return '';
+  return `<div class="hneu"><b>Neu gelernt</b>${da.map(({ merke: m }) => `<div class="hneukarte"><h4>${esc(m.titel)}</h4><p>${esc(m.text)}</p>${m.code ? `<pre class="hcode">${esc(m.code)}</pre>` : ''}${merkeBefehle(m)}</div>`).join('')}</div>`;
+}
+
 function heftKapitelSeite(k, nr) {
   const m = HEFT_MERKE[k] || HEFT_EXTRA[k] || {}, K = KAPITEL[k];
   return `<section class="hseite hkap" id="h-k${k}"><h2>${nr} ${K.ico} ${esc(m.titel || K.name)}</h2>
     <div class="hmerke"><b>Merke</b>${(m.text || []).map((s) => `<p>${esc(s)}</p>`).join('')}${m.bild ? `<div class="hmbild">${m.bild()}</div>` : ''}${m.code ? `<pre class="hcode">${esc(m.code)}</pre>` : ''}</div>
+    ${heftNeues(k)}
     <div class="hbeispiele"><b>Aus meinem Spiel</b>${heftBeispiele(k).map(heftBeispiel).join('')}</div></section>`;
 }
 

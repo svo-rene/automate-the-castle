@@ -781,7 +781,7 @@ def _sql_de(msg):
 def _sql(setup, src, pruef):
     con = sqlite3.connect(":memory:")
     con.executescript(setup)
-    teile = [t.strip() for t in src.split(";") if t.strip() and not t.strip().startswith("--")]
+    teile = [t.strip() for t in re.sub(r"(?m)^\\s*--.*$", "", src).split(";") if t.strip()]
     if not teile:
         return json.dumps({"fehler": "Schreib zuerst eine Abfrage."})
     cols, rows = [], []

@@ -14,7 +14,7 @@ KERKER_FRAGEN.push(
   { id: 'k8_002', burg: 8, kap: 9, stufe: 1, art: 'luecke', frage: 'Fülle die Lücke.',
     text: 'Sequenz, Wiederholung und Verzweigung heißen zusammen {}.', luecken: [['Kontrollstrukturen']], woerter: ['Kontrollstrukturen', 'Datentypen', 'Methoden', 'Variablen'],
     erkl: 'Die algorithmischen Grundstrukturen heißen auch Kontrollstrukturen – sie kontrollieren den Ablauf eines Algorithmus.', quelle: 'OPAL Kl. 8 LK1 Aufgabe 1b · lb1 04_schleifen' },
-  { id: 'k8_003', burg: 8, kap: 9, stufe: 1, art: 'reihe', frage: 'Der Bauer soll 4 Rüben ernten und melden, wie viele es waren. Bring die Zeilen in die richtige Reihenfolge.',
+  { id: 'k8_003', burg: 8, kap: 9, stufe: 1, art: 'reihe', frage: 'Der Bauer soll 4 Rüben ernten und melden, wie viele es waren. In jeder Runde gilt: erst gehen, dann ernten, dann zählen. Bring die Zeilen in die richtige Reihenfolge.',
     teile: ['ernte = 0', 'for i in range(4):', '    forward()', '    harvest()', '    ernte = ernte + 1', 'print(ernte)'],
     erkl: 'Die Variable bekommt vor der Schleife ihren ersten Wert (initialisieren). In der Schleife wird sie nach jedem Ernten erhöht, nach der Schleife einmal ausgegeben.', quelle: 'OPAL Kl. 8 lb1 06_uebungen_kontrollstrukturen (Schritte mit Variablen) · Spiel Burg 8 Kap. 9' },
   { id: 'k8_004', burg: 8, kap: 9, stufe: 2, art: 'zuordnen', frage: 'Ordne jeder Eigenschaft eines Algorithmus die passende Erklärung zu.',
@@ -167,7 +167,7 @@ KERKER_FRAGEN.push(
       const r = reihe.filter((c) => c === 'r').length, bildText = reihe.map((c) => (c === 'r' ? '🥕' : '🌱')).join('');
       return { frage: `Die Reihe vor dem Bauern: ${bildText} (🥕 Rübe, 🌱 Setzling). Wie oft wird harvest() ausgeführt?`,
         code: `for i in range(${n}):\n    forward()\n    if can_harvest():\n        harvest()`, antworten: [String(r)],
-        erkl: `can_harvest() ist nur auf einer Rübe wahr. Es gibt ${r} Rüben – auf den Setzlingen passiert nichts.` };
+        erkl: `can_harvest() ist nur auf einer Rübe wahr. Es gibt ${r} ${r === 1 ? 'Rübe' : 'Rüben'} – auf den Setzlingen passiert nichts.` };
     } },
   { id: 'k8_036', burg: 8, kap: 6, stufe: 2, art: 'zeile', frage: 'Gezählt werden sollen nur die geernteten Rüben. Das Programm zählt aber jedes Feld. Tippe die falsche Zeile an.',
     code: 'ernte = 0\nfor i in range(6):\n    forward()\n    if can_harvest():\n        harvest()\n    ernte += 1\nprint(ernte)', fehler: [6],
@@ -179,7 +179,7 @@ KERKER_FRAGEN.push(
       const l = weg.filter((c) => c === 'o').length, bildText = weg.map((c) => (c === 'o' ? '🕳️' : '🟫')).join('');
       return { frage: `Der Weg vor dem Bauern bis zum Zaun: ${bildText} (🕳️ Loch, 🟫 fester Boden). Im Korb sind 10 Ziegel. Wie viele Ziegel sind danach noch im Korb?`,
         code: 'while can_move():\n    forward()\n    if is_hole():\n        place()', antworten: [String(10 - l)],
-        erkl: `place() läuft nur auf einem Loch. ${l} Löcher → ${l} Ziegel weg: 10 − ${l} = ${10 - l}.` };
+        erkl: `place() läuft nur auf einem Loch. ${l} ${l === 1 ? 'Loch' : 'Löcher'} → ${l} Ziegel weg: 10 − ${l} = ${10 - l}.` };
     } },
   { id: 'k8_038', burg: 8, kap: 6, stufe: 3, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL Kl. 8 LK2 Aufgabe 5a (nur positive Zahlen addieren)',
     gen: (z) => {
@@ -281,8 +281,8 @@ KERKER_FRAGEN.push(
       if (!reihe.includes('r')) reihe[0] = 'r';
       const r = reihe.filter((c) => c === 'r').length, s = n - r, bildText = reihe.map((c) => (c === 'r' ? '🥕' : '🌱')).join('');
       return { frage: `Die Reihe vor dem Bauern: ${bildText} (🥕 Rübe, 🌱 Setzling). Was gibt das Programm aus?`,
-        code: 'punkte = 0\nfor i in range(5):\n    forward()\n    if can_harvest():\n        harvest()\n        punkte += 2\n    else:\n        water()\n        punkte -= 1\nprint(punkte)',
-        antworten: [String(2 * r - s)], erkl: `${r} Rüben bringen je +2, ${s} Setzlinge je −1: ${2 * r} − ${s} = ${2 * r - s}.` };
+        code: 'punkte = 0\nfor i in range(5):\n    forward()\n    if can_harvest():\n        harvest()\n        punkte += 2\n    else:\n        water()\n        punkte = punkte - 1\nprint(punkte)',
+        antworten: [String(2 * r - s)], erkl: `${r === 1 ? '1 Rübe bringt' : `${r} Rüben bringen`} je +2, ${s} ${s === 1 ? 'Setzling' : 'Setzlinge'} je −1: ${2 * r} − ${s} = ${2 * r - s}.` };
     } },
 
   // ============================== Kapitel 8: 🌿 Mehrfach: if/elif/else ==============================
@@ -303,7 +303,7 @@ KERKER_FRAGEN.push(
       const u = reihe.filter((c) => c === 'u').length, bildText = reihe.map((c) => ({ r: '🥕', u: '🌿', s: '🌱' })[c]).join('');
       return { frage: `Die Reihe vor dem Bauern: ${bildText} (🥕 Rübe, 🌿 Unkraut, 🌱 Setzling). Wie oft wird pull() ausgeführt?`,
         code: `for i in range(${n}):\n    forward()\n    if can_harvest():\n        harvest()\n    elif is_weed():\n        pull()\n    else:\n        water()`, antworten: [String(u)],
-        erkl: `pull() läuft nur, wenn keine Rübe da ist und is_weed() wahr ist – also auf den ${u} Unkräutern.` };
+        erkl: `pull() läuft nur, wenn keine Rübe da ist und is_weed() wahr ist – also ${u}-mal, einmal je Unkraut.` };
     } },
   { id: 'k8_062', burg: 8, kap: 8, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL Kl. 8 LK1 Aufgabe 4 (Lärmampel) · lb1 05_verzweigung Aufgabe 3',
     gen: (z) => {
@@ -339,7 +339,7 @@ KERKER_FRAGEN.push(
         code: `schritte = 0\nwhile schritte < ${g} and can_move():\n    forward()\n    schritte += 1\nprint(schritte)`, antworten: [String(s)],
         erkl: `Mit and müssen beide Bedingungen stimmen. ${n <= g ? `Nach ${n} Schritten ist can_move() falsch (Zaun).` : `Nach ${g} Schritten ist schritte < ${g} falsch.`} Also ${s}.` };
     } },
-  { id: 'k8_068', burg: 8, kap: 6, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'svp_8 SW 7 (Vergleichsoperatoren, and, not)',
+  { id: 'k8_068', burg: 8, kap: 7, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'svp_8 SW 7 (Vergleichsoperatoren, and, not)',
     gen: (z) => {
       const x = z.int(2, 8), a = z.int(2, 8), b = z.int(2, 8), ja = x != a && x >= b;
       return { frage: 'Was gibt das Programm aus?', code: `x = ${x}\nif x != ${a} and x >= ${b}:\n    print("ja")\nelse:\n    print("nein")`, antworten: [ja ? 'ja' : 'nein'],

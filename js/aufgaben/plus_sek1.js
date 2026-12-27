@@ -118,8 +118,8 @@ HOEFE.push(
     ziel: 'Was macht einen guten Plan aus? Beantworte die Fragen.',
     story: 'Hallo, ich bin Lina, die Lehrerin in der Dorfschule! Dein Bauer macht genau das, was du sagst – nicht mehr und nicht weniger. Darum muss jeder Plan sehr genau sein. So einen genauen Plan nennt man Algorithmus.',
     merke: { titel: '📋 Algorithmus', text: 'Ein Algorithmus ist eine Handlungsvorschrift, die eine Aufgabe löst. Er ist eindeutig (jeder Schritt ist klar), ausführbar (jeder Schritt ist machbar) und endlich (er hört irgendwann auf).' },
-    fragen: [W('Welche Anweisung ist NICHT eindeutig?', ['Geh 3 Felder vorwärts.', 'Geh ein paar Felder vor.', 'Dreh dich einmal nach rechts.', 'Ernte die Rübe vor dir.'], 1),
-      W('Welche Anweisung ist NICHT ausführbar?', ['Heb den Ziegel vor dir auf.', 'Geh einen Schritt vor.', 'Spring über die Mauer.', 'Gieß den Setzling.'], 2),
+    fragen: [W('Welche Anweisung ist NICHT eindeutig?', ['Geh 3 Felder vorwärts.', 'Geh ein paar Felder vor.', 'Dreh dich einmal nach rechts.', 'Ernte die Rübe auf deinem Feld.'], 1),
+      W('Welche Anweisung ist NICHT ausführbar?', ['Heb den Ziegel auf deinem Feld auf.', 'Geh einen Schritt vor.', 'Spring über die Mauer.', 'Dreh dich nach links.'], 2),
       W('Welche Vorschrift ist NICHT endlich?', ['Ernte 5 Rüben.', 'Dreh dich zweimal nach links.', 'Geh immer weiter.', 'Geh 4 Felder vor, dann stopp.'], 2),
       W('„Male ein schönes Bild.“ Ist das ein Algorithmus?', ['Ja, es ist eindeutig.', 'Nein, nicht eindeutig.', 'Ja, weil es kurz ist.', 'Nein, nicht ausführbar.'], 1)],
     tipps: ['Eindeutig: Jeder macht genau dasselbe. Wie viele sind „ein paar“?', 'Ausführbar: Kann der Bauer das wirklich tun?', 'Endlich: Hört der Plan irgendwann auf?'] }),
@@ -269,7 +269,7 @@ HOEFE.push(
     ansicht: 'tabelle', titelAnsicht: 'Tabellen bauern und ernte',
     tabelle: () => ({ html: S1_bild(`<div style="display:flex;flex-wrap:wrap;gap:12px">${S1_titelTab('bauern', ['<u>id</u>', 'name'], ARCHIV_BAUERN.map((b) => [b[0], b[1]]))}${S1_titelTab('ernte', ['bauer_id', 'frucht', 'menge'], S1_ERNTE8.map((e) => [e[0], e[1], e[2]]))}</div>`) }),
     ziel: 'In der Tabelle ernte steht nicht der Name des Bauern, sondern nur eine Nummer. Finde heraus, wie die Tabellen zusammenhängen.',
-    merke: { titel: '🔗 Fremdschlüssel', text: 'Ein Fremdschlüssel ist ein Attribut, das auf den Primärschlüssel einer anderen Tabelle zeigt. Bei einer 1:n-Beziehung steht er in der Tabelle auf der n-Seite: In ernte steht bauer_id – die id eines Bauern aus bauern.' },
+    merke: { titel: '🔗 Fremdschlüssel', text: 'Ein Fremdschlüssel ist ein Attribut, das auf den Primärschlüssel einer anderen Tabelle zeigt. Bei einer 1:n-Beziehung steht er in der Tabelle auf der n-Seite: In ernte steht bauer_id – die id eines Bauern aus bauern. Oft markiert man ihn mit einem Pfeil: bauer_id↑.' },
     fragen: [W('Welches Attribut ist der Fremdschlüssel?', ['frucht', 'menge', 'bauer_id', 'name'], 2),
       W('Wer hat die 20 Rüben geerntet?', ARCHIV_BAUERN.slice(0, 4).map((b) => b[1]), ARCHIV_BAUERN.slice(0, 4).findIndex((b) => b[0] === S1_ERNTE8.find((e) => e[2] === 20)[0])),
       { art: 'zahl', text: `Wie viele Einträge in ernte gehören zu ${S1_bauernName(1)}?`, soll: () => S1_ERNTE8.filter((e) => e[0] === 1).length },
@@ -284,8 +284,9 @@ HOEFE.push(
       { art: 'zahl', text: 'Wie viele Tabellen braucht man für Kinder, AGs und ihre n:m-Beziehung?', soll: () => 3 },
       { art: 'zahl', text: `In wie vielen AGs ist ${S1_SCHUELER[0][1]}?`, soll: () => S1_TEILNAHME.filter((t) => t[0] === 1).length },
       { art: 'zahl', text: `Wie viele Kinder sind im ${S1_AG[2][1]}?`, soll: () => S1_TEILNAHME.filter((t) => t[1] === 3).length },
-      W('Was ist der Primärschlüssel von teilnahme?', ['kind_id allein, es steht ja vorn', 'ag_id allein, sie nennt die AG', 'kind_id und ag_id zusammen', 'keiner, teilnahme braucht keinen'], 2)],
-    tipps: ['Jede Zeile in teilnahme sagt: Dieses Kind ist in dieser AG.', 'Mia hat die id 1, der Chor die id 3.'] }),
+      { ...W('Was ist der Primärschlüssel von teilnahme?', ['kind_id allein, es steht ja vorn', 'ag_id allein, sie nennt die AG', 'kind_id und ag_id zusammen', 'keiner, teilnahme braucht keinen'], 2),
+        erklaerung: 'Mia kommt mehrmals vor, der Chor auch – aber „Mia im Chor“ nur einmal. Erst beide Nummern zusammen sind eindeutig.' }],
+    tipps: ['Jede Zeile in teilnahme sagt: Dieses Kind ist in dieser AG.', 'Mia hat die id 1, der Chor die id 3.', 'Welche Spalte (oder welche beiden zusammen) hat keine doppelten Werte?'] }),
 );
 
 // --- 📓 Heft ---

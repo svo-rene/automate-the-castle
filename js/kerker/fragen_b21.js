@@ -11,7 +11,7 @@ KERKER_FRAGEN.push(
     quelle: 'OPAL LK LB 2/3, 2.2.2 Bubblesort (Kurz geprüft 3)' },
   { id: 'k21_002', burg: 21, kap: 30, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '',
     quelle: 'OPAL LK LB 2/3, 2.2.1 Algorithmen und Komplexität (Aufgabe 2.2.1.3)',
-    gen: (z) => { const n = z.int(5, 40); const v = n * (n - 1) / 2;
+    gen: (z) => { const n = z.int(4, 8); const v = n * (n - 1) / 2;
       return { frage: `Ein Verfahren vergleicht jedes Paar von Elementen genau einmal. Wie viele Vergleiche sind das bei ${n} Elementen?`, antworten: [String(v)],
         erkl: `Das erste Element wird mit ${n - 1} anderen verglichen, das zweite mit ${n - 2} weiteren usw.: (n − 1) + … + 1 = n·(n − 1)/2 = ${n}·${n - 1}/2 = ${v}.` }; } },
   { id: 'k21_003', burg: 21, kap: 30, stufe: 1, art: 'eingabe',
@@ -33,7 +33,7 @@ KERKER_FRAGEN.push(
     woerter: ['liste[j + 1]', 'temp', 'liste[j]', 'j + 1'],
     erkl: 'Erst den rechten Wert nach links kopieren, dann den gemerkten alten linken Wert aus temp nach rechts.',
     quelle: 'OPAL LK LB 2/3, 2.2.2 Bubblesort (Schritt 3)' },
-  { id: 'k21_006', burg: 21, kap: 30, stufe: 1, art: 'wahl',
+  { id: 'k21_006', burg: 21, kap: 30, stufe: 2, art: 'wahl',
     frage: 'Ein Verfahren vergleicht jedes Paar einmal und braucht für 1 000 Artikel etwa 1 Sekunde. Wie lange braucht es etwa für 10 000 Artikel?',
     optionen: ['etwa 100 Sekunden', 'etwa 10 Sekunden', 'etwa 20 Sekunden', 'etwa 1 000 Sekunden'],
     erkl: 'n·(n − 1)/2 wächst etwa wie n². Verzehnfacht sich n, verhundertfacht sich die Arbeit.',
@@ -68,7 +68,7 @@ KERKER_FRAGEN.push(
         erkl: `Es sind ${d} Durchläufe. Der k-te Durchlauf vergleicht nur noch n − k Paare; nach einem Durchlauf ohne Tausch bricht er ab. Zusammen ${v} Vergleiche.` }; } },
   { id: 'k21_010', burg: 21, kap: 31, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '',
     quelle: 'OPAL LK LB 2/3, 2.2.2 Bubblesort (Kurz geprüft 5)',
-    gen: (z) => { const n = z.int(6, 50); const f = z.wahl(['best', 'worst']);
+    gen: (z) => { const n = z.int(5, 10); const f = z.wahl(['best', 'worst']);
       if (f === 'best') return { frage: `Bubblesort mit Abbruch (getauscht) bekommt eine schon sortierte Liste mit ${n} Elementen. Wie viele Vergleiche braucht er?`, antworten: [String(n - 1)],
         erkl: `Ein Durchlauf mit ${n - 1} Vergleichen, kein Tausch → Abbruch. Best case O(n).` };
       return { frage: `Bubblesort bekommt eine absteigend sortierte Liste mit ${n} Elementen. Wie viele Vergleiche braucht er?`, antworten: [String(n * (n - 1) / 2)],
@@ -86,7 +86,7 @@ KERKER_FRAGEN.push(
     erkl: 'getauscht muss vor JEDEM Durchlauf auf False gesetzt werden (in der äußeren Schleife). So bleibt es nach dem ersten Tausch für immer True.',
     quelle: 'OPAL LK LB 2/3, 2.2.2 Bubblesort (Implementierung mit vorzeitigem Abbruch)' },
   { id: 'k21_013', burg: 21, kap: 31, stufe: 2, art: 'wahl',
-    frage: 'In bubblesort wird die Bedingung liste[j] > liste[j + 1] durch liste[j] >= liste[j + 1] ersetzt. Was ändert sich?',
+    frage: 'bubblesort mit zwei for-Schleifen sortiert Datensätze [Name, Punkte] nach den Punkten. Die Bedingung > wird durch >= ersetzt. Was ändert sich? (Stabil heißt: Einträge mit gleichen Punkten behalten ihre alte Reihenfolge.)',
     optionen: ['Gleich große Nachbarn werden vertauscht – das Verfahren ist nicht mehr stabil', 'Die Liste wird jetzt absteigend sortiert, weil gleiche Werte nach vorn wandern', 'Die Schleife endet nie mehr, weil gleiche Werte immer wieder getauscht werden', 'Nichts, denn gleich große Werte sehen nach dem Tauschen genauso aus wie vorher'],
     erkl: 'Bei Datensätzen (z. B. [Name, Punkte]) springen Einträge mit gleichen Punkten übereinander. Stabil heißt: Gleiche Schlüssel behalten ihre Reihenfolge – das gilt nur mit >.',
     quelle: 'OPAL LK LB 2/3, 2.2.2 Aufgabe 2.2.2.6 (Stabil oder nicht?)' },
@@ -234,7 +234,7 @@ KERKER_FRAGEN.push(
     fehler: [2],
     erkl: 'Bei n = 0 wird der Basisfall n == 1 nie erreicht (n wird −1, −2, …). Richtig: if n == 0: return 1.',
     quelle: 'OPAL LK LB 2/3, 2.2.7 Aufgabe 2.2.7.5 (drei kaputte Rekursionen)' },
-  { id: 'k21_038', burg: 21, kap: 34, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '',
+  { id: 'k21_038', burg: 21, kap: 34, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '',
     quelle: 'OPAL Abiturvorbereitung 2.2, Aufgabe 2.2.5 d; LK LB 2/3 2.2.8',
     gen: (z) => { const n = z.wahl([15, 31, 100, 500, 1000, 4096, 1000000]); const r = Math.floor(Math.log2(n)) + 1;
       return { frage: `Wie viele Runden braucht die binäre Suche in einer sortierten Liste mit ${n} Elementen höchstens?`, antworten: [String(r)],
@@ -258,7 +258,7 @@ KERKER_FRAGEN.push(
     frage: 'Überführe runden (siehe Code) in eine iterative Funktion mit while-Schleife. Ergänze die Lücken.',
     code: 'def runden(teams):\n    if teams <= 1:\n        return 0\n    return 1 + runden((teams + 1) // 2)\n\ndef runden_iterativ(teams):\n    anzahl = 0\n    while ▢:\n        teams = (teams + 1) // 2\n        anzahl = ▢\n    return anzahl',
     text: 'Bedingung der while-Schleife: {}  ·  neue Zuweisung: anzahl = {}',
-    luecken: [['teams > 1', 'teams>1', 'teams >= 2', 'not teams <= 1'], ['anzahl + 1', 'anzahl+1', '1 + anzahl']],
+    luecken: [['teams > 1', 'teams>1', 'teams >= 2', 'not teams <= 1', '1 < teams', '2 <= teams', 'not (teams <= 1)'], ['anzahl + 1', 'anzahl+1', '1 + anzahl']],
     erkl: 'Die Schleifenbedingung ist das Gegenteil des Basisfalls (teams > 1). Aus „1 + …“ der Rekursion wird ein Zähler, der in jedem Durchlauf um 1 wächst.',
     quelle: 'OPAL Abiturvorbereitung 2.2, Aufgabe 2.2.10 b (Iteration und Rekursion)' },
 
@@ -389,7 +389,7 @@ KERKER_FRAGEN.push(
     frage: 'knoten_schnell soll dasselbe wie knoten berechnen, aber mit nur einem rekursiven Aufruf. Ergänze die Rückgabe.',
     code: 'def knoten_schnell(stufe):\n    if stufe == 0:\n        return 1\n    t = knoten_schnell(stufe - 1)\n    return ▢',
     text: 'return {}',
-    luecken: [['2 * t + 1', 't + 1 + t', 't + t + 1', '2*t+1', '1 + 2 * t']],
+    luecken: [['2 * t + 1', 't + 1 + t', 't + t + 1', '2*t+1', '1 + 2 * t', 't * 2 + 1', '1 + t * 2', '1 + t + t']],
     erkl: 'Beide Aufrufe in knoten berechnen dasselbe. Das Ergebnis einmal in t merken und zweimal verwenden: Aus O(2ⁿ) wird O(n).',
     quelle: 'OPAL Abiturvorbereitung 2.3, Aufgabe 2.3.2 e' },
 

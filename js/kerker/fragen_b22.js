@@ -27,7 +27,7 @@ KERKER_FRAGEN.push(
     erkl: 'Die Stärke ist die Nachvollziehbarkeit. Die drei anderen Eigenschaften gehören zu datenbasierten Systemen bzw. fehlen Regelsystemen gerade.',
     quelle: 'OPAL Abiturvorbereitung 8.1, Aufgabe 8.1.7 a2' },
   { id: 'k22_005', burg: 22, kap: 40, stufe: 2, art: 'eingabe', zahl: true,
-    frage: 'Werte die Regeln mit Vorwärtsverkettung aus. Fakten: Feuchte 80 %, Lüfter an, Temperatur 25 °C. In jedem Durchgang gelten nur die Fakten vom Beginn des Durchgangs. Wie viele Durchgänge sind es, bis keine Regel mehr einen neuen Fakt liefert (den letzten Durchgang ohne neuen Fakt mitgezählt)?',
+    frage: 'Werte die Regeln mit Vorwärtsverkettung aus (in jedem Durchgang alle Regeln prüfen und neue Fakten dazuschreiben). Fakten: Feuchte 80 %, Lüfter an, Temperatur 25 °C. In jedem Durchgang gelten nur die Fakten vom Beginn des Durchgangs. Wie viele Durchgänge sind es, bis keine Regel mehr einen neuen Fakt liefert (den letzten Durchgang ohne neuen Fakt mitgezählt)?',
     code: 'R1: Wenn Feuchte > 70 %, dann Schimmelgefahr = ja.\nR2: Wenn Schimmelgefahr = ja und Lüfter = aus, dann Hinweis „Lüfter einschalten“.\nR3: Wenn Schimmelgefahr = ja und Temperatur > 20 °C, dann Hinweis „Korn umlagern“.\nR4: Wenn Temperatur < 0 °C, dann Hinweis „Wasserrohre prüfen“.',
     antworten: ['3'],
     erkl: 'Durchgang 1: R1 feuert (Schimmelgefahr). Durchgang 2: R3 feuert („Korn umlagern“), R2 nicht, weil der Lüfter an ist. Durchgang 3: kein neuer Fakt → Ende. Es gibt genau einen Hinweis.',
@@ -222,7 +222,7 @@ KERKER_FRAGEN.push(
     gen: (z) => { const e = z.wahl([0.1, 0.2, 0.3, 0.4]), n = z.wahl([4, 4, 2, 5]), p = Math.round((1 - e + e / n) * 1000) / 10, d = (v) => String(v).replace('.', ',');
       return { frage: `Ein Agent wählt ε-greedy: Mit der Wahrscheinlichkeit ε = ${d(e)} nimmt er eine zufällige seiner ${n} Aktionen (alle gleich wahrscheinlich), sonst die beste. Mit welcher Wahrscheinlichkeit in Prozent nimmt er die beste Aktion? (eine Nachkommastelle)`, antworten: [String(p)],
         erkl: `Ausnutzen: ${d(1 - e)}. Auch beim Erkunden kann die beste Aktion zufällig drankommen: ${d(e)} · 1/${n}. Zusammen ${d(Math.round((1 - e) * 100) / 100)} + ${d(Math.round(e / n * 1000) / 1000)} = ${d(p)} %.` }; } },
-  { id: 'k22_039', burg: 22, kap: 44, stufe: 3, art: 'wahl',
+  { id: 'k22_039', burg: 22, kap: 44, stufe: 1, art: 'wahl',
     frage: 'Jeder Schritt kostet −1, das Ziel bringt +10. Warum ist die Strafe pro Schritt sinnvoll?',
     optionen: ['Kurze Wege sammeln weniger Strafe als lange Umwege', 'Damit die Q-Werte beim Lernen nie positiv werden', 'Damit der Agent häufiger zufällige Schritte probiert', 'Ohne Strafe könnte der Agent das Ziel nicht erkennen'],
     erkl: 'Ohne Schrittkosten (und ohne Abzinsung γ) wären lange Umwege genauso gut wie kurze Wege, solange das Ziel irgendwann erreicht wird.',
@@ -239,7 +239,7 @@ KERKER_FRAGEN.push(
       const qab1 = a * (r + g * 0), qbz1 = a * zi, qab2 = qab1 + a * (r + g * qbz1 - qab1), e = Math.round(qab2 * 100) / 100;
       return { frage: `Ein Weg hat zwei Schritte: A → B (Belohnung ${r}) und B → Ziel (Belohnung ${zi}, danach ist der Ausflug zu Ende, dort gilt bester Q-Wert 0). Alle Q-Werte sind am Anfang 0, α = 0,5, γ = ${d(g)}. Der Agent läuft den Weg zweimal. Wie groß ist Q(A, nach B) nach dem zweiten Ausflug? (zwei Nachkommastellen)`, antworten: [String(e)],
         erkl: `Ausflug 1: Q(A,B) = 0 + 0,5 · (${r} + ${d(g)} · 0 − 0) = ${d(qab1)}, danach Q(B,Ziel) = 0,5 · ${zi} = ${d(qbz1)}. Ausflug 2: Q(A,B) = ${d(qab1)} + 0,5 · (${r} + ${d(g)} · ${d(qbz1)} − ${d(qab1)}) = ${d(e)}. Die Belohnung des Ziels wandert Ausflug für Ausflug nach vorn.` }; } },
-  { id: 'k22_068', burg: 22, kap: 44, stufe: 3, art: 'eingabe', frage: '', antworten: [], erkl: '',
+  { id: 'k22_068', burg: 22, kap: 44, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '',
     quelle: 'Sternwarte Kapitel 44 (Der Sumpf – Belohnung selbst festlegen)',
     gen: (z) => { const n1 = z.int(7, 11), s = z.int(1, 3), n2 = z.int(1, 4), k = z.wahl([3, 4, 5]);
       const a = -n1 + 10, b = -n2 - k * s + 10;
@@ -272,7 +272,7 @@ KERKER_FRAGEN.push(
     fehler: [4],
     erkl: 'Die Summe wird in jedem Durchlauf überschrieben statt erhöht. Richtig: summe = summe + eingaben[i] * gewichte[i]. Die Tests (0,0), (0,1), (1,0) zeigen den Fehler nicht.',
     quelle: 'OPAL LK LB 10/11, 11.8 Aufgabe 11.8.7 (Fehler finden – ein Perzeptron in Python)' },
-  { id: 'k22_045', burg: 22, kap: 45, stufe: 2, art: 'eingabe', zahl: true, tol: 0.01,
+  { id: 'k22_045', burg: 22, kap: 45, stufe: 3, art: 'eingabe', zahl: true, tol: 0.01,
     frage: 'Ein Netz nutzt ReLU (negative Summen werden 0). h₁ = ReLU(0,5·x₁ − 1,0·x₂), h₂ = ReLU(0,8·x₁ + 0,6·x₂), Ausgabe y = ReLU(1,2·h₁ + 0,5·h₂). Berechne y für (x₁|x₂) = (1|2).',
     antworten: ['1'],
     erkl: 'h₁ = ReLU(0,5 − 2) = 0 (hier greift ReLU), h₂ = 0,8 + 1,2 = 2,0, y = 1,2 · 0 + 0,5 · 2,0 = 1,0.',
@@ -320,7 +320,7 @@ KERKER_FRAGEN.push(
   { id: 'k22_053', burg: 22, kap: 152, stufe: 2, art: 'eingabe', zahl: true, tol: 0.1, frage: '', antworten: [], erkl: '',
     quelle: 'OPAL LK LB 10/11, 11.9 Aufgabe 11.9.5 (Roulette-Rad)',
     gen: (z) => { const f = [z.int(5, 30), z.int(5, 30), z.int(5, 30), z.int(5, 30)]; const i = z.int(0, 3); const s = f.reduce((a, b) => a + b, 0); const r = Math.round(f[i] / s * 1000) / 10;
-      return { frage: `Fitnesswerte I1 bis I4: ${f.join(', ')}. Welchen Anteil in Prozent hat I${i + 1} am Roulette-Rad (eine Nachkommastelle)?`, antworten: [String(r)],
+      return { frage: `Selektion mit dem Roulette-Rad: Je höher die Fitness, desto größer der Anteil am Rad. Fitnesswerte I1 bis I4: ${f.join(', ')}. Welchen Anteil in Prozent hat I${i + 1} am Roulette-Rad (eine Nachkommastelle)?`, antworten: [String(r)],
         erkl: `Anteil = Fitness / Summe aller Fitnesswerte = ${f[i]} / ${s} ≈ ${String(r).replace('.', ',')} %.` }; } },
   { id: 'k22_054', burg: 22, kap: 152, stufe: 3, art: 'wahl',
     frage: 'Nach 30 Generationen sind fast alle Chromosomen gleich, die beste Fitness steigt nicht mehr. Was hilft am ehesten?',
@@ -353,7 +353,7 @@ KERKER_FRAGEN.push(
     erkl: 'Auf „der“ folgt 3-mal etwas: 2-mal „drache“, 1-mal „ritter“. P(drache | der) = 2/3 ≈ 0,67.',
     quelle: 'OPAL LK LB 10/11, 11.10 Beispiel 2 und Aufgabe 11.10.4 (Bigramm-Modell von Hand)' },
   { id: 'k22_059', burg: 22, kap: 153, stufe: 3, art: 'eingabe', zahl: true, tol: 0.01,
-    frage: 'Dasselbe Bigramm-Modell wählt jetzt gewichtet zufällig (Sampling). Mit welcher Wahrscheinlichkeit erzeugt es ausgehend von „ein“ den Satz „ein drache schläft .“, der im Training gar nicht vorkommt? (Dezimalzahl, zwei Stellen)',
+    frage: 'Ein Bigramm-Modell wurde mit vier Sätzen trainiert (Punkt = eigenes Token) und wählt das nächste Wort gewichtet zufällig (Sampling). Mit welcher Wahrscheinlichkeit erzeugt es ausgehend von „ein“ den Satz „ein drache schläft .“, der im Training gar nicht vorkommt? (Dezimalzahl, zwei Stellen)',
     code: 'der drache fliegt .\nder drache schläft .\nder ritter schläft .\nein drache fliegt .',
     antworten: ['0.33'],
     erkl: 'Pfadregel: P(drache | ein) · P(schläft | drache) · P(. | schläft) = 1 · 1/3 · 1 ≈ 0,33. Das Modell schreibt also nicht nur ab, es setzt häufige Muster neu zusammen.',
@@ -378,7 +378,7 @@ KERKER_FRAGEN.push(
     woerter: ['**', '*', '//', '<', '<=', '>'],
     erkl: 'Gini = 1 − Σ p². An die Wurzel kommt die KLEINSTE gewichtete Unreinheit; mit echtem < bleibt bei Gleichstand das erste Merkmal.',
     quelle: 'Sternwarte Kapitel 41 (Gini im Code); OPAL LK LB 10/11, 11.5' },
-  { id: 'k22_064', burg: 22, kap: 41, stufe: 3, art: 'eingabe', zahl: true, tol: 0.01, frage: '', antworten: [], erkl: '',
+  { id: 'k22_064', burg: 22, kap: 41, stufe: 2, art: 'eingabe', zahl: true, tol: 0.01, frage: '', antworten: [], erkl: '',
     quelle: 'Sternwarte Kapitel 41 (Gini mit drei Labels); OPAL LK LB 10/11, 11.5',
     gen: (z) => { const a = z.int(1, 6), b = z.int(1, 6), c = z.int(0, 5), n = a + b + c, g = 1 - (a / n) ** 2 - (b / n) ** 2 - (c / n) ** 2, r = Math.round(g * 100) / 100;
       return { frage: `Ein Knoten enthält ${a} Kometen, ${b} Sterne und ${c} Planeten. Berechne die Gini-Unreinheit G = 1 − Σ p² (zwei Nachkommastellen).`, antworten: [String(r)],

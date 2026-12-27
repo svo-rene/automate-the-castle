@@ -807,6 +807,24 @@ textarea.codefeld { font-size: .8em; word-break: break-all; resize: none; }
 .hki { color: #2a2238; }
 .hki.kikarten .kikarte { width: 52px; }
 .hki .perlbox { max-width: 320px; }
+/* 🆕 Neu gelernt: alle gesehenen Lernkarten des Kapitels */
+.hneu { background: #eaf6ec; border-left: 5px solid #3f9a55; border-radius: 6px; padding: 8px 12px; margin: 8px 0 12px; }
+.hneu > b { display: block; color: #1d6a2a; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+.hneukarte { break-inside: avoid; padding: 6px 0; }
+.hneukarte + .hneukarte { border-top: 1px solid #c5dfca; }
+.hneukarte h4 { margin: 0 0 2px; font-size: 14px; }
+.hneukarte p { margin: 2px 0; font-size: 14px; white-space: pre-line; }
+/* Lernkarte: kleine Befehlsliste und 🔮 Vorhersagefrage */
+.merkbefehle { border-collapse: collapse; margin: 6px 0; font-size: 14px; }
+.merkbefehle td { padding: 3px 12px 3px 0; vertical-align: top; text-align: left; }
+.merkbefehle code { font: 13px 'JetBrains Mono', monospace; white-space: pre-wrap; }
+.probe { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rand); }
+.probe p { margin: 6px 0; }
+.probeopt { display: grid; gap: 8px; margin: 8px 0; }
+.probeopt .btn { text-align: left; white-space: normal; height: auto; min-height: 44px; }
+.probeopt .btn.richtig:disabled { border-color: var(--gruen); background: rgba(95, 211, 141, .18); opacity: 1; }
+.probeopt .btn.falsch { border-color: var(--rot); background: rgba(255, 107, 107, .15); }
+.probeerg { min-height: 1.4em; font-size: 15px; }
 @media (max-width: 600px) { .hzwei { grid-template-columns: 1fr; } }
 body.heftdruck { background: #fff; color: #222; height: auto; overflow: visible; }
 html:has(body.heftdruck) { height: auto; overflow: visible; }   /* sonst druckt mancher Browser nur die erste Seite */
@@ -816,6 +834,7 @@ html:has(body.heftdruck) { height: auto; overflow: visible; }   /* sonst druckt 
   background: var(--bg2); border-bottom: 1px solid var(--rand); }
 body.heftdruck .heft { gap: 0; }
 body.heftdruck .hseite { box-shadow: none; border-radius: 0; break-inside: avoid; page-break-inside: avoid; margin-bottom: 10mm; }
+body.heftdruck .hseite:has(.hneu) { break-inside: auto; page-break-inside: auto; }
 body.heftdruck .htitel { break-after: page; page-break-after: always; min-height: 250mm; display: flex; flex-direction: column; justify-content: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body.heftdruck .hseite:nth-child(2) { break-after: page; page-break-after: always; }
 @media print { body.heftdruck .hmerke, body.heftdruck .htab th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

@@ -38,7 +38,7 @@ KERKER_FRAGEN.push(
     erkl: 'Deshalb sind AES und RSA öffentlich bekannt und werden weltweit geprüft. „Geheimes Verfahren“ ist kein Sicherheitsmerkmal.', quelle: 'OPAL LB 8 8.2 Übersicht Kryptologie' },
   { id: 'k26_007', burg: 26, kap: 80, stufe: 1, art: 'eingabe', zahl: true, frage: 'Wie viele sinnvolle Schlüssel hat die Caesar-Verschiebung über dem Alphabet A–Z?', antworten: ['25'],
     erkl: 'Verschiebungen 1 bis 25; k = 0 (bzw. 26) verändert nichts. Ein Rechner probiert alle sofort durch (Brute Force).', quelle: 'Abiturvorbereitung 6.2.3 d Stufe 2; OPAL 8.6' },
-  { id: 'k26_008', burg: 26, kap: 80, stufe: 2, art: 'wahl', frage: 'Zwei Firmen sichern ihre Nachrichten mit einem MAC (Prüfsumme mit gemeinsamem geheimem Schlüssel). Welches Schutzziel erreicht ein MAC nicht?',
+  { id: 'k26_008', burg: 26, kap: 85, stufe: 2, art: 'wahl', frage: 'Zwei Firmen sichern ihre Nachrichten mit einem MAC (Prüfsumme mit gemeinsamem geheimem Schlüssel). Welches Schutzziel erreicht ein MAC nicht?',
     optionen: ['Verbindlichkeit', 'Integrität', 'Authentizität', 'keins'],
     erkl: 'Auch der Empfänger hätte den MAC erzeugen können. Ein MAC zeigt dem Empfänger, dass die Nachricht unverändert ist und von jemandem mit dem Schlüssel stammt. Weil beide denselben Schlüssel haben, kann er Dritten nichts beweisen.', quelle: 'OPAL LB 8 8.1 Hinweis MAC' },
   { id: 'k26_009', burg: 26, kap: 80, stufe: 1, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 8 8.3; Spiel Kap. 80 verschiebe',
@@ -70,7 +70,7 @@ KERKER_FRAGEN.push(
       const w = z.wahl(['ELBE', 'BRIEF', 'SIEGEL', 'TAUBE', 'KAI']), a = z.wahl([3, 5, 7, 9, 11]), b = z.int(1, 25);
       const c = w.split('').map((x) => String.fromCharCode((a * (x.charCodeAt(0) - 65) + b) % 26 + 65)).join('');
       const x0 = w.charCodeAt(0) - 65;
-      return { frage: `Verschlüssele ${w} mit der affinen Chiffre (a · x + b) mod 26 mit a = ${a} und b = ${b}.`, antworten: [c],
+      return { frage: `Verschlüssele ${w} mit der affinen Chiffre (a · x + b) mod 26 mit a = ${a} und b = ${b} (x = Nummer des Buchstabens, A = 0, …, Z = 25).`, antworten: [c],
         erkl: `Beispiel ${w[0]}: ${a} · ${x0} + ${b} = ${a * x0 + b}, mod 26 = ${(a * x0 + b) % 26} = ${c[0]}. Ganzes Wort: ${c}. Gleiche Klartextbuchstaben werden immer gleich ersetzt – monoalphabetisch.` };
     } },
   { id: 'k26_015', burg: 26, kap: 81, stufe: 2, art: 'eingabe', zahl: true, frage: 'Bei der affinen Chiffre (a · x + b) mod 26 muss a teilerfremd zu 26 sein – dafür gibt es 12 Möglichkeiten. Wie viele Schlüssel (a, b) gibt es insgesamt?',
@@ -93,7 +93,7 @@ KERKER_FRAGEN.push(
 
   // ---------------------------------------------------------------------------------------------
   // Kapitel 82: Vigenère und One-Time-Pad
-  { id: 'k26_019', burg: 26, kap: 82, stufe: 1, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 8 8.3, 8.4 Beispiel 1; Abiturvorbereitung 6.2.2 a',
+  { id: 'k26_019', burg: 26, kap: 82, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 8 8.3, 8.4 Beispiel 1; Abiturvorbereitung 6.2.2 a',
     gen: (z) => {
       const w = z.wahl(['HAFEN', 'BRIEF', 'KUTSCHE', 'POSTEN', 'WAGEN']), s = z.wahl(['ELBE', 'KEY', 'TOR', 'AXT', 'BIT']);
       const c = w.split('').map((x, i) => String.fromCharCode((x.charCodeAt(0) - 65 + s.charCodeAt(i % s.length) - 65) % 26 + 65)).join('');
@@ -112,7 +112,7 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const b8 = (n) => n.toString(2).padStart(8, '0');
       const m = z.int(1, 255), k = z.int(1, 255), c = b8(m ^ k);
-      return { frage: `Berechne den Geheimtext c = m XOR k für m = ${b8(m).slice(0, 4)} ${b8(m).slice(4)} und k = ${b8(k).slice(0, 4)} ${b8(k).slice(4)}.`,
+      return { frage: `Berechne den Geheimtext c = m XOR k für m = ${b8(m).slice(0, 4)} ${b8(m).slice(4)} und k = ${b8(k).slice(0, 4)} ${b8(k).slice(4)}. (XOR: gleiche Bits → 0, verschiedene → 1)`,
         antworten: [c, `${c.slice(0, 4)} ${c.slice(4)}`], erkl: `XOR ergibt 1, wenn die beiden Bits verschieden sind: c = ${c.slice(0, 4)} ${c.slice(4)}. Noch einmal mit k verknüpft ergibt wieder m.` };
     } },
   { id: 'k26_022', burg: 26, kap: 82, stufe: 1, art: 'mehr', frage: 'Kreuze alle Bedingungen an, unter denen das One-Time-Pad perfekt sicher ist.',
@@ -253,14 +253,15 @@ KERKER_FRAGEN.push(
   { id: 'k26_040', burg: 26, kap: 84, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 8 8.9 RSA (euklidischer Algorithmus); Spiel Kap. 84 ggt',
     gen: (z) => {
       const ggt = (a, b) => (b ? ggt(b, a % b) : a);
-      const t = z.wahl([2, 3, 4, 6, 7, 9, 12]), a = t * z.int(5, 20), b = t * z.int(3, 15);
+      const t = z.wahl([2, 3, 4, 6, 7, 9, 12]), a = t * z.int(5, 20);
+      let b; do b = t * z.int(3, 15); while (b === a);
       return { frage: `Bestimme ggT(${a}, ${b}).`, antworten: [String(ggt(a, b))], erkl: `Euklid: ggT(a, b) = ggT(b, a mod b), bis der Rest 0 ist. Ergebnis: ${ggt(a, b)}.` };
     } },
   { id: 'k26_041', burg: 26, kap: 84, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'OPAL LB 8 8.9 RSA (privater Exponent); Spiel Kap. 84 modulares_inverses',
     gen: (z) => {
       const ggt = (a, b) => (b ? ggt(b, a % b) : a);
-      const phi = z.wahl([20, 24, 40, 48, 60, 72, 96, 120]);
-      const es = [3, 5, 7, 11, 13, 17, 19, 23].filter((e) => e < phi && ggt(e, phi) === 1), e = z.wahl(es);
+      const phi = z.wahl([20, 40, 48, 60, 72, 96, 120]);
+      const es = [3, 5, 7, 11, 13, 17, 19, 23].filter((e) => e < phi && ggt(e, phi) === 1 && e * e % phi !== 1), e = z.wahl(es);
       let d = 1;
       while ((e * d) % phi !== 1) d++;
       return { frage: `Bestimme d mit ${e} · d mod ${phi} = 1 (0 < d < ${phi}).`, antworten: [String(d)],
@@ -273,25 +274,27 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const ggt = (a, b) => (b ? ggt(b, a % b) : a);
       let p, q, phi, e;
-      do { [p, q] = z.mische([5, 7, 11, 13]).slice(0, 2); phi = (p - 1) * (q - 1); e = z.wahl([5, 7, 11]); } while (ggt(e, phi) !== 1);
+      do { [p, q] = z.mische([5, 7, 11, 13]).slice(0, 2); phi = (p - 1) * (q - 1); e = z.wahl([5, 7, 11]); } while (ggt(e, phi) !== 1 || e * e % phi === 1);   // d soll nicht gleich e sein
       let d = 1;
       while ((e * d) % phi !== 1) d++;
-      return { frage: `RSA mit p = ${p}, q = ${q} und e = ${e}. Bestimme den privaten Exponenten d.`, antworten: [String(d)],
+      return { frage: `RSA mit p = ${p}, q = ${q} und e = ${e}. Bestimme den privaten Exponenten d (0 < d < φ(n)).`, antworten: [String(d)],
         erkl: `n = ${p * q}, φ(n) = ${p - 1} · ${q - 1} = ${phi}. Gesucht ist d mit ${e} · d mod ${phi} = 1: d = ${d} (${e} · ${d} = ${e * d}).` };
     } },
   { id: 'k26_044', burg: 26, kap: 84, stufe: 2, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'Abiturvorbereitung 6.2.1 d (schrittweise multiplizieren); OPAL 8.9',
     gen: (z) => {
-      const [n, e] = z.wahl([[91, 5], [55, 3], [77, 7], [85, 3], [143, 7]]), m = z.int(2, 12);
-      let r = 1;
-      const schritte = [];
-      for (let i = 0; i < e; i++) { r = r * m % n; schritte.push(r); }
+      let n, e, m, r, schritte;
+      do {   // nicht c = m: sonst ist nichts zu rechnen
+        [n, e] = z.wahl([[91, 5], [55, 3], [77, 7], [85, 3], [143, 7]]); m = z.int(2, 12); r = 1; schritte = [];
+        for (let i = 0; i < e; i++) { r = r * m % n; schritte.push(r); }
+      } while (r === m);
       return { frage: `Öffentlicher Schlüssel (e, n) = (${e}, ${n}). Verschlüssele m = ${m}: c = m^e mod n.`, antworten: [String(r)],
         erkl: `Nacheinander mit ${m} multiplizieren und jedes Mal mod ${n} rechnen: ${schritte.join(' → ')}. Also c = ${r}.` };
     } },
   { id: 'k26_045', burg: 26, kap: 84, stufe: 3, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'Abiturvorbereitung 6.2.1 d (fortgesetztes Quadrieren); OPAL 8.9',
     gen: (z) => {
       const mp = (b, e, m) => { let r = 1; b %= m; while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; } return r; };
-      const [n, e, d] = z.wahl([[91, 5, 29], [55, 3, 27], [77, 7, 43], [85, 3, 43], [33, 3, 7]]), m = z.int(2, Math.min(20, n - 2)), c = mp(m, e, n);
+      let n, e, d, m, c;
+      do { [n, e, d] = z.wahl([[91, 5, 29], [55, 3, 27], [77, 7, 43], [85, 3, 43], [33, 3, 7]]); m = z.int(2, Math.min(20, n - 2)); c = mp(m, e, n); } while (c === m);
       return { frage: `Privater Schlüssel (d, n) = (${d}, ${n}). Entschlüssele den Geheimtext c = ${c}: m = c^d mod n.`, antworten: [String(m)],
         erkl: `d = ${d} in Zweierpotenzen zerlegen (${d.toString(2)} binär), c², c⁴, c⁸ … jeweils mod ${n} berechnen und die passenden Potenzen multiplizieren. Ergebnis m = ${m}. Probe: ${m}^${e} mod ${n} = ${c}.` };
     } },
@@ -317,7 +320,7 @@ KERKER_FRAGEN.push(
     fehler: [8], erkl: 'Entschlüsselt wird mit dem privaten Exponenten: m = c^d mod n, also pow(c, d, n). Mit e würde man nur noch einmal verschlüsseln. Für 143 = 11 · 13 ist phi = 120 und d = 103.', quelle: 'OPAL LB 8 8.9 Aufgabe 8.9.6 (zu kleiner Schlüssel); Spiel fe4' },
   { id: 'k26_050', burg: 26, kap: 84, stufe: 3, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: '', quelle: 'Abiturvorbereitung 6.2.9 d; OPAL 8.9 Aufgabe 8.9.6 (zu kleiner Schlüssel); Spiel Kap. 84 knacken',
     gen: (z) => {
-      const [p, q, e] = z.wahl([[5, 11, 3], [3, 11, 7], [5, 7, 5], [7, 11, 7], [5, 13, 5]]), n = p * q, phi = (p - 1) * (q - 1);
+      const [p, q, e] = z.wahl([[5, 11, 3], [3, 11, 7], [7, 13, 5], [7, 11, 7], [5, 13, 5]]), n = p * q, phi = (p - 1) * (q - 1);
       let d = 1;
       while ((e * d) % phi !== 1) d++;
       return { frage: `Der öffentliche Schlüssel lautet (e, n) = (${e}, ${n}). Knacke ihn: Bestimme den privaten Exponenten d.`, antworten: [String(d)],
@@ -343,7 +346,7 @@ KERKER_FRAGEN.push(
       if (!echt) { do { s = z.int(2, 54); } while (mp(s, 3, 55) === h); }
       const w = mp(s, 3, 55), s2 = s * s % 55;
       return { frage: `Mini-RSA: Der öffentliche Schlüssel des Absenders ist (e, n) = (3, 55). Du berechnest aus dem empfangenen Dokument den Hashwert h = ${h}. Beigefügt ist die Signatur s = ${s}. Ist das Dokument echt und unverändert?`,
-        optionen: echt ? [`ja, denn s³ mod 55 = ${w} = h`, 'nein, denn s³ mod 55 ≠ h'] : [`nein, denn s³ mod 55 = ${w} ≠ h`, 'ja, denn s³ mod 55 = h'],
+        optionen: echt ? ['ja, denn s³ mod 55 = h', 'nein, denn s³ mod 55 ≠ h'] : ['nein, denn s³ mod 55 ≠ h', 'ja, denn s³ mod 55 = h'],
         erkl: `Geprüft wird mit dem öffentlichen Schlüssel: ${s}² mod 55 = ${s2}, mal ${s} mod 55 = ${w}. ${echt ? 'Das stimmt mit h überein.' : `Erwartet wäre ${h} – Dokument verändert oder Signatur gefälscht.`}` };
     } },
   { id: 'k26_055', burg: 26, kap: 85, stufe: 1, art: 'wahl', frage: 'Ein Schulportal speichert Passwörter als Hashwert mit einem zufälligen Salt pro Benutzer. Was bewirkt das Salt?',
@@ -370,7 +373,7 @@ KERKER_FRAGEN.push(
   { id: 'k26_060', burg: 26, kap: 85, stufe: 1, art: 'wahl', frage: 'Ein Server hat zwei gespiegelte Festplatten (RAID 1). Wovor schützt das nicht?',
     optionen: ['vor versehentlichem Löschen', 'vor dem Ausfall einer Festplatte', 'vor einer Betriebsunterbrechung, wenn eine Platte defekt wird', 'RAID 1 schützt vor allem.'],
     erkl: 'Eine Löschung landet sofort auf beiden Platten. RAID erhöht die Verfügbarkeit bei Plattendefekten, ersetzt aber keine Datensicherung. Dazu die 3-2-1-Regel: 3 Kopien, 2 Medien, 1 außer Haus.', quelle: 'OPAL LB 8 8.15 Datensicherung und RAID; Abiturvorbereitung 6.2.8' },
-  { id: 'k26_061', burg: 26, kap: 85, stufe: 3, art: 'mehr', frage: 'Ein Auktionshaus verschickt Gutachten digital signiert (nicht verschlüsselt). Kreuze alle Schutzziele an, die die Signatur sichert.',
+  { id: 'k26_061', burg: 26, kap: 85, stufe: 2, art: 'mehr', frage: 'Ein Auktionshaus verschickt Gutachten digital signiert (nicht verschlüsselt). Kreuze alle Schutzziele an, die die Signatur sichert.',
     optionen: ['Integrität', 'Authentizität', 'Verbindlichkeit', 'Vertraulichkeit', 'Verfügbarkeit'], richtig: [0, 1, 2],
     erkl: 'Die Signatur zeigt, dass das Gutachten unverändert ist und vom Auktionshaus stammt – und das Auktionshaus kann es nicht abstreiten. Lesen kann das PDF aber jeder; dafür müsste man zusätzlich verschlüsseln.', quelle: 'Abiturvorbereitung 6.2.9 e; OPAL 8.13' },
   { id: 'k26_062', burg: 26, kap: 85, stufe: 2, art: 'wahl', frage: 'Neben einer Download-Datei steht auf demselben Spiegelserver ihr SHA-256-Hashwert. Was beweist ein übereinstimmender Hashwert?',

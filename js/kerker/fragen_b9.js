@@ -55,7 +55,7 @@ KERKER_FRAGEN.push(
   { id: 'k9_013', burg: 9, kap: 12, stufe: 2, art: 'zeile', frage: 'Gesucht sind alle Ratten und alle Wölfe. Das Ergebnis ist leer. Tippe die fehlerhafte Zeile an.',
     code: "SELECT name\nFROM monster\nWHERE art = 'ratte' AND art = 'wolf'", fehler: [3],
     erkl: 'Kein Monster ist gleichzeitig Ratte UND Wolf. Es reicht, wenn eine Bedingung stimmt – also OR.', quelle: 'OPAL Kl. 9 sql_abfragen_2; Lehrplan Kl. 9 LB 1 (Abfragen)' },
-  { id: 'k9_014', burg: 9, kap: 12, stufe: 1, art: 'luecke', frage: 'Ergänze: Die Abfrage soll alle Monster finden, deren Name mit G beginnt.',
+  { id: 'k9_014', burg: 9, kap: 12, stufe: 2, art: 'luecke', frage: 'Ergänze: Die Abfrage soll alle Monster finden, deren Name mit G beginnt.',
     text: "SELECT name FROM monster WHERE name {} 'G{}'", luecken: [['LIKE'], ['%']], woerter: ['LIKE', '=', '%', '*', 'IS'],
     erkl: 'LIKE führt eine Mustersuche aus, % ist der Platzhalter für beliebig viele Zeichen. Mit = würde nur der Name „G%“ gefunden.', quelle: 'OPAL Kl. 9 sql_abfragen_2 (LIKE mit Platzhalter %)' },
   { id: 'k9_015', burg: 9, kap: 12, stufe: 2, art: 'mehr', frage: 'Kreuze alle Namen an, die diese Abfrage liefert.',
@@ -105,7 +105,7 @@ KERKER_FRAGEN.push(
     code: 'SELECT AVG(leben)\nFROM monster\nWHERE leben < 20',
     bild: () => S1_titelTab('monster', ['name', 'art', 'leben', 'tempo'], [['Flitz', 'ratte', 4, 1.9], ['Glibber', 'schleim', 16, 0.9], ['Heuler', 'wolf', 10, 1.5], ['Grummel', 'ork', 26, 0.95], ['Nebelchen', 'geist', 15, 1.3], ['Felsfuss', 'troll', 80, 0.65]]),
     antworten: ['11.25'], erkl: 'Unter 20 Leben: 4, 16, 10 und 15. Durchschnitt = (4 + 16 + 10 + 15) / 4 = 45 / 4 = 11,25.', quelle: 'Lehrplan Kl. 9 LB 1 (Aggregatfunktionen); svp_9 SW 21' },
-  { id: 'k9_027', burg: 9, kap: 14, stufe: 3, art: 'eingabe', zahl: true, frage: 'Welche Zahl liefert die Abfrage?',
+  { id: 'k9_027', burg: 9, kap: 14, stufe: 2, art: 'eingabe', zahl: true, frage: 'Welche Zahl liefert die Abfrage?',
     code: 'SELECT MAX(preis)\nFROM waren\nWHERE menge > 20',
     bild: () => S1_titelTab('waren', ['id', 'ware', 'dorf', 'preis', 'menge'], [[1, 'Äpfel', 'Lindenhain', 2, 40], [2, 'Brot', 'Mühlbach', 3, 25], [3, 'Käse', 'Lindenhain', 5, 12], [4, 'Honig', 'Steinfeld', 6, 8], [5, 'Äpfel', 'Steinfeld', 2, 30], [6, 'Milch', 'Mühlbach', 1, 50], [7, 'Kohl', 'Lindenhain', 1, 18]]),
     antworten: ['3'], erkl: 'Mehr als 20 Stück haben Äpfel (2), Brot (3), Äpfel (2) und Milch (1). Davon ist 3 der größte Preis – Honig (6) fällt schon bei WHERE heraus.', quelle: 'OPAL Kl. 9 LK3 SQL Aufgabe 3b (MAX mit WHERE)' },
@@ -140,7 +140,7 @@ KERKER_FRAGEN.push(
   { id: 'k9_035', burg: 9, kap: 16, stufe: 3, art: 'wahl', frage: 'Beleidigende Kommentare sollen verschwinden. Welches Vorgehen ist am besten?',
     optionen: ["Erst mit SELECT … WHERE text LIKE '%blöd%' anzeigen, prüfen lassen, dann gezielt löschen.", "Sofort DELETE FROM kommentare WHERE text LIKE '%blöd%' ausführen – das ist am schnellsten.", "Erst UPDATE kommentare SET text = '' für alle ausführen, dann die leeren Zeilen löschen.", "DELETE FROM kommentare ohne WHERE – dann ist sicher nichts Beleidigendes mehr übrig."],
     erkl: 'Eine Mustersuche erkennt keinen Zusammenhang (Verneinungen, Lob) und DELETE ist nicht rückgängig zu machen. Darum erst anzeigen und prüfen.', quelle: 'OPAL Kl. 9 LK3 SQL Aufgabe 6c' },
-  { id: 'k9_036', burg: 9, kap: 16, stufe: 3, art: 'zeile', frage: 'Nur Anna soll ein Jahr älter werden. Nach der Änderung sind aber mehrere Bauern älter. Tippe die fehlerhafte Zeile an.',
+  { id: 'k9_036', burg: 9, kap: 16, stufe: 2, art: 'zeile', frage: 'Nur Anna soll ein Jahr älter werden. Nach der Änderung sind aber mehrere Bauern älter. Tippe die fehlerhafte Zeile an.',
     code: "UPDATE bauern\nSET jahre = jahre + 1\nWHERE dorf = 'Lindenhain'", fehler: [3],
     erkl: "Die Bedingung trifft alle Bauern aus Lindenhain. Richtig wäre WHERE name = 'Anna' – noch sicherer WHERE id = 1 (Primärschlüssel).", quelle: 'svp_9 SW 22 (falsche Bedingungen); OPAL Kl. 9 crud' },
 
@@ -167,7 +167,7 @@ KERKER_FRAGEN.push(
   { id: 'k9_043', burg: 9, kap: 144, stufe: 3, art: 'eingabe', zahl: true, frage: 'Schulbibliothek: Ein Leser leiht viele Bücher aus, ein Buch wird von vielen Lesern ausgeliehen. Jedes Buch stammt von genau einem Verlag. Wie viele Tabellen braucht das Relationenmodell?',
     antworten: ['4'], erkl: 'Drei Tabellen für Leser, Buch und Verlag, dazu eine eigene Tabelle Ausleihe für die n:m-Beziehung mit zwei Fremdschlüsseln. Verlag–Buch (1:n) braucht nur verlag_id↑ in Buch.', quelle: 'OPAL Kl. 9 LK2 Datenbanken Aufgaben 4 und 5' },
   { id: 'k9_044', burg: 9, kap: 144, stufe: 3, art: 'mehr', frage: 'Eine Schule plant eine zentrale Datenbank mit Noten, Krankheitstagen mit Diagnosen, Adressen und Fotos. Kreuze alle Regeln an, die den Datenschutz verbessern.',
-    optionen: ['Jede Lehrkraft sieht nur die Daten ihrer eigenen Klassen.', 'Diagnosen sehen nur Sekretariat und Schulleitung.', 'Jeder Zugriff wird protokolliert.', 'Alle Lehrkräfte bekommen ein gemeinsames Passwort.', 'Die Datenbank steht offen im Netz, damit Eltern schnell nachsehen können.'], richtig: [0, 1, 2],
+    optionen: ['Jede Lehrkraft sieht nur die Daten ihrer eigenen Klassen.', 'Diagnosen werden gar nicht erst gespeichert, nur die Fehltage.', 'Jeder Zugriff wird protokolliert.', 'Alle Lehrkräfte bekommen ein gemeinsames Passwort.', 'Die Datenbank steht offen im Netz, damit Eltern schnell nachsehen können.'], richtig: [0, 1, 2],
     erkl: 'Rollen und Rechte, Datensparsamkeit und Protokollierung schützen. Ein gemeinsames Passwort oder ein offener Zugang machen Missbrauch leichter.', quelle: 'OPAL Kl. 9 LK2 Datenbanken Aufgabe 6; svp_9 SW 18 (Persönlichkeitsrechte)' },
 
   // ============================== 15 ⭐ Gruppen und JOIN (nur Stufe 3) ==============================
@@ -213,10 +213,10 @@ KERKER_FRAGEN.push(
   { id: 'k9_055', burg: 9, kap: 18, stufe: 1, art: 'wahl', frage: 'Ein Modell trifft auf den Trainingsdaten 100 %, auf den Testdaten nur 55 %. Wie heißt das Problem?',
     optionen: ['Overfitting', 'Underfitting', 'Verzerrung (Bias)', 'Clustering'],
     erkl: 'Overfitting heißt Überanpassung: Das Modell hat die Trainingsdaten mit allen Zufällen und Ausnahmen auswendig gelernt statt der allgemeinen Regel.', quelle: 'OPAL Kl. 9 LK4 Künstliche Intelligenz Aufgabe 4b' },
-  { id: 'k9_056', burg: 9, kap: 18, stufe: 1, art: 'zuordnen', frage: 'Ordne die Begriffe zu.',
+  { id: 'k9_056', burg: 9, kap: 18, stufe: 2, art: 'zuordnen', frage: 'Ordne die Begriffe zu.',
     paare: [['Trainingsdaten', 'daraus wird das Modell gebaut'], ['Testdaten', 'prüfen das Modell an Unbekanntem'], ['Overfitting', 'Modell zu komplex, Trainingsdaten auswendig gelernt'], ['Underfitting', 'Modell zu einfach, beschreibt auch die Trainingsdaten schlecht']],
     erkl: 'Ein gutes Modell liegt dazwischen. Es passt nie zu 100 %, weil Daten oft unvollständig oder verrauscht sind.', quelle: 'OPAL Kl. 9 bewertung_entscheidungsbaeume (Overfitting und Underfitting)' },
-  { id: 'k9_057', burg: 9, kap: 18, stufe: 3, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: 'Die Erklärung kommt aus gen.', quelle: 'OPAL Kl. 9 bewertung_entscheidungsbaeume (Baum mit Testdaten bewerten)',
+  { id: 'k9_057', burg: 9, kap: 18, stufe: 1, art: 'eingabe', zahl: true, frage: '', antworten: [], erkl: 'Die Erklärung kommt aus gen.', quelle: 'OPAL Kl. 9 bewertung_entscheidungsbaeume (Baum mit Testdaten bewerten)',
     gen: (z) => { const r = z.int(12, 19); return { frage: `Ein Entscheidungsbaum ordnet ${r} von 20 Testmonstern richtig ein. Wie viel Prozent sind das?`, antworten: [String(r * 5)], erkl: `${r} von 20 = ${r} : 20 = ${r * 5} %. Diese Trefferquote auf den Testdaten zählt – nicht die auf den Trainingsdaten.` }; } },
 
   // ============================== 19 ⚖️ Ungerechte Späher – Verzerrung ==============================
@@ -234,7 +234,7 @@ KERKER_FRAGEN.push(
     erkl: 'Fehlen Gruppen in den Trainingsdaten oder sind sie viel seltener, entscheidet die KI für sie schlechter. Ausgewogene Daten mindern das.', quelle: 'OPAL Kl. 9 ki_gesellschaft (Warum kann eine KI diskriminierend werden?)' },
 
   // ============================== 20 ♟️ Bauernschach – bestärkendes Lernen ==============================
-  { id: 'k9_062', burg: 9, kap: 20, stufe: 1, art: 'zuordnen', frage: 'Ordne die drei Arten des maschinellen Lernens zu.',
+  { id: 'k9_062', burg: 9, kap: 20, stufe: 2, art: 'zuordnen', frage: 'Ordne die drei Arten des maschinellen Lernens zu.',
     paare: [['überwachtes Lernen', 'lernt aus beschrifteten Daten (mit Labels)'], ['unüberwachtes Lernen', 'findet in unbeschrifteten Daten selbst Gruppen'], ['bestärkendes Lernen', 'lernt durch Belohnung und Bestrafung']],
     erkl: 'Überwacht: richtige Antworten sind bekannt. Unüberwacht: keine Labels, z. B. Clustering. Bestärkend: ein Agent probiert Aktionen und bekommt Rückmeldung.', quelle: 'OPAL Kl. 9 supvervised, uebersicht_ML; LK4 Aufgabe 2' },
   { id: 'k9_063', burg: 9, kap: 20, stufe: 2, art: 'reihe', frage: 'Bring die Schritte des bestärkenden Lernens in die richtige Reihenfolge.',
@@ -246,7 +246,7 @@ KERKER_FRAGEN.push(
       return { frage: `In einer Schachtel liegen ${r} rote, ${b} blaue und ${g} grüne Perlen. Der Roboter zieht Blau – das war sein letzter Zug, und er ${sieg ? 'gewinnt' : 'verliert'}. Wie viele Perlen liegen danach in dieser Schachtel?`,
         antworten: [String(n)], erkl: `${sieg ? 'Sieg: Eine blaue Perle kommt dazu (Belohnung)' : 'Niederlage: Die blaue Perle wird entfernt (Bestrafung)'}. ${r + b + g} ${sieg ? '+' : '−'} 1 = ${n}.` };
     } },
-  { id: 'k9_065', burg: 9, kap: 20, stufe: 2, art: 'wahl', frage: 'Die Spielregeln, nach denen die „KI“ beim Minischach fest zieht, nennt man Expertensystem. Warum gehört es nicht zum maschinellen Lernen?',
+  { id: 'k9_065', burg: 9, kap: 20, stufe: 2, art: 'wahl', frage: 'Ein Bauernschach-Programm zieht nur nach festen Wenn-dann-Regeln. So etwas nennt man Expertensystem. Warum gehört es nicht zum maschinellen Lernen?',
     optionen: ['Die Regeln stammen von Menschen; es lernt nichts dazu.', 'Es lernt durch Belohnung, nicht aus Beispielen.', 'Es braucht Trainingsdaten, die es nicht gibt.', 'Es kann nur rechnen, aber gar keine echten Spiele spielen.'],
     erkl: 'Expertensysteme sind ein eigener Teilbereich der KI: feste Wenn-dann-Regeln. Beim bestärkenden Lernen verändert sich das Verhalten durch Erfahrung.', quelle: 'OPAL Kl. 9 reinforcement („Klassische KI“ – Expertensystem)' },
 
@@ -268,8 +268,8 @@ KERKER_FRAGEN.push(
   { id: 'k9_070', burg: 9, kap: 17, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: 'Die Erklärung kommt aus gen.', quelle: 'OPAL Kl. 9 entscheidungsbaeume (Baum anwenden); Spiel-Kapitel 17',
     gen: (z) => {
       const M = [['Zeigt es Zähne?', 'zeigt Zähne', 'zeigt keine Zähne'], ['Ist es rot?', 'ist rot', 'ist grün'], ['Ist es groß?', 'ist groß', 'ist klein'], ['Sind die Augen schmal?', 'hat schmale Augen', 'hat runde Augen']];
-      const [a, b, c] = z.mische([0, 1, 2, 3]), L = [0, 1, 2, 3].map(() => z.wahl(['😠 frech', '😊 friedlich']));
-      if (L.every((x) => x === L[0])) L[3] = L[0] === '😠 frech' ? '😊 friedlich' : '😠 frech';
+      // In jedem Ast ein freches und ein friedliches Blatt: Die zweite Frage entscheidet immer mit
+      const w = ['😠 frech', '😊 friedlich'], u = z.int(0, 1), v = z.int(0, 1), [a, b, c] = z.mische([0, 1, 2, 3]), L = [w[u], w[1 - u], w[v], w[1 - v]];
       const m = [0, 1, 2, 3].map(() => z.wahl([true, false])), i = m[a] ? (m[b] ? 0 : 1) : (m[c] ? 2 : 3);
       const code = `${M[a][0]}\n├─ ja   → ${M[b][0]}\n│          ├─ ja   → ${L[0]}\n│          └─ nein → ${L[1]}\n└─ nein → ${M[c][0]}\n           ├─ ja   → ${L[2]}\n           └─ nein → ${L[3]}`;
       const zweite = m[a] ? b : c;

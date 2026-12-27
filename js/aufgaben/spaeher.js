@@ -164,7 +164,7 @@ HOEFE.push(
   KI({ id: 'k1', kapitel: 17, ki: 'baum', ico: '🔭', titel: 'Eine Frage reicht', lohn: 30, tiefe: 1,
     ziel: 'Bau einen Baum, der jedes Monster richtig einordnet: Wähle rechts eine Frage, dann für „ja“ und „nein“ je ein Blatt (😠 frech oder 😊 friedlich).',
     regel: (c) => kiMerkmal(c, 'z'), train: ['1000', '0000', '1110', '0110', '1011', '0011', '1101', '0101'], test: ['1001', '0100', '1111', '0010'],
-    merke: { titel: '🔭 Der Entscheidungsbaum', text: 'Ein Entscheidungsbaum stellt Fragen, eine nach der anderen: oben die Wurzel, dann je nach Antwort den Ast „ja“ oder „nein“ entlang. Unten im Blatt steht die Entscheidung. Den Baum baut man aus Beispielen, deren Antwort man schon kennt (Trainingsdaten).',
+    merke: { titel: '🔭 Der Entscheidungsbaum', text: 'Ein Entscheidungsbaum stellt Fragen, eine nach der anderen: oben die Wurzel, dann je nach Antwort den Ast „ja“ oder „nein“ entlang. Unten im Blatt steht die Entscheidung. Den Baum baut man aus Beispielen, deren Antwort man schon kennt (Trainingsdaten). Weil bei jedem Beispiel die richtige Antwort dabeisteht (ein Label), heißt das überwachtes Lernen.',
       echt: 'In echt: So entscheiden z. B. Spamfilter („Kommt das Wort GRATIS vor?“) oder Programme, die Ärzten Hinweise geben. Ein Computer kann solche Bäume aus Tausenden Beispielen selbst bauen.' },
     tipps: ['Schau dir die frechen 😠 Monster an: Was haben sie alle gemeinsam?', 'Alle frechen zeigen Zähne – die friedlichen nicht.'],
     story: 'Eulalia hier, jetzt oben im Späherturm! Unsere Späher sollen lernen, freche Monster zu erkennen. Diese acht kennen wir schon.', danach: 'Der Späher stellt nur eine Frage – und liegt bei allen acht Monstern richtig!' }),
@@ -190,15 +190,15 @@ HOEFE.push(
     // Testmonster kommen in den Trainingsdaten nicht vor (Didaktik-Prüfung: 1111 stand in beiden)
     regel: (c) => kiMerkmal(c, 's'), rauschen: ['1101'], train: ['0100', '1100', '0110', '1111', '0000', '1000', '0011', '1001', '1101'], test: ['0101', '1110', '0010', '0111'],
     baeume: [{ frage: 's', ja: true, nein: false }, { frage: 's', ja: { frage: 'g', ja: { frage: 'r', ja: true, nein: false }, nein: true }, nein: false }],
-    merke: { titel: '🧪 Trainings- und Testdaten', text: 'Eine KI lernt aus Trainingsdaten. Ob sie wirklich etwas kann, zeigen erst Testdaten, die sie beim Lernen nie gesehen hat. Wer jede Kleinigkeit der Trainingsdaten auswendig lernt, liegt bei Neuem oft daneben – das heißt Überanpassung (englisch: Overfitting).',
+    merke: { titel: '🧪 Trainings- und Testdaten', text: 'Eine KI lernt aus Trainingsdaten. Ob sie wirklich etwas kann, zeigen erst Testdaten, die sie beim Lernen nie gesehen hat. Wer jede Kleinigkeit der Trainingsdaten auswendig lernt, liegt bei Neuem oft daneben – das heißt Überanpassung (englisch: Overfitting). Ist ein Baum dagegen zu einfach und liegt schon bei den Trainingsdaten oft daneben, heißt das Unteranpassung (Underfitting).',
       echt: 'In echt: Bevor eine KI z. B. Krankheiten auf Röntgenbildern erkennen darf, wird sie an Bildern getestet, die sie nie gesehen hat. Erst die Trefferquote dort zählt.' },
     tipps: ['Baum B passt zu allen Trainingsmonstern – auch zu dem einen merkwürdigen.', 'Ein einziger Ausreißer ist eher Zufall als eine Regel.'],
     frage: F('Warum war der große Baum schlechter?', ['Er hat einen Ausreißer auswendig gelernt.', 'Er stellt seine Fragen in falscher Reihenfolge.', 'Er hat zu wenige Trainingsmonster gesehen.', 'Er kannte die neuen Monster schon vorher.'], 0, 'Der große Baum hat sich an einen Zufall angepasst – das hilft bei neuen Monstern nicht.'),
     story: 'Zwei Lehrlinge haben je einen Späher trainiert. Beide behaupten, ihrer sei der beste.', danach: 'Genau! Der kleine Baum ist ehrlicher – er merkt sich die Regel, nicht den Zufall.' }),
   KI({ id: 'k6', kapitel: 18, ki: 'baum', ico: '🎯', titel: 'Nicht alles auswendig', lohn: 45, tiefe: 2, testZiel: 4,
     ziel: 'Bau einen Baum. Ein Trainingsmonster ist ein Ausreißer – du musst nicht alle Trainingsmonster richtig haben. Wichtig: Alle neuen Monster im Test müssen stimmen.',
-    regel: (c) => kiMerkmal(c, 's'), rauschen: ['1101'], train: ['0100', '1100', '0110', '1111', '0000', '1000', '0011', '1001', '1101'], test: ['0101', '1110', '0010', '0111'],
-    tipps: ['Fast alle frechen haben etwas gemeinsam – nur eins nicht.', 'Eine Frage nach den schmalen Augen reicht.'],
+    regel: (c) => kiMerkmal(c, 'g'), rauschen: ['1101'], train: ['0001', '1001', '0011', '1111', '0000', '1000', '0110', '1100', '1101'], test: ['0101', '1011', '0010', '0111'],
+    tipps: ['Alle frechen haben etwas gemeinsam – aber ein friedliches hat es auch: Das ist der Ausreißer.', 'Eine Frage nach der Größe reicht.'],
     story: 'Diesmal ist ein seltsames Monster dabei. Lass dich nicht täuschen!', danach: 'Ein Modell muss nicht jedes Beispiel treffen – wichtig ist, dass es bei neuen Monstern stimmt.' }),
   KI({ id: 'k7', kapitel: 18, ki: 'frage', ico: '❓', titel: 'Wozu Testdaten?', lohn: 35,
     ziel: 'Beantworte Eulalias Frage.',
@@ -225,7 +225,7 @@ HOEFE.push(
   // --- 20: Bauernschach – bestärkendes Lernen ---
   KI({ id: 'k10', kapitel: 20, ki: 'schach', ico: '♟️', titel: 'Schlag den Roboter', lohn: 45, partien: 6, training: 60,
     ziel: 'Spiele 6 Partien Bauernschach gegen den Perlen-Roboter und beobachte seine Perlen. Danach trainiert er 60 schnelle Partien – schau dir seine Lernkurve an.',
-    merke: { titel: '♟️ Lernen durch Belohnung', text: 'Der Roboter hat für jede Stellung eine Schachtel mit einer Perle je möglichem Zug und zieht blind eine davon. Gewinnt er, kommt eine Perle für seinen letzten Zug dazu (Belohnung), verliert er, fliegt sie raus (Bestrafung). Niemand sagt ihm, welcher Zug gut ist – er lernt aus Erfahrung: verstärkendes Lernen (Reinforcement Learning).',
+    merke: { titel: '♟️ Lernen durch Belohnung', text: 'Der Roboter hat für jede Stellung eine Schachtel mit einer Perle je möglichem Zug und zieht blind eine davon. Gewinnt er, kommt eine Perle für seinen letzten Zug dazu (Belohnung), verliert er, fliegt sie raus (Bestrafung). Niemand sagt ihm, welcher Zug gut ist – er lernt aus Erfahrung: bestärkendes Lernen (auch: verstärkendes Lernen, Reinforcement Learning). Eine dritte Art ist das unüberwachte Lernen: Dort sucht der Computer in Daten ohne Labels selbst nach Gruppen.',
       echt: 'In echt: So haben Computer gelernt, Schach und Go besser zu spielen als jeder Mensch – sie haben Millionen Partien gegen sich selbst gespielt. Auch Roboter lernen so laufen.' },
     tipps: ['Bauern ziehen nur nach vorn und schlagen schräg.', 'Gewonnen hat, wer die gegnerische Grundlinie erreicht, alle Gegner schlägt – oder wenn der andere nicht mehr ziehen kann.'],
     kiFragen: [KI_ZAHL('Lies die Lernkurve: Wie viele der letzten 10 Trainingspartien hat der Roboter gewonnen?', (ks) => (ks.training || []).slice(-10).filter((x) => x === 'roboter').length, 'Am Anfang gewinnt er selten, am Ende fast immer – er hat aus Belohnung und Bestrafung gelernt.', 0),
@@ -239,7 +239,7 @@ HOEFE.push(
     story: 'Wir haben eine Schachtel aus dem Roboter geholt. Schau mal hinein!', danach: 'Genau – die meisten Perlen gewinnen am häufigsten. Sicher ist es aber nie!' }),
   KI({ id: 'k12', kapitel: 20, ki: 'frage', ico: '❓', titel: 'Regeln oder Lernen?', lohn: 35,
     ziel: 'Beantworte Eulalias Frage.',
-    frage: F('Der Schmied könnte dem Roboter auch feste Regeln geben („Wenn …, dann zieh …“). Was ist der Unterschied?', ['Mit Regeln lernt er nichts dazu, mit Perlen schon.', 'Mit Regeln lernt er schneller als mit Perlen.', 'Mit Perlen braucht er keine Belohnung mehr.', 'Mit Regeln kann er gar nicht verlieren.'], 0, 'Ein Regel-System (Expertensystem) ist auch KI, lernt aber nicht. Mit Perlen lernt der Roboter aus Erfahrung.'),
+    frage: F('Der Schmied könnte dem Roboter auch feste Regeln geben („Wenn …, dann zieh …“). Was ist der Unterschied?', ['Mit Regeln lernt er nichts dazu, mit Perlen schon.', 'Mit Regeln lernt er schneller als mit Perlen.', 'Mit Perlen braucht er keine Belohnung mehr.', 'Mit Regeln kann er gar nicht verlieren.'], 0, 'Ein Regel-System (Expertensystem) ist auch KI, lernt aber nicht. Mit Perlen lernt der Roboter aus Erfahrung. Auch der erste Chatbot ELIZA (1966) folgte nur festen Regeln.'),
     tipps: ['Was passiert mit festen Regeln nach einer Niederlage?'],
     story: 'Der Schmied überlegt, ob er dem Roboter nicht einfach Regeln einbaut.', danach: 'Richtig. Regeln sind gut, wenn man sie kennt – Lernen hilft, wenn man sie nicht kennt.' }),
 
@@ -268,10 +268,10 @@ HOEFE.push(
 const kiNach = (id, neu) => HOEFE.splice(HOEFE.findIndex((h) => h.id === id) + 1, 0, neu);
 // k16: Pilze (p + roter Hut, Punkte, Ring, groß). Regel: mit Ring entscheidet die Farbe, ohne Ring die Punkte – nur „Ring?“ als Wurzel klappt.
 kiNach('k4', KI({ id: 'k16', kapitel: 17, ki: 'baum', ico: '🍄', titel: 'Pilze im Zauberwald', lohn: 50, tiefe: 2,
-  ziel: 'Neue Lage, gleiche Idee: Bau einen Entscheidungsbaum, der jeden Pilz richtig als 🤢 giftig oder 😋 essbar einordnet. Zwei Fragen hintereinander sind erlaubt.',
+  ziel: 'Neue Lage, gleiche Idee: Bau einen Entscheidungsbaum, der jeden Pilz richtig als 🤢 giftig oder 😋 essbar einordnet. Zwei Fragen hintereinander sind erlaubt. Rat der Kräuterfrau: Schau zuerst, ob der Stiel einen Ring hat!',
   regel: (c) => (kiMerkmal(c, 'i') ? kiMerkmal(c, 'o') : kiMerkmal(c, 'u')),
   train: ['p0010', 'p1010', 'p0110', 'p1110', 'p0100', 'p0000', 'p1101', 'p1001', 'p0011'], test: ['p1011', 'p0101', 'p1000', 'p0111'],
-  tipps: ['Probier für die Wurzel jede Frage aus: Nach welcher lassen sich beide Äste mit nur noch einer Frage sauber trennen?', 'Fang mit „Hat der Stiel einen Ring?“ an.', 'Mit Ring kommt es auf die Farbe an, ohne Ring auf die Punkte.'],
+  tipps: ['Fang mit „Hat der Stiel einen Ring?“ an.', 'Betrachte nur die Pilze mit Ring: Was unterscheidet giftig von essbar? Danach nur die ohne Ring.', 'Mit Ring kommt es auf die Farbe an, ohne Ring auf die Punkte.'],
   story: 'Die Kräuterfrau der Burg bittet um Hilfe: Ihr Lehrling soll im Zauberwald giftige von essbaren Pilzen unterscheiden. Diese neun Pilze hat sie schon bestimmt.',
   danach: 'Der Baum stellt zwei Fragen – und kein giftiger Pilz landet im Korb. Bei echten Pilzen gilt trotzdem: nur mit Fachleuten sammeln!' }));
 // k17: Verzerrung II – die Sammlerin war nur auf der Rotwiese: Dort hatten alle roten Pilze Punkte. Gesucht: die Pilze, die in den Daten fehlen.

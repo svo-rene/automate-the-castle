@@ -87,7 +87,7 @@ KERKER_FRAGEN.push(
   { id: 'k10_024', burg: 10, kap: 112, stufe: 2, art: 'eingabe', zahl: true, frage: 'Was gibt das Programm aus?',
     code: 'punkte = 0\n\ndef treffer():\n    global punkte\n    punkte = punkte + 10\n\ntreffer()\ntreffer()\ntreffer()\nprint(punkte)', antworten: ['30'],
     erkl: 'Mit global punkte ändert die Funktion die globale Variable. Drei Aufrufe: 0 → 10 → 20 → 30.', quelle: 'OPAL Kl. 10 2_4_Unterprogramme (globale Variablen); Spiel-Auftrag xc6' },
-  { id: 'k10_025', burg: 10, kap: 112, stufe: 1, art: 'wahl', frage: 'Ein Programm beginnt mit import random. Wie ruft man danach die Funktion randint auf?',
+  { id: 'k10_025', burg: 10, kap: 112, stufe: 2, art: 'wahl', frage: 'Ein Programm beginnt mit import random. Wie ruft man danach die Funktion randint auf?',
     optionen: ['random.randint(1, 6)', 'randint(1, 6)', 'import.randint(1, 6)', 'random(randint, 1, 6)'],
     erkl: 'Nach import random steht der Modulname davor (Punktnotation). Nur nach from random import randint ruft man direkt randint(1, 6) auf.', quelle: 'OPAL Kl. 10 LK2 Python Aufgabe 4; 2_4_Unterprogramme (Funktionen aus Modulen importieren)' },
   { id: 'k10_026', burg: 10, kap: 112, stufe: 2, art: 'eingabe', frage: 'Was gibt die letzte Zeile print(x) aus?',
@@ -96,7 +96,7 @@ KERKER_FRAGEN.push(
   { id: 'k10_027', burg: 10, kap: 112, stufe: 1, art: 'luecke', frage: 'Ergänze die Funktion, die das Quadrat einer Zahl zurückgibt.',
     code: '▢ quadrat(x):\n    ▢ x * x', text: 'Zeile 1: {} quadrat(x):  ·  Zeile 2: {} x * x', luecken: [['def'], ['return']], woerter: ['def', 'return', 'print', 'for', 'function'],
     erkl: 'Funktionen werden mit def definiert, return gibt das Ergebnis zurück. print würde es nur anzeigen.', quelle: 'OPAL Kl. 10 2_4_Unterprogramme (Beispiel 2: quadrat)' },
-  { id: 'k10_028', burg: 10, kap: 112, stufe: 3, art: 'zeile', frage: 'Python meldet: NameError: name \'doppelt\' is not defined. Tippe die Zeile an, in der der Fehler auftritt.',
+  { id: 'k10_028', burg: 10, kap: 112, stufe: 2, art: 'zeile', frage: 'Python meldet: NameError: name \'doppelt\' is not defined. Tippe die Zeile an, in der der Fehler auftritt.',
     code: 'print(doppelt(4))\n\ndef doppelt(x):\n    return 2 * x', fehler: [1],
     erkl: 'Python arbeitet von oben nach unten. In Zeile 1 ist doppelt noch nicht definiert. Die Funktion muss vor dem Aufruf stehen.', quelle: 'OPAL Kl. 10 2_4_Unterprogramme (Funktionen müssen definiert und aufgerufen werden)' },
   { id: 'k10_029', burg: 10, kap: 112, stufe: 1, art: 'wahl', frage: 'Was versteht man unter Modularisierung?',
@@ -140,7 +140,7 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const a = z.wahl([10, 15, 30, 45, 60, 80]), t = z.wahl([20, 40, 60, 100]);
       const r = a < 20 && t > 30 ? 'Vollbremsung' : a < 50 ? 'langsamer' : 'weiterfahren';
-      const grund = a < 20 && t > 30 ? `${a} < 20 und ${t} > 30 – beides wahr` : a < 50 ? `die erste Bedingung ist falsch, aber ${a} < 50` : `beide Bedingungen sind falsch, also else`;
+      const grund = a < 20 && t > 30 ? `${a} < 20 und ${t} > 30 – beides wahr` : a < 50 ? `Die erste Bedingung ist falsch, aber ${a} < 50` : `Beide Bedingungen sind falsch, also else`;
       return { frage: `Was gibt entscheide(${a}, ${t}) zurück?`, code: 'def entscheide(abstand, tempo):\n    if abstand < 20 and tempo > 30:\n        return "Vollbremsung"\n    elif abstand < 50:\n        return "langsamer"\n    else:\n        return "weiterfahren"',
         antworten: [r], erkl: `${grund} → ${r}.` };
     } },
@@ -183,7 +183,7 @@ KERKER_FRAGEN.push(
   { id: 'k10_052', burg: 10, kap: 115, stufe: 2, art: 'luecke', frage: 'Ergänze den regulären Ausdruck, der genau die Wörter Datei und Dateien findet.',
     text: 'Datei(en){}', luecken: [['?']], woerter: ['?', '*', '+', '|'],
     erkl: '? heißt: Das Davorstehende kommt höchstens einmal vor. (en)* würde auch Dateienen finden, (en)+ nicht mehr Datei.', quelle: 'OPAL Kl. 10 LK3 Sprachen Aufgabe 5b; regulaere_ausdruecke (Operator ?)' },
-  { id: 'k10_053', burg: 10, kap: 115, stufe: 1, art: 'wahl', frage: 'Welche Sprache beschreibt dieser reguläre Ausdruck?', code: 'abc?',
+  { id: 'k10_053', burg: 10, kap: 115, stufe: 2, art: 'wahl', frage: 'Welche Sprache beschreibt dieser reguläre Ausdruck?', code: 'abc?',
     optionen: ['{ab, abc}', '{abc, abcc, abccc, …}', '{a, b, c}', '{abc}'],
     erkl: 'Das ? bezieht sich nur auf das Zeichen direkt davor: c darf fehlen oder einmal vorkommen.', quelle: 'OPAL Kl. 10 regulaere_ausdruecke (Tabelle der Operatoren)' },
   { id: 'k10_054', burg: 10, kap: 115, stufe: 1, art: 'wahl', frage: 'Wann akzeptiert ein deterministischer endlicher Automat (DEA) eine Eingabe?',
@@ -209,7 +209,7 @@ KERKER_FRAGEN.push(
     gen: (z) => {
       const n = z.int(3, 4), xs = [...Array(n)].map(() => z.int(1, 12)), ys = [...Array(n)].map(() => z.int(1, 12)), ach = z.wahl(['x', 'y']), w = ach === 'x' ? xs : ys;
       const m = w.reduce((s, v) => s + v, 0) / n;
-      return { frage: `Zu einem Cluster gehören diese ${n} Einsatzorte. Wo liegt das neue Zentrum? Gib seine ${ach}-Koordinate an.`, code: xs.map((x, i) => `(${x}, ${ys[i]})`).join('   '),
+      return { frage: `Zu einem Cluster gehören diese ${n} Einsatzorte. Wo liegt das neue Zentrum? Gib seine ${ach}-Koordinate an (höchstens 2 Stellen nach dem Komma).`, code: xs.map((x, i) => `(${x}, ${ys[i]})`).join('   '),
         antworten: [String(Math.round(m * 100) / 100)], erkl: `Das neue Zentrum ist der Durchschnitt: ${ach} = (${w.join(' + ')}) / ${n} = ${String(Math.round(m * 100) / 100).replace('.', ',')}.` };
     } },
   { id: 'k10_059', burg: 10, kap: 114, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: 'Die Erklärung kommt aus gen.', quelle: 'OPAL Kl. 10 5_1_clustering (k-Means: Punkte zuordnen)',
@@ -222,7 +222,7 @@ KERKER_FRAGEN.push(
     } },
   { id: 'k10_060', burg: 10, kap: 115, stufe: 2, art: 'eingabe', frage: '', antworten: [], erkl: 'Die Erklärung kommt aus gen.', quelle: 'OPAL Kl. 10 regulaere_ausdruecke, anwendung_regex',
     gen: (z) => {
-      const [muster, beschr, gut, schlecht] = z.wahl([['[0-9]{5}', 'eine Postleitzahl', '01069', ['1069', '010690', '0106a']], ['[A-Z][a-z]+', 'ein Name', 'Ida', ['ida', 'I', 'IDA']], ['(ab)+', 'ab mindestens einmal', 'abab', ['aba', 'ba', '']], ['R(a|o)+t', 'Rat, Rot, Raot …', 'Raot', ['Rt', 'Rit', 'rat']]]);
+      const [muster, beschr, gut, schlecht] = z.wahl([['[0-9]{5}', 'eine Postleitzahl', '01069', ['1069', '010690', '0106a']], ['[A-Z][a-z]+', 'einen Namen (erst groß, dann klein)', 'Ida', ['ida', 'I', 'IDA']], ['(ab)+', 'ab mindestens einmal', 'abab', ['aba', 'ba', '']], ['R(a|o)+t', 'z. B. Rat, Rot und Raot', 'Raot', ['Rt', 'Rit', 'rat']]]);
       const w = z.mische([gut, ...schlecht.filter(Boolean)].slice(0, 3)), richtig = w.filter((x) => new RegExp(`^(?:${muster})$`).test(x));
       return { frage: `Welche dieser Wörter passen vollständig auf ${muster}? Tippe sie mit Leerzeichen ein (in der Reihenfolge von oben).`, code: w.join('\n'),
         antworten: [richtig.join(' ')], erkl: `${muster} beschreibt ${beschr}. Es passt: ${richtig.join(', ') || 'keines'}. Das Muster muss auf das ganze Wort passen.` };

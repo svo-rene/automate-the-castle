@@ -109,17 +109,17 @@ HOEFE.push(
       { art: 'zahl', text: 'Wie oft wird getauscht? (Tipp: Zähle die Fehlstellungen – Paare, die falsch herum stehen.)', soll: (l) => l.z / 2 }],
     tipps: ['Im 1. Durchlauf wandert die 5 nach hinten, bis sie auf die 8 trifft.', 'Vergleiche: 4 + 3 + 2 + 1.'] }),
   KORN({ id: 'kb2', kapitel: 31, sortArt: 'funktion', funktion: 'bubblesort', nurTemp: true, ico: '🛑', titel: 'Früher aufhören', lohn: 60,
-    ziel: 'Schreib bubblesort(a) mit Abbruch: Ist ein Durchlauf ohne Tausch, ist die Liste fertig. Bei einer sortierten Liste reichen n − 1 Vergleiche, bei einer fast sortierten (nur ein Paar vertauscht) 2·(n − 1).',
+    ziel: 'Schreib bubblesort(a) mit Abbruch: Ist ein Durchlauf ohne Tausch, ist die Liste fertig. Bei einer sortierten Liste reichen n − 1 Vergleiche, bei einer fast sortierten (nur zwei Nachbarn vertauscht) 2·(n − 1).',
     listen: [zufallsListe(7, 21), [1, 2, 3, 4, 5, 6, 7, 8], [2, 1, 3, 4, 5, 6, 7]], befehle: [...B_LISTE, K_B('getauscht = False'), K_B('if not getauscht:'), K_B('break')],
     // fast sortiert (Spieltest): getauscht = False nur EINMAL vor der äußeren Schleife bricht nie ab – das fällt erst hier auf
     grenze: (liste, l) => {
       const n = liste.length, fehl = liste.reduce((s, x, i) => s + liste.slice(i + 1).filter((y) => y < x).length, 0);
       if (!fehl && l.v > n - 1) return `Die Liste war schon sortiert, trotzdem ${l.v} Vergleiche – merk dir mit getauscht, ob in einem Durchlauf etwas passiert ist.`;
-      if (fehl === 1 && l.v > 2 * (n - 1)) return `Die Liste war fast sortiert (nur ein Paar vertauscht): Nach dem 2. Durchlauf ohne Tausch müsste Schluss sein, es waren aber ${l.v} Vergleiche (erlaubt ${2 * (n - 1)}). Setzt du getauscht = False vor JEDEM Durchlauf zurück?`;
+      if (fehl === 1 && l.v > 2 * (n - 1)) return `Die Liste war fast sortiert (nur zwei Nachbarn vertauscht): Nach dem 2. Durchlauf ohne Tausch müsste Schluss sein, es waren aber ${l.v} Vergleiche (erlaubt ${2 * (n - 1)}). Setzt du getauscht = False vor JEDEM Durchlauf zurück?`;
       return null;
     },
     merke: { titel: '🛑 Abbruch mit getauscht', text: 'Wird in einem ganzen Durchlauf nichts getauscht, ist die Liste sortiert. Dann kann Bubblesort aufhören. Im besten Fall (schon sortiert) braucht er nur n − 1 Vergleiche.', code: 'getauscht = False\n…\nif not getauscht:\n    break' },
-    tipps: ['Vor jedem Durchlauf: getauscht = False. Beim Tauschen: getauscht = True.', 'Nach dem Durchlauf: if not getauscht: break', 'Die äußere Schleife darf auch while getauscht: sein.'],
+    tipps: ['Vor jedem Durchlauf: getauscht = False. Beim Tauschen: getauscht = True.', 'Nach dem Durchlauf: if not getauscht: break', 'Die äußere Schleife darf auch while getauscht: sein – dann steht einmal getauscht = True davor.'],
     loesung: 'def bubblesort(a):\n    n = len(a)\n    for i in range(n - 1):\n        getauscht = False\n        for j in range(n - 1 - i):\n            if a[j] > a[j + 1]:\n                temp = a[j]\n                a[j] = a[j + 1]\n                a[j + 1] = temp\n                getauscht = True\n        if not getauscht:\n            break' }),
   KORN({ id: 'kb3', kapitel: 31, sortArt: 'funktion', funktion: 'bubblesort', nurTemp: true, ico: '🐞', titel: 'Wo sind die Säcke hin?', lohn: 60,
     ziel: 'Dieser Bubblesort verliert Säcke. Finde den Fehler und repariere ihn.',
@@ -159,7 +159,8 @@ HOEFE.push(
     ziel: 'Schreib insertionsort(a): Nimm den nächsten Sack (temp) und schieb größere Säcke nach rechts, bis seine Lücke frei ist.',
     listen: [zufallsListe(7, 61), [1, 2, 3, 4, 5, 6], [6, 5, 4, 3, 2, 1]], befehle: [K_B('def insertionsort(a):'), K_B('temp = a[i]'), K_B('while ¦:'), K_B('a[j + 1] = ¦'), K_B('j >= 0')],   // nicht mehr die ganze Lösung (Didaktik-Prüfung)
     grenze: (liste, l) => (liste.every((x, i) => !i || liste[i - 1] <= x) && l.v > liste.length - 1 ? `Die Liste war schon sortiert, trotzdem ${l.v} Vergleiche. Insertionsort hört beim ersten kleineren Sack auf zu suchen.` : null),
-    merke: { titel: '🃏 Insertionsort', text: 'Insertionsort sortiert wie beim Kartenspiel: Er nimmt den nächsten Wert und schiebt alle größeren im sortierten Teil eine Stelle nach rechts. Dann setzt er den Wert in die Lücke. Bei einer fast sortierten Liste ist er sehr schnell.', code: 'sortiert | Rest\n[2, 5, 7 | 4, 1]   temp = 4\n[2, 5, _, 7 | 1]   7 > 4 → 7 rückt nach rechts\n[2, _, 5, 7 | 1]   5 > 4 → 5 rückt nach rechts\n[2, 4, 5, 7 | 1]   2 > 4? nein → 4 in die Lücke' },
+    merke: { titel: '🃏 Insertionsort', text: 'Insertionsort sortiert wie beim Kartenspiel: Er nimmt den nächsten Wert und schiebt alle größeren im sortierten Teil eine Stelle nach rechts. Dann setzt er den Wert in die Lücke. Bei einer fast sortierten Liste ist er sehr schnell.', code: 'sortiert | Rest\n[2, 5, 7 | 4, 1]   temp = 4\n[2, 5, _, 7 | 1]   7 > 4 → 7 rückt nach rechts\n[2, _, 5, 7 | 1]   5 > 4 → 5 rückt nach rechts\n[2, 4, 5, 7 | 1]   2 > 4? nein → 4 in die Lücke',
+      probe: { frage: 'Vorn ist schon sortiert: [3, 6, 8 | 5]. Welche Säcke rücken nach rechts, bevor die 5 ihren Platz bekommt?', optionen: ['6 und 8', 'nur die 8', '3, 6 und 8', 'keiner'], erkl: '8 > 5 und 6 > 5, beide rücken weiter. 3 > 5 stimmt nicht: Hinter der 3 ist die Lücke für die 5.' } },
     tipps: ['Außen: for i in range(1, len(a)).', 'Innen eine while-Schleife: solange j >= 0 und a[j] > temp, rückt a[j] nach rechts.', 'Am Ende: a[j + 1] = temp'],
     loesung: 'def insertionsort(a):\n    for i in range(1, len(a)):\n        temp = a[i]\n        j = i - 1\n        while j >= 0 and a[j] > temp:\n            a[j + 1] = a[j]\n            j = j - 1\n        a[j + 1] = temp' }),
   KORN({ id: 'ks2v', kapitel: 32, sortArt: 'vorher', funktion: 'insertionsort', ico: '🔮', titel: 'Glück gehabt?', lohn: 65,
@@ -170,7 +171,7 @@ HOEFE.push(
       { art: 'zahl', text: 'Und wenn sie genau falsch herum steht (6, 5, 4, 3, 2, 1)?', soll: () => 15 },
       // ohne O-Notation – die kommt erst im Messlabor (Kapitel 33, Spieltest)
       { art: 'wahl', text: 'Die sortierte Liste wird doppelt so lang (12 Säcke). Wie viele Vergleiche braucht Insertionsort dann?', optionen: ['etwa doppelt so viele', 'etwa viermal so viele', 'genauso viele', 'nur einer mehr'], richtig: 0 }],
-    tipps: ['Bei einer sortierten Liste ist a[j] > temp sofort falsch.', 'Falsch herum muss jeder Sack an den ganz vorn: 1 + 2 + 3 + 4 + 5.'] }),
+    tipps: ['Bei einer sortierten Liste ist a[j] > temp sofort falsch.', 'Falsch herum muss jeder Sack ganz nach vorn: 1 + 2 + 3 + 4 + 5.'] }),
   KORN({ id: 'ks3', kapitel: 32, sortArt: 'funktion', funktion: 'insertionsort', ico: '🐞', titel: 'Der erste bleibt stehen', lohn: 65,
     ziel: 'Dieser Insertionsort lässt manchmal den ersten Sack falsch stehen. Finde den Fehler.',
     vorlage: 'def insertionsort(a):\n    for i in range(1, len(a)):\n        temp = a[i]\n        j = i - 1\n        while j > 0 and a[j] > temp:\n            a[j + 1] = a[j]\n            j = j - 1\n        a[j + 1] = temp',
@@ -329,7 +330,8 @@ HOEFE.push(
     soll: (l, k) => l.indexOf(SUCHE_X[k]), stapel: true,
     grenze: (liste, l) => (l.v > 2 * (Math.floor(Math.log2(liste.length)) + 1) ? `${l.v} Vergleiche – mit Halbieren reichen höchstens ${2 * (Math.floor(Math.log2(liste.length)) + 1)}.` : grenzeSuchTiefe(liste, l)),
     befehle: [K_B('def binaere_suche(a, x, links, rechts):'), K_B('if links > rechts:'), K_B('mitte = ¦'), K_B('if a[mitte] == x:'), K_B('return ¦')],
-    merke: { titel: '🔎 Binäre Suche', text: 'In einer sortierten Liste schaut die binäre Suche in die Mitte. Ist der gesuchte Wert größer, sucht sie rechts weiter, sonst links – jedes Mal wird der Bereich halbiert. Darum braucht sie nur etwa log₂(n) Schritte: O(log n).', code: 'Suche 70 in [10, 20, 30, 40, 50, 60, 70]:\n  Mitte 40 < 70 → rechts weiter: [50, 60, 70]\n  Mitte 60 < 70 → rechts weiter: [70]\n  Mitte 70 = 70 → gefunden' },
+    merke: { titel: '🔎 Binäre Suche', text: 'In einer sortierten Liste schaut die binäre Suche in die Mitte. Ist der gesuchte Wert größer, sucht sie rechts weiter, sonst links – jedes Mal wird der Bereich halbiert. Darum braucht sie nur etwa log₂(n) Schritte: O(log n). Höchstens sind es log₂(n) abgerundet plus 1, bei 16 Säcken also 5.', code: 'Suche 70 in [10, 20, 30, 40, 50, 60, 70]:\n  Mitte 40 < 70 → rechts weiter: [50, 60, 70]\n  Mitte 60 < 70 → rechts weiter: [70]\n  Mitte 70 = 70 → gefunden',
+      probe: { frage: 'Gesucht ist 20 in [10, 20, 30, 40, 50, 60, 70]. Die Mitte ist 40. Wo geht die Suche weiter?', optionen: ['in [10, 20, 30]', 'in [50, 60, 70]', 'bei 10, dann der Reihe nach', 'nirgends, 20 fehlt'], erkl: '40 ist größer als 20, also kann die 20 nur links davon stehen.' } },
     tipps: ['Basisfall 1: links > rechts – nichts mehr übrig, also −1. Basisfall 2: a[mitte] == x.', 'Ist a[mitte] < x, liegt x rechts von der Mitte.', 'return binaere_suche(a, x, mitte + 1, rechts) bzw. (a, x, links, mitte - 1)'],
     loesung: C_BINAER }),
   KORN({ id: 'kr4v', kapitel: 34, sortArt: 'vorher', funktion: 'binaere_suche', aufruf: 'binaere_suche(a, 27, 0, n - 1)', ico: '🔮', titel: 'Halbieren vorhersagen', lohn: 75, stapel: true,
@@ -355,7 +357,8 @@ HOEFE.push(
     listen: [zufallsListe(8, 101), zufallsListe(7, 102), [6, 5, 4, 3, 2, 1], [1], zufallsListe(64, 103, 999)], stapel: true,
     grenze: (liste, l) => grenzeNlogN(liste, l, 1, 'Mergesort halbiert die Liste immer wieder und mischt die Hälften mit merge – sortierst du irgendwo mit zwei Schleifen?'),
     befehle: [K_B('def mergesort(a):'), K_B('if ¦:'), K_B('mitte = ¦'), K_B('return ¦')],
-    merke: { titel: '⚡ Mergesort', text: 'Mergesort teilt die Liste in zwei Hälften, sortiert beide rekursiv und mischt sie mit merge. Die Liste wird log₂(n)-mal halbiert, jede Ebene kostet O(n): zusammen O(n log n) – immer, auch im schlechtesten Fall. Er braucht O(n) Zusatzspeicher und ist stabil.', code: '[5, 2, 9, 1]\n[5, 2]   [9, 1]        teilen\n[5] [2]  [9] [1]       Basisfall\n[2, 5]   [1, 9]        merge\n[1, 2, 5, 9]           merge' },
+    merke: { titel: '⚡ Mergesort', text: 'Mergesort teilt die Liste in zwei Hälften, sortiert beide rekursiv und mischt sie mit merge. Die Liste wird log₂(n)-mal halbiert, jede Ebene kostet O(n): zusammen O(n log n) – immer, auch im schlechtesten Fall. Er braucht O(n) Zusatzspeicher und ist stabil.', code: '[5, 2, 9, 1]\n[5, 2]   [9, 1]        teilen\n[5] [2]  [9] [1]       Basisfall\n[2, 5]   [1, 9]        merge\n[1, 2, 5, 9]           merge',
+      probe: { frage: 'Mergesort bekommt [8, 3, 6, 1]. Welche zwei Listen führt der letzte merge zusammen?', optionen: ['[3, 8] und [1, 6]', '[8, 3] und [6, 1]', '[1, 3] und [6, 8]', '[8] und [3, 6, 1]'], erkl: 'Geteilt wird in der Mitte: [8, 3] und [6, 1]. Beide Hälften sind schon sortiert, wenn merge sie bekommt.' } },
     tipps: ['Schreib zuerst merge (wie beim letzten Auftrag) über mergesort.', 'Basisfall: eine Liste mit 0 oder 1 Sack ist schon sortiert – return a.', 'a[:mitte] ist die linke Hälfte, a[mitte:] die rechte.'],
     loesung: C_MERGESORT }),
   KORN({ id: 'km2v', kapitel: 35, sortArt: 'vorher', funktion: 'mergesort', ico: '🔮', titel: 'Der Aufrufbaum', lohn: 80, stapel: true,
@@ -373,6 +376,16 @@ HOEFE.push(
     merke: { titel: '🎯 Quicksort', text: 'Quicksort wählt ein Pivot-Element und teilt die übrigen Werte in kleiner, gleich und größer auf (Partitionierung). Die Teile werden rekursiv sortiert. Im Mittel O(n log n) – aber bei schlechtem Pivot (z. B. sortierte Liste, Pivot = letztes) O(n²).', code: '[4, 1, 6, 3]   Pivot 3\nkleiner [1] · gleich [3] · groesser [4, 6]\n→ beide Teile rekursiv sortieren, dann zusammensetzen' },
     tipps: ['Basisfall wie bei Mergesort: höchstens ein Sack.', 'for x in a: mit if/elif/else auf die drei Listen verteilen (append).', 'Listen kann man mit + aneinanderhängen.'],
     loesung: C_QUICK }),
+  // PRIMM: das Partitionieren mit wandernder Grenze erst lesen und vorhersagen, dann in kq2 mit der Rekursion verbinden
+  KORN({ id: 'kq2v', kapitel: 35, sortArt: 'vorher', funktion: 'partition', aufruf: 'partition(a, 0, n - 1)', ico: '🔮', titel: 'Die Grenze wandert', lohn: 75,
+    ziel: 'partition ordnet die Säcke ohne neue Liste um das Pivot. Sag voraus, wie sie danach stehen.',
+    listen: [[5, 2, 8, 1, 4]],
+    code: 'def partition(a, links, rechts):\n    pivot = a[rechts]\n    grenze = links\n    for i in range(links, rechts):\n        if a[i] < pivot:\n            temp = a[i]\n            a[i] = a[grenze]\n            a[grenze] = temp\n            grenze = grenze + 1\n    temp = a[grenze]\n    a[grenze] = a[rechts]\n    a[rechts] = temp\n    return grenze',
+    merke: { titel: '🔀 Partitionieren an Ort und Stelle', text: 'grenze trennt die kleinen Säcke (links davon) vom Rest. Ist der Sack a[i] kleiner als das Pivot, tauscht er den Platz mit a[grenze], und grenze rückt eins weiter. Zum Schluss kommt das Pivot auf den Platz grenze.', code: '[7, 2, 9, 1, 5]  Pivot 5, grenze 0\n[2, 7, 9, 1, 5]  2 < 5 → tauschen, grenze 1\n[2, 1, 9, 7, 5]  1 < 5 → tauschen, grenze 2\n[2, 1, 5, 7, 9]  Pivot auf Platz 2' },
+    fragen: [{ art: 'zahl', text: 'Welche Säcke sind kleiner als das Pivot? Zähl sie: Wie oft wird in der Schleife getauscht?', soll: () => 2, tipp: 'Das Pivot ist der letzte Sack, also 4.' },
+      { art: 'liste', text: 'Wie stehen die Säcke nach partition? (Gewichte von vorn nach hinten, mit Leerzeichen)', soll: (l) => l.ende, tipp: 'Getauscht wird nur bei der 2 und bei der 1. Danach tauscht das Pivot mit a[grenze].' },
+      { art: 'zahl', text: 'Welchen Wert gibt partition zurück?', soll: (l) => l.wert, tipp: 'grenze beginnt bei 0 und rückt bei jedem kleineren Sack eins weiter.' }],
+    tipps: ['Verglichen wird immer mit dem Pivot 4.', 'Getauscht wird nur bei 2 und bei 1.'] }),
   KORN({ id: 'kq2', kapitel: 35, sortArt: 'funktion', funktion: 'quicksort', rekursiv: 'quicksort', nurTemp: true, ico: '🔀', titel: 'Quicksort an Ort und Stelle', lohn: 85, aufruf: 'quicksort(a, 0, n - 1)',
     ziel: 'Ohne neue Listen (in place): quicksort(a, links, rechts) partitioniert den Bereich mit Pivot a[rechts] durch Tauschen und sortiert dann beide Seiten rekursiv.',
     listen: [zufallsListe(8, 121), [3, 1, 2], zufallsListe(7, 122), [5, 4, 3, 2, 1]], stapel: true,
@@ -612,6 +625,7 @@ function kornAusfuehren() {
   KO.i = Math.max(0, KO.checks.findIndex((c) => !c.ok));
   $('#protokoll').innerHTML = '';
   // 🔭 Sternwarte: keine Säcke – Ergebnis jedes Tests ins Protokoll, das Bild zeigt den ersten falschen Test
+  const nurProbe = !KO.checks.every((c) => c.ok) && vorlageUnveraendert(src);
   if (ohneSaecke(H)) {
     for (const l of r.laeufe) for (const s of l.aus || []) log('» ' + s, 'print');
     KO.checks.forEach((c, i) => log(`${KO.checks.length > 1 ? `Test ${i + 1}: ` : ''}${c.ok ? '✅ ' : '❌ '}${c.msg}`, c.ok ? 'ok' : 'err'));
@@ -619,10 +633,13 @@ function kornAusfuehren() {
     ED.setMarks(0, err ? err[0] : 0);
     sternZeigen(r.laeufe[KO.i], KO.i);
     kornTitel(KO.i); kornChips();
+    if (nurProbe) { vorlageHinweis(); return; }
+    haupt('⏳ Einen Moment …', null, false);   // sonst zahlte schnelles Mehrfach-Tippen den Lohn mehrfach (Spieltest 2026-12-27)
     setTimeout(() => kornAbrechnen(src), 700);
     return;
   }
-  kornWiedergabe(KO.i, () => kornAbrechnen(src));
+  kornWiedergabe(KO.i, nurProbe ? null : () => kornAbrechnen(src));
+  if (nurProbe) vorlageHinweis();
 }
 
 // Wiedergabe einer Liste: Vergleiche leuchten gelb, geschriebene Säcke grün, die Codezeile leuchtet
@@ -829,6 +846,9 @@ function kornZahl(s) {
   if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
   return Number(t.replace(',', '.'));
 }
+// Tipp ab dem 2. Fehlversuch: erst der Tipp dieser Frage (f.tipp), sonst die allgemeinen der Reihe nach
+// (Prüfung 2026-12-27: bei Fragerunden kam sonst Tipp 1, auch wenn er zu einer ganz anderen Frage gehört)
+const fragenTipp = (f) => (f.tipp && KO.hier === 2 ? f.tipp : H.tipps[Math.min(H.tipps.length - 1, KO.hier - (f.tipp ? 3 : 2))]) || f.tipp;
 function kornFragePruefen() {
   const f = KO.fragen[KO.fi];
   let ok;
@@ -842,7 +862,7 @@ function kornFragePruefen() {
       KO.letzterStand = stand;
       KO.fehler++; KO.hier++; KO.raten = (KO.raten || 0) + 1;
       log(`(Lohn jetzt ${Math.round(rateFaktor(KO.raten) * 100)} %)`, 'err');
-      if (KO.hier >= 2 && H.tipps.length) log(`💡 ${H.tipps[Math.min(H.tipps.length - 1, KO.hier - 2)]}`, 'leise');
+      if (KO.hier >= 2) { const tipp = fragenTipp(f); if (tipp) log(`💡 ${tipp}`, 'leise'); }
       return;
     }
   } else if (f.art === 'wahl') {
@@ -880,7 +900,7 @@ function kornFragePruefen() {
     // Eine falsche Auswahl wird ausgegraut – so zählt jede Antwort höchstens einmal.
     if (f.art === 'wahl') { const b = $(`#kornFrage [data-w="${KO.wahl}"]`); if (b) { b.disabled = true; b.classList.remove('gold'); b.classList.add('aus'); } KO.wahl = null; }
     log(`❌ Noch nicht richtig. (Lohn jetzt ${Math.round(rateFaktor(KO.raten) * 100)} %)`, 'err');
-    if (KO.hier >= 2 && H.tipps.length) log(`💡 ${H.tipps[Math.min(H.tipps.length - 1, KO.hier - 2)]}`, 'leise');
+    if (KO.hier >= 2) { const tipp = fragenTipp(f); if (tipp) log(`💡 ${tipp}`, 'leise'); }
     return;
   }
   log(`✅ Richtig!${f.art === 'zahl' && f.tol ? ` (genau: ${f.wert.toLocaleString('de-DE', { maximumFractionDigits: 2 })})` : ''}${f.erklaerung ? ` ${/^[a-zäöüß]+[ (=<>.,[]/.test(f.erklaerung) && !/^(weil|denn|da|nur|nein|ja|also|sonst|erst|immer|nie|hier)\b/.test(f.erklaerung) ? f.erklaerung : f.erklaerung.charAt(0).toUpperCase() + f.erklaerung.slice(1)}` : ''}`, 'ok');

@@ -589,6 +589,9 @@ function tipp() {
 }
 
 // --- Ausführen ---
+// ▶ PRIMM „Run“: Die unveränderte Vorlage darf man laufen lassen, um zu sehen, was sie tut – das kostet keinen Tag und keinen Versuch
+const vorlageUnveraendert = (src) => !!H.vorlage && src.trim() === H.vorlage.trim();
+const vorlageHinweis = () => log('👀 Das macht der Code, wie er dasteht. Anschauen kostet nichts. Jetzt verändere ihn und drück nochmal ▶ Ausführen.', 'leise');
 function ausfuehren() {
   if (LAUF || !PY.bereit || H.vorhersage) return;
   if (H.art === 'sql') { if (!H.lesen) sqlAusfuehren(); return; }
@@ -607,6 +610,15 @@ function ausfuehren() {
   }
   if (!/\w/.test(src.replace(/#.*$/gm, ''))) { toast('Schreib erst ein paar Befehle.'); return; }
   const runs = lagen(H).map((l) => simuliere(l, src));
+  if (!BESSER && !runs.every((r) => r.ok) && vorlageUnveraendert(src)) {
+    $('#protokoll').innerHTML = '';
+    wiedergabe(runs, Math.max(0, runs.findIndex((r) => !r.ok)), () => {
+      vorlageHinweis();
+      haupt('▶ Ausführen', ausfuehren, true);
+      neben([{ label: '🗺️<span class="lbl"> Karte</span>', title: 'Zurück zur Karte (kostet nichts)', fn: zurKarte }]);
+    });
+    return;
+  }
   const erg = BESSER ? verbessernAbrechnen(runs, chk.count, src) : abrechnen(runs, chk.count);
   // fürs Heft und den Roboter: der Code, der geklappt hat (nicht der letzte Versuch)
   if (erg.ok && !BESSER) { Object.assign(hofStand(H.id), { geloest: src, besteZuege: erg.zuege, besteZeilen: erg.count }); speichern(); }

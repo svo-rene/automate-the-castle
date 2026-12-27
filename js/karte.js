@@ -324,10 +324,12 @@ function burgWahl() {
 
 // --- 🏘️ Dorfkarte: die Höfe eines Kapitels am Dorfweg, in der Mitte das Dorf ---
 const DORF_PLAETZE = [[140, 420], [285, 480], [435, 430], [585, 485], [735, 440], [870, 350], [780, 215], [630, 160], [470, 135], [310, 150], [160, 190]];
+// Mehr als 11 Aufträge im Kapitel (z. B. 12 SELECT): größerer Rundweg mit etwas kleineren Höfen. Vorher stürzte das Dorf ab (Prüfung 2026-12-27)
+const DORF_PLAETZE_VIELE = [[120, 430], [245, 490], [370, 430], [495, 490], [620, 430], [745, 490], [870, 440], [915, 315], [890, 190], [765, 150], [640, 165], [490, 165], [365, 120], [240, 165], [115, 150]];
 const DORF_EINGANG = [40, 320];
 
 // nr = Reihenfolge im Dorf (1, 2, 3 …; Knobelhof: 🏅) · weiter = der nächste ungelöste Hof
-function svgDorfHof(h, x, y, nr, weiter) {
+function svgDorfHof(h, x, y, nr, weiter, gross = 1) {
   const s = P.hoefe[h.id], offen = hofOffenId(h.id), fertig = !!s?.fertig;
   const nummer = `<g transform="translate(-50,-48)"><circle r="17" fill="${fertig ? farbe('fertig') : offen ? '#ffd84a' : '#5a6070'}" stroke="#1a1020" stroke-width="2.5"/>
     <text y="1" style="font: 20px 'Lilita One', sans-serif; fill: ${offen && !fertig ? '#2a1a00' : '#fff'}">${h.knobel ? '🏅' : nr}</text></g>`;
@@ -355,7 +357,7 @@ function svgDorfHof(h, x, y, nr, weiter) {
     <rect x="-46" y="-34" width="34" height="26" fill="#f1dfb8" stroke="#8a6a3a" stroke-width="1.5"/>
     <rect x="-33" y="-22" width="9" height="14" fill="#7a4a24"/>
     <polygon points="-51,-33 -29,-55 -7,-33" fill="${h.knobel ? '#c9a030' : '#b5452f'}" stroke="#7a2418" stroke-width="1.5"/>`;
-  return `<g class="khof ${offen ? 'offen' : 'zu'} ${fertig ? 'fertig' : ''} ${h.id === WAHL ? 'gewaehlt' : ''}" data-hof="${h.id}" transform="translate(${x},${y})">
+  return `<g class="khof ${offen ? 'offen' : 'zu'} ${fertig ? 'fertig' : ''} ${h.id === WAHL ? 'gewaehlt' : ''}" data-hof="${h.id}" transform="translate(${x},${y})${gross === 1 ? '' : ` scale(${gross})`}">
     <ellipse class="ring" cx="0" cy="8" rx="76" ry="64"/>${zaun}
     ${h.art === 'sql' ? regal() : h.art === 'ki' ? pult() : acker}
     <circle cx="28" cy="-30" r="20" fill="#fff8e6" stroke="${h.knobel ? '#e0b030' : '#8a6a3a'}" stroke-width="2.5"/>
@@ -366,7 +368,7 @@ function svgDorfHof(h, x, y, nr, weiter) {
 }
 
 function svgDorf2(k) {
-  const hoefe = kapitelHoefe(k), plaetze = hoefe.map((_, i) => DORF_PLAETZE[i]);
+  const hoefe = kapitelHoefe(k), viele = hoefe.length > DORF_PLAETZE.length, plaetze = (viele ? DORF_PLAETZE_VIELE : DORF_PLAETZE).slice(0, hoefe.length);
   const offen = hoefe.filter((h) => hofOffenId(h.id)).length;
   const weiterId = (hoefe.find((h) => !h.knobel && hofOffenId(h.id) && !P.hoefe[h.id]?.fertig) || hoefe.find((h) => hofOffenId(h.id) && !P.hoefe[h.id]?.fertig))?.id;
   const weg = 'M' + [DORF_EINGANG, ...plaetze.slice(0, Math.min(hoefe.length, offen + 1))].map((p) => p.join(',')).join(' L');
@@ -422,7 +424,7 @@ function svgDorf2(k) {
       <rect x="-30" y="-58" width="120" height="30" rx="6" fill="#d9b77a" stroke="#8a6a3a" stroke-width="2"/><text x="30" y="-42" class="kname" style="font-size:13px">🗺️ Landkarte</text></g>
     <g transform="translate(830,40)"><rect x="-130" y="-20" width="260" height="38" rx="12" fill="rgba(20,28,58,.85)"/>
       <text y="0" class="rname" style="font-size:20px">${k0.ico} ${o.ort} ${esc(k0.name)}</text></g>
-    ${hoefe.map((h, i) => svgDorfHof(h, ...plaetze[i], i + 1, h.id === weiterId)).join('')}
+    ${hoefe.map((h, i) => svgDorfHof(h, ...plaetze[i], i + 1, h.id === weiterId, viele ? 0.85 : 1)).join('')}
   </svg>`;
 }
 

@@ -502,6 +502,32 @@ def klammern_ok(text):
       { art: 'liste', text: 'Tiefensuche ab A (erst ganz in die Tiefe, Kinder von links nach rechts): Reihenfolge?', soll: () => ['A', 'B', 'E', 'F', 'I', 'C', 'D', 'G', 'H'] },
       { art: 'liste', text: 'Breitensuche ab A (Ebene für Ebene): Reihenfolge?', soll: () => ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'] }],
     tipps: ['Blätter haben keine Kinder: zähl die grünen Knoten.', 'Tiefensuche: A, dann den ganzen Teilbaum von B, dann C, dann D …'] }),
+  POST({ id: 'db2v', kapitel: 61, sortArt: 'vorher', funktion: 'versuch', aufruf: 'versuch()', ico: '🔮', titel: 'Wie tief ist das Regal?', lohn: 70,
+    ziel: 'Acht Hausnummern werden eingefügt. Zeichne den Baum auf einen Zettel und sag voraus, was herauskommt.',
+    merke: { titel: '🗂️ Binärer Suchbaum', text: 'Im binären Suchbaum hat jeder Knoten höchstens zwei Kinder: left und right. Im ganzen linken Teilbaum steht nur Kleineres, im rechten nur Größeres. Ein neuer Wert startet an der Wurzel und geht nach links, wenn er kleiner ist, sonst nach rechts – bis ein Platz frei (None) ist. Dort wird er eingehängt. Genauso sucht man einen Wert.', code: '# einfügen: 8, 3, 10, 6\n#       8\n#      / \\\n#     3   10\n#      \\\n#       6      6 < 8 → links, 6 > 3 → rechts' },
+    listen: [[]], vorspann: V_NODE_BIN + 'bauen = _bauen\n\ndef hoehe(node):\n    if node is None:\n        return -1\n    return 1 + max(hoehe(node.left), hoehe(node.right))\n', code: `# bauen(werte) fügt die Zahlen der Reihe nach in einen Suchbaum ein
+# hoehe(node) misst die Höhe des Baums ab node
+
+def vergleiche_bis(node, wert):
+    n = 0
+    while node is not None:
+        n = n + 1
+        if wert == node.value:
+            return n
+        if wert < node.value:
+            node = node.left
+        else:
+            node = node.right
+    return n
+
+def versuch():
+    root = bauen([50, 30, 70, 20, 40, 60, 80, 35])
+    return [hoehe(root), vergleiche_bis(root, 35), vergleiche_bis(root, 65)]`,
+    fragen: [{ art: 'zahl', text: 'Welche Höhe hat der Baum? (ein einzelner Knoten hat Höhe 0)', soll: (l) => l.wert[0] },
+      { art: 'zahl', text: 'Wie viele Vergleiche braucht die Suche nach 35?', soll: (l) => l.wert[1] },
+      { art: 'zahl', text: 'Und nach 65 (kommt nicht vor)?', soll: (l) => l.wert[2] },
+      W('Dieselben Zahlen werden sortiert eingefügt (20, 30, 35, …, 80). Was passiert?', ['der Baum wird gleich hoch', 'jeder Knoten hängt rechts am vorigen – Höhe 7, Suchen wie in einer Liste', 'der Baum wird niedriger', 'Python meldet einen Fehler'], 1)],
+    tipps: ['50 ist die Wurzel. 30 < 50 → links, 70 → rechts. 35: links von 50, rechts von 30, links von 40.', 'Die Suche nach 65 endet, wenn sie auf None trifft: 50 → 70 → 60 → (rechts: None).'] }),
   POST({ id: 'db2', kapitel: 61, sortArt: 'funktion', ico: '🗂️', titel: 'Das Sortierregal', lohn: 80, ansicht: 'tabelle', titelAnsicht: 'Binärer Suchbaum',
     tabelle: (lauf, k) => ({ html: dsBild(`${Array.isArray(lauf?.wert) ? `<p class="hinweis">Dein Baum nach Test ${k + 1} (Einfügen von ${BST_TESTS[k].join(', ')}):</p>${svgBaum(lauf.wert)}` : svgBaum(BAUM_T)}
       <p class="hinweis">Links steht nur Kleineres, rechts nur Größeres – im ganzen Teilbaum. Doppelte Werte werden nicht eingefügt.</p>`) }),
@@ -509,7 +535,7 @@ def klammern_ok(text):
     vorspann: V_NODE_BIN + BST_TESTS.map((w, i) => `\ndef _t${i + 1}():\n    t = BinaryTree()\n    for v in ${py(w)}:\n        t.insert(v)\n    return _baum(t.root)\n`).join(''),
     ...tests(BST_TESTS.map(bstNested)), testName: (k) => ['neun Briefe', 'doppelte Nummern', 'schon sortiert'][k],
     befehle: [K_B('class BinaryTree:'), K_B('self.root = None'), K_B('def insert(self, value):'), K_B('if ¦ < ¦:'), K_B('Node(¦)')],
-    merke: { titel: '🗂️ Binärer Suchbaum', text: 'Im binären Suchbaum hat jeder Knoten höchstens zwei Kinder; im linken Teilbaum steht nur Kleineres, im rechten nur Größeres. Suchen und Einfügen laufen wie beim Zahlenraten von der Wurzel nach unten – bei einem ausgeglichenen Baum in O(log n). Werden die Werte sortiert eingefügt, entartet er zur Liste (O(n)).', code: 'if value < node.value:\n    if node.left is None:\n        node.left = Node(value)\n    else:\n        self.__insert_recursive(node.left, value)' },
+    merke: { titel: '🗂️ Einfügen in den Suchbaum', text: 'Links steht nur Kleineres, rechts nur Größeres. Suchen und Einfügen laufen wie beim Zahlenraten von der Wurzel nach unten – bei einem ausgeglichenen Baum in O(log n). Werden die Werte sortiert eingefügt, entartet er zur Liste (O(n)).', code: 'if value < node.value:\n    if node.left is None:\n        node.left = Node(value)\n    else:\n        self.__insert_recursive(node.left, value)' },
     tipps: ['Ist root None, wird der neue Knoten die Wurzel.', 'Sonst ab der Wurzel: kleiner → links weiter, größer → rechts weiter. Ist dort None, kommt der neue Knoten hin.', 'Rekursiv mit einer Hilfsmethode __insert_recursive(self, node, value) – oder mit einer while-Schleife.'],
     loesung: `class BinaryTree:
     def __init__(self):
@@ -532,34 +558,6 @@ def klammern_ok(text):
                 node.right = Node(value)
             else:
                 self.__insert_recursive(node.right, value)` }),
-  POST({ id: 'db2v', kapitel: 61, sortArt: 'vorher', funktion: 'versuch', aufruf: 'versuch()', ico: '🔮', titel: 'Wie tief ist das Regal?', lohn: 70,
-    ziel: 'Acht Hausnummern werden eingefügt. Zeichne den Baum auf einen Zettel und sag voraus, was herauskommt.',
-    listen: [[]], vorspann: V_NODE_BIN + 'bauen = _bauen\n', code: `# bauen(werte) fügt die Zahlen der Reihe nach in einen Suchbaum ein
-def hoehe(node):
-    if node is None:
-        return -1
-    return 1 + max(hoehe(node.left), hoehe(node.right))
-
-def vergleiche_bis(node, wert):
-    n = 0
-    while node is not None:
-        n = n + 1
-        if wert == node.value:
-            return n
-        if wert < node.value:
-            node = node.left
-        else:
-            node = node.right
-    return n
-
-def versuch():
-    root = bauen([50, 30, 70, 20, 40, 60, 80, 35])
-    return [hoehe(root), vergleiche_bis(root, 35), vergleiche_bis(root, 65)]`,
-    fragen: [{ art: 'zahl', text: 'Welche Höhe hat der Baum? (ein einzelner Knoten hat Höhe 0)', soll: (l) => l.wert[0] },
-      { art: 'zahl', text: 'Wie viele Vergleiche braucht die Suche nach 35?', soll: (l) => l.wert[1] },
-      { art: 'zahl', text: 'Und nach 65 (kommt nicht vor)?', soll: (l) => l.wert[2] },
-      W('Dieselben Zahlen werden sortiert eingefügt (20, 30, 35, …, 80). Was passiert?', ['der Baum wird gleich hoch', 'jeder Knoten hängt rechts am vorigen – Höhe 7, Suchen wie in einer Liste', 'der Baum wird niedriger', 'Python meldet einen Fehler'], 1)],
-    tipps: ['50 ist die Wurzel. 30 < 50 → links, 70 → rechts. 35: links von 50, rechts von 30, links von 40.', 'Die Suche nach 65 endet, wenn sie auf None trifft: 50 → 70 → 60 → (rechts: None).'] }),
   POST({ id: 'db3', kapitel: 61, sortArt: 'funktion', ico: '🚶', titel: 'Drei Rundgänge', lohn: 75, ansicht: 'tabelle', titelAnsicht: 'Traversierung',
     tabelle: (lauf, k) => {
       const ord = Array.isArray(lauf?.wert) ? lauf.wert : null, mark = {};
@@ -571,7 +569,7 @@ def versuch():
     listen: [[], [], [], [], []], aufrufFn: (l, k) => ['preorder(T)', 'inorder(T)', 'postorder(T)', 'inorder(T.left)', 'preorder(None)'][k],
     soll: (l, k) => [trav(BAUM_T, 'pre'), trav(BAUM_T, 'in'), trav(BAUM_T, 'post'), trav(BAUM_T[1], 'in'), []][k], testName: (k) => ['preorder', 'inorder', 'postorder', 'linker Teilbaum', 'leerer Baum'][k],
     befehle: [K_B('def preorder(node):'), K_B('[node.value]')],
-    merke: { titel: '🚶 Traversierung', text: 'Preorder (Knoten – links – rechts), Inorder (links – Knoten – rechts), Postorder (links – rechts – Knoten) besuchen jeden Knoten genau einmal, rekursiv. Inorder gibt die Werte eines Suchbaums aufsteigend sortiert aus; Postorder rechnet Rechenbäume aus.', code: '# dasselbe Muster: Knoten zählen\ndef anzahl(node):\n    if node is None:\n        return 0\n    return anzahl(node.left) + 1 + anzahl(node.right)' },
+    merke: { titel: '🚶 Traversierung', text: 'Preorder (Knoten – links – rechts), Inorder (links – Knoten – rechts), Postorder (links – rechts – Knoten) besuchen jeden Knoten genau einmal, rekursiv. Inorder gibt die Werte eines Suchbaums aufsteigend sortiert aus; Postorder rechnet Rechenbäume aus. Levelorder geht Ebene für Ebene von links nach rechts – das ist die Breitensuche im Baum.', code: '# dasselbe Muster: Knoten zählen\ndef anzahl(node):\n    if node is None:\n        return 0\n    return anzahl(node.left) + 1 + anzahl(node.right)' },
     tipps: ['Basisfall: node is None → return []', 'Listen kann man mit + aneinanderhängen: [1] + [2, 3] ergibt [1, 2, 3].', 'Die drei Funktionen unterscheiden sich nur darin, wo [node.value] steht.'],
     loesung: `def preorder(node):
     if node is None:
@@ -718,9 +716,9 @@ def pruefe(node, unten, oben):
     vorspann: V_GRAPHEN,
     listen: BFS_TESTS.map(() => []), aufrufFn: (l, k) => `dfs(${BFS_TESTS[k][0]}, "${BFS_TESTS[k][1]}")`, soll: (l, k) => jsDfs(BFS_TESTS[k][2], BFS_TESTS[k][1]),
     testName: (k) => `${BFS_TESTS[k][0]} ab ${BFS_TESTS[k][1]}`,
-    befehle: [K_B('def dfs(graph, start):'), K_B('def besuche(vertex):'), K_B('for ¦ in ¦:'), K_B('if ¦ not in ¦:')],
+    befehle: [K_B('def dfs(graph, start):'), K_B('def besuche(graph, vertex, visited):'), K_B('for ¦ in ¦:'), K_B('if ¦ not in ¦:')],
     merke: { titel: '🧵 Tiefensuche (DFS)', text: 'Die Tiefensuche geht vom Start aus so weit wie möglich in die Tiefe und kehrt erst in einer Sackgasse zurück (Backtracking). Rekursiv geschrieben merkt sich der Aufrufstapel, wohin es zurückgeht – ein Stapel statt der Schlange der Breitensuche.' },
-    tipps: ['Eine Hilfsfunktion besuche(vertex) hängt vertex an visited und ruft sich für jeden noch nicht besuchten Nachbarn selbst auf.', 'dfs legt visited = [] an, ruft besuche(start) auf und gibt visited zurück.', 'Alternativ: def dfs(graph, start, visited=None) und visited weitergeben.'],
+    tipps: ['Eine Hilfsfunktion besuche(graph, vertex, visited) hängt vertex an visited und ruft sich für jeden noch nicht besuchten Nachbarn selbst auf.', 'dfs legt visited = [] an, ruft besuche(graph, start, visited) auf und gibt visited zurück.', 'Alle Aufrufe bekommen dieselbe Liste visited – so weiß jeder, wo man schon war.'],
     loesung: `def dfs(graph, start):
     visited = []
     besuche(graph, start, visited)
@@ -928,6 +926,7 @@ def versuch():
     return [dist, vorgaenger]` }),
   PFRAGEN({ id: 'dd4', kapitel: 63, ico: '⚖️', titel: 'Wann welches Verfahren?', lohn: 65,
     ziel: 'Dijkstra, Moore-Bellman-Ford oder Breitensuche – was passt wann?',
+    merke: { titel: '⚖️ Welches Verfahren wann?', text: 'Alle Kanten gleich lang: Breitensuche. Gewichte ≥ 0: Dijkstra. Auch negative Gewichte, aber kein negativer Zyklus: Moore-Bellman-Ford. Es legt keinen Knoten vorzeitig fest, sondern relaxiert (n − 1)-mal nacheinander ALLE Kanten – darum darf ein späterer Weg einen früheren noch verbessern.', code: '# S→A (4), S→B (6), B→A (−3)\n# S→A: A = 4 · S→B: B = 6 · B→A: 6 − 3 = 3 < 4, also A = 3' },
     fragen: [W('Alle Straßen sind gleich lang. Was genügt für den kürzesten Weg?', ['Dijkstra ist nötig', 'die Breitensuche', 'nur Backtracking', 'keine Lösung möglich'], 1),
       W('Ein Händler bekommt auf einer Straße Geld zurück (Gewicht −3, Einbahnstraße). Ist Dijkstra dann sicher richtig?', ['ja, immer', 'nein – bei negativen Gewichten ist Dijkstra nicht garantiert korrekt; Moore-Bellman-Ford geht, solange es keinen negativen Zyklus gibt', 'ja, wenn man die −3 weglässt', 'nur bei ungerichteten Graphen'], 1),
       W('Was heißt „eine Kante u → v relaxieren“?', ['die Kante löschen', 'prüfen, ob der Weg über u kürzer ist – dann dist[v] auf diesen kürzeren Wert verkleinern', 'das Gewicht der Kante halbieren', 'v als fertig markieren und nie mehr ändern'], 1),
@@ -1067,11 +1066,11 @@ def faerbe(laender, i, farben, faerbung):
     return False` }),
   PFRAGEN({ id: 'de4', kapitel: 64, ico: '🧱', titel: 'Grenzen des Rechnens', lohn: 70,
     ziel: 'Was ein Computer praktisch – und was er grundsätzlich nicht schafft.',
-    merke: { titel: '🧱 Grenzen der Berechenbarkeit', text: 'Technische Grenzen: Ein Problem kann lösbar sein und trotzdem zu lange dauern, wenn der Aufwand exponentiell wächst (jede Stelle mehr im Passwort vervielfacht ihn). Theoretische Grenzen: Manche Probleme löst kein Algorithmus – etwa das Halteproblem (entscheiden, ob ein beliebiges Programm anhält). Churchsche These: Was überhaupt berechenbar ist, kann eine Turingmaschine berechnen.' },
+    merke: { titel: '🧱 Grenzen der Berechenbarkeit', text: 'Technische Grenzen: Ein Problem kann lösbar sein und trotzdem zu lange dauern, wenn der Aufwand exponentiell wächst (jede Stelle mehr im Passwort vervielfacht ihn). Theoretische Grenzen: Manche Probleme löst kein Algorithmus – etwa das Halteproblem (entscheiden, ob ein beliebiges Programm anhält). Churchsche These: Was überhaupt berechenbar ist, kann eine Turingmaschine berechnen. Dazwischen liegen Probleme, deren Lösung man schnell prüfen kann, auch wenn das Finden womöglich sehr lange dauert (Klasse NP, z. B. große Sudokus). In P liegen alle Entscheidungsprobleme, die sich schnell (in Polynomialzeit) lösen lassen. Ob P = NP gilt, weiß bis heute niemand.' },
     fragen: [{ art: 'zahl', text: 'Ein Schloss hat eine vierstellige PIN (0000 bis 9999). Ein Dieb schafft 1000 Versuche pro Sekunde. Wie viele Sekunden braucht er höchstens?', soll: () => 10 },
       { art: 'zahl', text: 'Ein Passwort aus 3 Kleinbuchstaben (a–z): Wie viele Möglichkeiten gibt es?', soll: () => 17576 },
       W('Das Passwort bekommt eine Stelle mehr (62 mögliche Zeichen). Der Aufwand …', ['wächst um 62', 'wird mit 62 multipliziert – exponentielles Wachstum', 'verdoppelt sich', 'bleibt gleich'], 1),
-      W('Das Halteproblem sagt …', ['jedes Programm hält irgendwann an', 'kein Algorithmus entscheidet es für jedes Programm – ob es bei jeder Eingabe anhält, kann kein Verfahren immer richtig sagen', 'Computer sind zu langsam für große Programme', 'while-Schleifen sind verboten'], 1),
+      W('Was weiß man über das Halteproblem?', ['jedes Programm hält irgendwann an', 'kein Algorithmus entscheidet es für jedes Programm – ob ein Programm bei einer Eingabe anhält, kann kein Verfahren in allen Fällen richtig sagen', 'Computer sind zu langsam für große Programme', 'while-Schleifen sind verboten'], 1),
       W('Ein Entscheidungsproblem heißt entscheidbar, wenn …', ['es Ja als Antwort hat', 'ein Algorithmus immer richtig Ja oder Nein sagt – für jede Eingabe nach endlich vielen Schritten', 'es ein Mensch mit genug Zeit von Hand lösen kann', 'es in Python geschrieben ist'], 1),
       W('Die Churchsche These lautet:', ['Turingmaschinen rechnen schneller als jeder heutige PC', 'alles intuitiv Berechenbare kann eine Turingmaschine berechnen', 'jedes Problem ist berechenbar', 'Rekursion ist besser als Schleifen'], 1)],
     tipps: ['10 000 Möglichkeiten geteilt durch 1000 pro Sekunde.', '26 · 26 · 26'] }),
