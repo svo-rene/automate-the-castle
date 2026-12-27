@@ -58,12 +58,17 @@ const hofStand = (id) => (P.hoefe[id] ||= { fertig: false, kurz: false, sparsam:
 const tagesPensum = () => (ENDLOS ? 1 : BURGEN[BURGNR]?.pensum?.() || 1);
 const heuteBearbeitet = () => Object.values(P.hoefe).filter((s) => s.heute === P.tag).length;
 const heuteNeuOffen = () => burgHoefe().filter((h) => hofOffenId(h.id) && !P.hoefe[h.id]?.fertig && P.hoefe[h.id]?.heute !== P.tag && !fokusSperre(h)).length;
-const tagGehtWeiter = () => !ENDLOS && heuteBearbeitet() < tagesPensum() && heuteNeuOffen() > 0;
+// Ist alles Pflichtige gelöst, gilt kein Pensum mehr (Knobelhöfe sind freiwillig, sonst wurden sie erzwungen)
+const tagGehtWeiter = () => !ENDLOS && !alleAufgabenGeloest() && heuteBearbeitet() < tagesPensum() && heuteNeuOffen() > 0;
+// Heute schon geübt und nichts Neues mehr: dann bietet die Karte den Feierabend an (sonst blieb man nach
+// „🔧 Verbessern“ am Morgen hängen, weil Verbessern den Tag nicht kostet)
+const heuteGeuebt = () => heuteBearbeitet() > 0 || Object.values(P.hoefe).some((s) => s.besser === P.tag) || P.kerker?.heute === P.tag;
+const feierabendFrei = () => !ENDLOS && !WEIHNACHTEN && (alleAufgabenGeloest() || heuteNeuOffen() === 0) && heuteGeuebt();
 // Ein Hof, der heute schon dran war, wartet bis morgen (außer beim 🔁 zweiten Versuch) – sonst gäbe es am selben Tag beliebig viele Versuche
 // 🔒 Zweiter Versuch ist Pflicht (Nutzerwunsch 2026-11-28): Ist das Pensum noch nicht geschafft und geht es nur deshalb nicht
 // weiter, weil ein Hof heute misslungen ist (der nächste hängt daran), gibt es keinen Feierabend – erst der 🔁 zweite Versuch
 // (½ Lohn). Misslingt auch der, ist Feierabend. Sonst würde ein schwacher Tag mit nur einer Aufgabe enden.
-const heuteMisslungen = () => burgHoefe().find((h) => !h.pruefung && P.hoefe[h.id]?.heute === P.tag && !P.hoefe[h.id]?.fertig);
+const heuteMisslungen = () => burgHoefe().find((h) => !h.pruefung && !h.knobel && P.hoefe[h.id]?.heute === P.tag && !P.hoefe[h.id]?.fertig);
 const zweitPflicht = () => !ENDLOS && tagesPensum() > 1 && heuteBearbeitet() < tagesPensum() && heuteNeuOffen() === 0
   && P.zweit?.tag !== P.tag && !!heuteMisslungen();
 function zweitStarten(id = heuteMisslungen()?.id) {
@@ -1003,7 +1008,8 @@ function verbessernErgebnis(e) {
   const st = (an, t) => `<span class="${an ? '' : 'aus'}" title="${t}">⭐</span>`, h = hofStand(H.id), v = e.vorher;
   const pfeil = (alt, neu) => (alt == null ? `${neu}` : neu < alt ? `${alt} → <b class="gut">${neu}</b>` : neu > alt ? `${alt} → <span class="schlecht">${neu}</span>` : `${neu} (gleich)`);
   const robo = P.roboter[H.id] && e.besser ? `<p class="hinweis">🤖 Dein Roboter arbeitet ab morgen mit dem neuen Code: bis zu ${roboLohn(H, roboGuete(H, e.zuege))} 🪙 pro Morgen.</p>` : '';
-  const zur = () => { P.phase = 'morgen'; speichern(); karteStart(); };
+  // Nichts Neues mehr: direkt auf die Landkarte, dort steht jetzt der Feierabend
+  const zur = () => { if (alleAufgabenGeloest() || heuteNeuOffen() === 0) DORF = null; P.phase = 'morgen'; speichern(); karteStart(); };
   karte(`<h2>${!e.ok ? 'Diesmal nicht geschafft' : e.besser ? 'Verbessert! 🔧' : 'Geschafft – aber nicht besser'}</h2>
     ${e.ok ? `<div class="sterne">✅ ${st(h.kurz, 'kurz')}${st(h.sparsam, 'sparsam')}</div>
       <div class="zeile"><span>Anweisungen (⭐ kurz ≤ ${H.par})</span><span>${pfeil(v.zeilen, e.count)}</span></div>
@@ -1012,7 +1018,8 @@ function verbessernErgebnis(e) {
       <p class="hinweis">Dein bisher bester Code bleibt gespeichert.</p>`}
     ${e.gold ? `<p class="lohn">+${e.gold} 🪙 für ${e.neuKurz && e.neuSparsam ? 'zwei neue ⭐' : 'einen neuen ⭐'}</p>` : ''}
     ${robo}
-    <p class="hinweis">Verbessern kostet keinen Tag – ab zur Karte und such dir die heutige Arbeit aus.</p>`,
+    <p class="hinweis">${alleAufgabenGeloest() || heuteNeuOffen() === 0 ? 'Verbessern kostet keinen Tag. Neues gibt es heute nicht – auf der Karte kannst du Feierabend machen.'
+      : 'Verbessern kostet keinen Tag – ab zur Karte und such dir die heutige Arbeit aus.'}</p>`,
   [{ label: '👀 Ansehen', fn: () => haupt('🗺️ Zur Karte', zur) }, { label: '🗺️ Zur Karte', fn: zur }]);
   neben([]);
   haupt('🗺️ Zur Karte', zur);

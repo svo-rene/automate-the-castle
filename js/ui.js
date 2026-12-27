@@ -14,7 +14,7 @@ function hud() {
     : { morgen: ['☀️', 'Tag'], tag: ['☀️', 'Tag'], abend: ['🌇', 'Abend'], nacht: ['🌙', 'Nacht'] }[P.phase];
   // auf schmalen Bildschirmen nur Symbol und Zahl (.lbl ist dort ausgeblendet)
   $('#zeitPill').innerHTML = `${zeit[0]}<span class="lbl"> ${zeit[1]}</span> ${ENDLOS || P.phase === 'nacht' || P.phase === 'abend' ? P.nacht : P.tag}${
-    !ENDLOS && (P.phase === 'morgen' || P.phase === 'tag') && tagesPensum() > 1 ? ` <span class="pensum" title="Aufgaben heute">📋 ${Math.min(heuteBearbeitet(), tagesPensum())}/${tagesPensum()}</span>` : ''}`;
+    !ENDLOS && (P.phase === 'morgen' || P.phase === 'tag') && tagesPensum() > 1 && !alleAufgabenGeloest() ? ` <span class="pensum" title="Aufgaben heute">📋 ${Math.min(heuteBearbeitet(), tagesPensum())}/${tagesPensum()}</span>` : ''}`;
   $('#goldPill').textContent = `🪙 ${P.gold}`;
   // Held-Level erst, wenn es XP gibt
   const L = heldLevel(), hp = $('#heldPill');

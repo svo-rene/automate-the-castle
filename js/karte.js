@@ -252,12 +252,13 @@ function renderKarte() {
     ? `<span class="hico">${KAPITEL[h.kapitel].ico}</span><div><div class="kap">Als Nächstes</div>
       <h3>${esc(h.titel)}</h3><div class="meta">${o.im} „${KAPITEL[h.kapitel].name}“ (Kapitel ${kapNr(h.kapitel)})</div></div>`
     : `<span class="hico">🏆</span><div><div class="kap">Alles gelöst!</div><h3>Alle Aufgaben dieser Burg sind geschafft</h3>
-      <div class="meta">${prBereit ? '⚜️ Im Prüfungsturm wartet eine Prüfung. ' : ''}${kerkerDa() ? '🗝️ Der Kerker unter der Burg ist offen – jeden Morgen ein Versuch. ' : ''}Gelöste Höfe kannst du jederzeit wiederholen – für fehlende ⭐ und etwas Gold.</div></div>`;
+      <div class="meta">${feierabendFrei() ? '🌇 Du hast heute schon geübt – du kannst Feierabend machen. ' : ''}${prBereit ? '⚜️ Im Prüfungsturm wartet eine Prüfung. ' : ''}${kerkerDa() ? '🗝️ Der Kerker unter der Burg ist offen – jeden Morgen ein Versuch. ' : ''}Gelöste Höfe kannst du jederzeit wiederholen – für fehlende ⭐ und etwas Gold.${feierabendFrei() ? '' : ' Danach kannst du Feierabend machen.'}</div></div>`;
   $('#scr-karte').innerHTML = `<div class="kopf"><h1>☀️ Ein neuer Morgen</h1><span class="sub">${BURGEN[BURGNR].ico} ${BURGEN[BURGNR].name} · ${plusKap(h.kapitel)?.sub ? plusKap(h.kapitel).sub : archiv ? 'Tippe einen Saal des Archivs an, um seine Aufträge zu sehen.' : spaeher ? 'Tippe ein Stockwerk des Späherturms an, um seine Aufträge zu sehen.' : kornKap(h.kapitel) ? 'Tippe einen Kornspeicher an, um seine Aufträge zu sehen.' : warteKap(h.kapitel) ? 'Tippe eine Kuppel der Sternwarte an, um ihre Aufträge zu sehen.' : werkKap(h.kapitel) ? 'Tippe eine Werkbank an, um ihre Aufträge zu sehen.' : wegKap(h.kapitel) ? 'Tippe eine Poststation an, um ihre Aufträge zu sehen.' : kryptoKap(h.kapitel) ? 'Tippe einen Taubenschlag an, um seine Aufträge zu sehen.' : torKap(h.kapitel) ? 'Tippe ein Tor an, um seine Aufträge zu sehen.' : signalKap(h.kapitel) ? 'Tippe einen Signalturm an, um seine Aufträge zu sehen.' : 'Tippe ein Dorf an, um seine Höfe zu sehen.'}</span></div>
     <div class="kartebox">${svgKarte()}</div>
     <div class="hofinfo">${info}</div>${klassenZeile()}`;
   karteKlicks();
   haupt(plusKap(h.kapitel)?.haupt ? plusKap(h.kapitel).haupt : archiv ? '🏛️ Ins Archiv' : spaeher ? '🔭 In den Späherturm' : kornKap(h.kapitel) ? '🌾 In den Speicher' : warteKap(h.kapitel) ? '🔭 In die Sternwarte' : werkKap(h.kapitel) ? '🔧 In die Werkstatt' : wegKap(h.kapitel) ? '🐎 In die Station' : kryptoKap(h.kapitel) ? '🕊️ In den Taubenschlag' : torKap(h.kapitel) ? '⚙️ Ans Tor' : signalKap(h.kapitel) ? '🔦 In den Signalturm' : '🏘️ Ins Dorf', () => dorfBetreten(h.kapitel));
+  if (feierabendFrei()) haupt(feierabendText(), feierabend);   // nichts Neues mehr: Hauptknopf beendet den Tag
 }
 
 function dorfBetreten(k) {
