@@ -228,13 +228,15 @@ function turmTalente(w, art, T, mehr = 0) {
   if (t('feuer')) w.feuer = (w.feuer || 0) + t('feuer');
   if (art === 'pfeil') { w.pfeile += Math.floor(t('pfeile')); if (T.pfeil_wucht) { w.wucht = T.pfeil_wucht; w.durchschlag = true; } }
   if (art === 'katapult') { w.steine = (w.steine || 1) + Math.floor(t('steine')); if (T.katapult_nah) w.mindest = 0; }
-  if (art === 'eis' && t('sproede')) w.sproede = (w.sproede || 0) + t('sproede');
   if (art === 'blitz') w.kette += Math.floor(t('kette'));
   if (art === 'gift') { w.gift *= stark; w.giftProz *= stark; w.giftMax += Math.floor(t('max')); w.giftDauer += t('dauer'); }
   return w;
 }
 function nachtAufstellen(N, erstes) {
   const T = talentWerte(), alt = N.tuerme, lieb = T.lieb_turm ? lieblingsturm() : null;
+  // 🎪 Bunte Truppe: je verschiedener Turmart schießen alle schneller · 💰 Kriegskasse: gespartes Gold macht Türme stärker
+  if (T.bunt) T.turm_tempo = (T.turm_tempo || 0) + T.bunt * new Set(Object.values(P.tuerme).map((t) => t.art)).size;
+  if (T.kriegskasse) { if (erstes || N.kasse === undefined) N.kasse = Math.min(0.2, Math.floor(P.gold / 100) * T.kriegskasse); T.turm_dmg = (T.turm_dmg || 0) + N.kasse; }
   const tuerme = Object.entries(P.tuerme).map(([s, tw]) => {
     const w = turmWerteAus(tw.art, tw.wahl, tw.vet);
     turmTalente(w, tw.art, T, tw.art === lieb ? T.lieb_turm : 0);
@@ -536,7 +538,7 @@ function zaubere(N, name, ort, mal = 1, dabei = false) {
     N.fx.push({ typ: 'glocke', x: BURG.tor.x, y: BURG.y, r: 12, t: 1.4 }, { typ: 'ansage', t: 1.8, text: '🔔 Die Riesenglocke dröhnt!' });
   }
   h.anim = 0.5;   // der Held hebt den Stab
-  if (T.kriegsruf) N.ruf = 4;   // 📯 Kriegsruf: danach schießen alle Türme schneller
+  if (T.kriegsruf) N.ruf = 5;   // 📯 Kriegsruf: danach schießen alle Türme schneller
   // 🌈 Elementarsturm: die beiden anderen Elemente schlagen halb so stark an derselben Stelle ein
   const EL = ['meteor', 'eisbombe', 'kettenblitz'];
   if (T.elementar && !dabei && mal === 1 && EL.includes(name)) {
@@ -727,6 +729,8 @@ function treffe(N, e, dmg, art, quelle, durch = false, tick = false) {
   // 🔗 Kombos: Kälte + Feuer, Kälte + Blitz
   const kalt = e.bremse > 0 || (e.eis && e.stun > 0);
   if (N.T.thermo && art === 'feuer' && kalt) { dmg *= 1 + N.T.thermo; if (!tick) kombo(N, 'thermo', e.x, e.y); }
+  if (N.T.heiss_kalt && art === 'feuer' && kalt) dmg *= 1 + N.T.heiss_kalt;   // ♨️ Heiß auf Kalt
+  if (N.T.blitz_kalt && turm && art === 'blitz' && kalt) dmg *= 1 + N.T.blitz_kalt;   // 🌩️ Leitendes Eis
   if (N.T.supra && art === 'blitz' && kalt) { dmg *= 1 + N.T.supra; kombo(N, 'supra', e.x, e.y); }
   if (!tick) {
     if (turm && N.schild > 0 && N.T.brandmauer && e.hp > 0) { brennen(e, 3, N.T.brandmauer); kombo(N, 'brandmauer', e.x, e.y, 10); }   // 🧯 Brandmauer
@@ -736,6 +740,12 @@ function treffe(N, e, dmg, art, quelle, durch = false, tick = false) {
       e.splitUhr = N.t;
       for (const o of nahe(N, e.x, e.y, 1.3, e)) treffe(N, o, N.T.splitter, 'eis', 'splitter');
       N.fx.push({ typ: 'frostring', x: e.x, y: e.y, r: 1.3, t: 0.4 });
+    }
+    // 💥 Zündgas: Feuer lässt das Gift explodieren – Schaden wie einige Sekunden Gift (je Gegner höchstens einmal je s)
+    if (N.T.zuendgas && art === 'feuer' && e.gifS > 0 && quelle !== 'zuendgas' && (e.gasUhr ?? -9) < N.t - 1) {
+      e.gasUhr = N.t;
+      for (const o of nahe(N, e.x, e.y, 1.2)) treffe(N, o, e.gifDps * e.gifS * N.T.zuendgas, 'gift', 'zuendgas');
+      N.fx.push({ typ: 'boom', x: e.x, y: e.y, r: 1.2, t: 0.35, farbe: '140, 255, 90' });
     }
     // 🌀 Überladung: der 3. Blitztreffer betäubt
     if (N.T.ueberladung && art === 'blitz' && (e.blitzN = (e.blitzN || 0) + 1) >= 3) {
@@ -806,7 +816,7 @@ function schiesse(N, tw) {
   } else if (typ === 'gift') {
     // 🧪 Giftturm: kleiner Treffer + Giftschicht (stapelt, Dauer frischt auf); 🎯 Bossgift legt 2 Schichten, ☁️ Giftwolke 1 Schicht im Umkreis
     treffe(N, ziel, s.dmg, art, q);
-    vergifte(ziel, s, q, s.bossgift ? 2 : 1);
+    vergifte(ziel, s, q, (s.bossgift ? 2 : 1) + (N.T.gift_schicht || 0));
     if (s.giftwolke) for (const o of nahe(N, ziel.x, ziel.y, s.giftwolke, ziel)) vergifte(o, s, q, 1);
     N.fx.push({ typ: 'magie', x1: tw.x, y1: tw.y - 0.5, x2: ziel.x, y2: ziel.y, t: 0.3, farbe: '#8cff5a' });
   } else if (typ === 'kanone') {
@@ -890,6 +900,8 @@ function schiesse(N, tw) {
         if (fliegt(e)) e.unten = Math.max(e.unten || 0, EIS_UNTEN);   // 🧊 vereiste Flügel: Flieger sinken kurz zu Boden (Katapult und Wache erreichen sie)
         if (s.sproede) { e.sproede = s.sproede; e.sproedeT = 3; }   // 💔 Sprödes Eis
       }
+      // 🧊 Mürbes Eis (Talent): auch alle direkt daneben
+      if (N.T.eis_sproede) for (const e of nahe(N, z.x, z.y, 1.1)) { e.sproede = (s.sproede || 0) + N.T.eis_sproede; e.sproedeT = 4; }
       if (s.frierJedes && tw.schuss % s.frierJedes === 0) { betaeube(z, 1.2, true); z.eis = true; }
       if (s.eisfeld) N.fx.push({ typ: 'frostring', x: z.x, y: z.y, r: s.eisfeld, t: 0.6 });
       N.fx.push({ typ, x1: tw.x, y1: tw.y, x2: z.x, y2: z.y, t: 0.22 });
@@ -1615,7 +1627,7 @@ function nachtSofort() {
 const BILANZ_NAMEN = { wache: '🛡️ Torwache', baum: '🌳 Uralter Baum', gift: '🧪 Zerfall', leiche: '🎆 Funkenregen', entropie: '🍂 Entropie',
   riss: '🌀 Chaosriss', dornen: '🌿 Dornen', hoelle: '🟣 Schattenflamme', gewitter: '⛈️ Gewitterschild', spiegel: '🪞 Spiegelschild', hinrichtung: '🌬️ Wegpusten',
   funken: '🎇 Funkenflug', feuerwall: '🏮 Feuerwall', glut: '🌠 Glutpfeile', blitzpfeile: '🌟 Blitzpfeile',
-  brand: '🔥 Brennen', splitter: '💠 Splittereis', schnee: '🌨️ Schneefeld', donner: '💥 Donnerschlag',
+  brand: '🔥 Brennen', zuendgas: '💥 Zündgas', splitter: '💠 Splittereis', schnee: '🌨️ Schneefeld', donner: '💥 Donnerschlag',
   wolke: '☁️ Gewitterwolke', dornschild: '🌵 Dornenschild', splitterpfeil: '🪶 Splitterpfeile',
   dampf: '♨️ Dampfwolke', irrlicht: '🔮 Irrlichter', stern: '🌠 Sternschnuppen', feuerwerk: '🎆 Feuerwerk', schattengewitter: '🌩️ Schattengewitter',
   funke: '🔗 Kombo-Ausbruch', eule: '🦉 Wächtereule', drachling: '🐲 Drachling', phoenix: '🕊️ Phönix', kristall: '🔷 Kristallmauer', polarstrahl: '🔦 Polarstrahl', ableiter: '🗼 Blitzableiter', jagd: '🐺 Gewitterjagd' };

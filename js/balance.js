@@ -6,7 +6,7 @@
 
 // Ziele im Talentnetz der Reihe nach; der Bot läuft jeweils den kürzesten Weg dorthin (talentWeg).
 // Standard: große Knoten für Zauber, Türme und Tempo, dann Kontrolle und Burg. Für Vergleiche einfach BOT_ZIELE austauschen.
-let BOT_ZIELE = ['Pfeilhagel', 'Geölte Winden', 'Steinregen', 'Baumeister', 'Glutkern', 'Große Kugeln', 'Kriegsruf', 'Tiefer Frost', 'Zielmarke', 'Lange Kette', 'Schnellzauber', 'Felssturz', 'Meteorschauer', 'Bollwerk']
+let BOT_ZIELE = ['Pfeilhagel', 'Bunte Truppe', 'Steinregen', 'Glutkern', 'Große Kugeln', 'Baumeister', 'Heiß auf Kalt', 'Kriegsruf', 'Zündgas', 'Leitendes Eis', 'Tiefer Frost', 'Zielmarke', 'Meteorschauer', 'Mürbes Eis', 'Felssturz', 'Scharfschützen', 'Bollwerk']
   .map((name) => Object.values(TALENTE).find((t) => t.typ === 'gross' && t.name === name)?.id).filter(Boolean);
 
 let BOT_GIFT = 1;   // so viele Gifttürme baut der Bot (0 = wie vor dem Giftturm, zum Vergleichen)
@@ -97,7 +97,7 @@ function botKaufen() {
 function botTalente() {
   while (punkteFrei() > 0) {
     // nächster Schritt auf dem Weg zum ersten noch offenen Ziel; danach kleine Knoten nahe der Mitte
-    const naechster = BOT_ZIELE.map((z) => talentWeg(z)[0]).find((id) => id && !talentSperre(id))
+    const naechster = BOT_ZIELE.filter((z) => talentPasst(TALENTE[z])).map((z) => talentWeg(z)[0]).find((id) => id && !talentSperre(id))
       || Object.values(TALENTE).filter((t) => t.typ !== 'key' && !talentSperre(t.id)).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0]?.id;
     if (!naechster) return;
     P.talente.push(naechster);

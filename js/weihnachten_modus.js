@@ -113,7 +113,7 @@ if (WEIHNACHTEN) {
     laden0();
     if (!P.xmas) {
       Object.assign(P, { xmas: 1, xmasGeloest: 0, gold: 0, nacht: XMAS.nacht, xp: XMAS.xp, phase: 'tag', hof: XMAS.tage[0].hof, tag: 1,
-        steine: { 0: true, 1: true, 3: true }, sockel: [0, 1, 3], beute: 0, talentVer: 11 });   // talentVer: sonst setzt main.js die Zauberplätze zurück
+        steine: { 0: true, 1: true, 3: true }, sockel: [0, 1, 3], beute: 0, talentVer: 12 });   // talentVer: sonst setzt main.js die Zauberplätze zurück
       // Karten, die das Weihnachts-Intro schon sagt, nicht noch einmal
       Object.assign(P.gesehen, { willkommen: true, bauen: true, steine: true, zauber: true, eisbombe: true, schild: true, talente: true, nachtgold: true, ruhm: true, flieger: true, stuetzkauf: true, kopfgeldTipp: true });
     }

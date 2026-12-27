@@ -465,6 +465,8 @@ textarea.codefeld { font-size: .8em; word-break: break-all; resize: none; }
 .meisterwahl button:disabled { opacity: .5; cursor: default; }
 .tn.sel circle { filter: drop-shadow(0 0 8px #ffd84a); stroke: #fff; }
 .tn:not(.an) text { opacity: .65; }
+.talentsvg .tn .tmarke circle { fill: #0d1430; stroke: #4a5a8a; stroke-width: 1.5; stroke-dasharray: none; animation: none; filter: none; }
+.tn:not(.an) .tmarke text { opacity: .9; }
 /* Info zum angetippten Knoten schwebt im Netz (unten, oder oben, wenn der Knoten unten liegt) */
 .netzinfo { position: absolute; left: 10px; bottom: 10px; width: min(380px, calc(100% - 70px)); max-height: 42%; overflow: auto;
   background: rgba(16, 24, 54, .94); border: 1px solid #3a4a78; border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }

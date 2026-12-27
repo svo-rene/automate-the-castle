@@ -770,9 +770,10 @@ function zeichneEffekt(g, k0, f, px, jetzt, W, H, N) {
       // Große Schrift in der Mitte, springt herein und verblasst
       const s = k < 0.15 ? 0.6 + (k / 0.15) * 0.5 : k < 0.25 ? 1.1 - (k - 0.15) : 1;
       g.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25;
-      g.font = `${Math.round(K * 1.1)}px "Lilita One", ${EMOJI_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `${Math.round(K * (f.neueKombo ? 0.62 : 1.1))}px "Lilita One", ${EMOJI_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const passt = Math.min(1, (W * 0.88) / g.measureText(f.text).width);   // lange Ansagen schmaler machen
-      g.translate(W / 2, H * 0.32 + (f.zeile || 0) * K * 1.3); g.scale(s * passt, s * passt);
+      // 🔗 Neue Kombo: klein am unteren Rand – sie kommt genau dann, wenn man gerade gezaubert hat, und soll das Ziel nicht verdecken
+      g.translate(W / 2, f.neueKombo ? H - K * 0.6 : H * 0.32 + (f.zeile || 0) * K * 1.3); g.scale(s * passt, s * passt);
       g.lineWidth = 8; g.strokeStyle = '#1a1020'; g.strokeText(f.text, 0, 0);
       g.fillStyle = f.text.startsWith('💥') ? '#ff8a4a' : '#ffd84a'; g.fillText(f.text, 0, 0);
       break;
@@ -1220,7 +1221,7 @@ function zeichneNacht(cv, N, opt = {}) {
   // Effekte, Partikel, große Momente, danach die Anzeige
   // Mehrere Ansagen gleichzeitig (z. B. „Neue Kombo!“ und „Blitzableiter!“): jede bekommt ihre eigene Zeile statt übereinander
   const belegt = new Set(N.fx.filter((f) => f.typ === 'ansage' && !f.banner && f.zeile !== undefined).map((f) => f.zeile));
-  for (const f of N.fx) if (f.typ === 'ansage' && !f.banner && f.zeile === undefined) { let z = 0; while (belegt.has(z)) z++; f.zeile = z; belegt.add(z); }
+  for (const f of N.fx) if (f.typ === 'ansage' && !f.banner && !f.neueKombo && f.zeile === undefined) { let z = 0; while (belegt.has(z)) z++; f.zeile = z; belegt.add(z); }
   for (const f of N.fx) zeichneEffekt(g, k, f, px, jetzt, W, H, N);
   zeichnePartikel(g, k, px, dt);
   // 🛡️ Schutzschild über der Mauer, solange er hält

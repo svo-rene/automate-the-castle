@@ -210,6 +210,8 @@ async function start() {
     P.sockel = [...BASIS.filter((t) => P.steine[t]), ...(P.sockel || []).filter((t) => t !== null && !BASIS.includes(t))];
     delete P.zauberAuto;
   }
+  // v12 (2026-12-27): Themen im Netz verteilt (jede Turmart an zwei Stellen) – noch einmal alle Punkte zurück
+  if (P.talentVer < 12) { if (P.talente.length > 1 && !P.umbau11) P.umbau12 = true; P.talente = ['mitte']; P.meister = {}; P.talentVer = 12; }
   // Talente, die es im Baum nicht (mehr) gibt, verfallen – der Punkt ist wieder frei
   P.talente = ['mitte', ...P.talente.filter((id) => id !== 'mitte' && TALENTE[id])];
   if (P.heftGelesen === undefined) P.heftGelesen = heftStand();   // 🔴 ab jetzt zählt Neues im Heft
@@ -268,6 +270,10 @@ function startKarten() {
     // danach keine Regel-Karte mehr (Nutzerwunsch: nur erklären, wenn man es braucht) – der 👆 Finger führt zum ersten Hof
     const weiter = () => { if (!PROFIL.figur) figurWahl(); };
     if (PROFIL.storyGesehen) weiter(); else { PROFIL.storyGesehen = true; profilSpeichern(); storyKarte(weiter); }
+  }
+  else if (P.umbau12) {
+    delete P.umbau12; speichern();
+    lernkarte({ titel: '✨ Talentnetz neu gemischt', text: 'Jede Turmart kommt jetzt an zwei Stellen im Netz vor, und daneben liegen Talente, die gut dazu passen. Alle deine Talentpunkte sind wieder frei – probier eine neue Mischung aus!' });
   }
   else if (P.umbau11) {
     delete P.umbau11; speichern();
