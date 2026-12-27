@@ -44,9 +44,8 @@ let METEOR_DMG = 34, SCHILD = 5;   // let: im Test-Tab zum Messen
 const METEOR_FALL = 0.9;   // der Meteor braucht so viele s bis zum Einschlag – man zielt ein Stück VOR die Monster
 const EIS_DAUER = 2, SALVEN = 5, SALVEN_TAKT = 0.35, FLUCH_DAUER = 5;
 const FLUCH_DMG = 0.15;   // so viel mehr Schaden nimmt, wer verflucht ist (dazu T.fluch_dmg)
-// 🤖 Auto-Zauber (Schalter unter dem Knopf, am Anfang aus): zielt von selbst, lädt aber langsamer – selbst zielen lohnt sich.
-// ZAUBER_SIM = dasselbe für Vorschau und Balance-Bot (balance.js stellt es je Spielertyp ein)
-const ZAUBER_AUTO = 1.5;
+// Zauber wirkt man immer selbst (kein 🤖 Auto, Nutzerwunsch 2026-12-27). Nur Vorschau und Balance-Bot zaubern von selbst:
+// ZAUBER_SIM = um so viel länger brauchen sie zwischen zwei Zaubern (balance.js stellt es je Spielertyp ein)
 let ZAUBER_SIM = 1.5;
 // 2026-11-15: spät machte nur der Feuerball Schaden – Zauber treffen darum zusätzlich einen festen Anteil der max. Leben
 const ZAUBER_PROZ = { meteor: 0.03, kettenblitz: 0.015, eisbombe: 0.005, pfeilregen: 0.006 };
@@ -443,9 +442,9 @@ function groessteGruppe(N, r, ohne = () => false) {
   return best;
 }
 
-// 🪄 Zauber wirkt man von Hand (🤖 Auto nur, wenn man es einschaltet: P.zauberAuto[name] === true).
-// Turm-Fähigkeiten wirken von selbst, außer man schaltet Auto aus (key = 't' + Turmplatz). Vorschau und Bot: immer Auto.
-const autoAn = (N, key) => !N.live || (ZAUBER[key] ? (P.zauberAuto || {})[key] === true : (P.zauberAuto || {})[key] !== false);
+// 🪄 Zauber des Helden wirkt man immer von Hand. Turm-Fähigkeiten wirken von selbst, außer man schaltet 🤖 Auto aus
+// (P.zauberAuto['t' + Turmplatz] === false). Vorschau und Bot (nicht live): alles von selbst.
+const autoAn = (N, key) => !N.live || (!ZAUBER[key] && (P.zauberAuto || {})[key] !== false);
 const ZAUBER_LEER = 2;   // so weit neben einem Monster darf man zielen (Meteor: ein Stück voraus), sonst wäre der Zauber verschwendet
 const zauberBereit = (z) => z.t <= 0 || z.vorrat > 0;
 function zauberVerbraucht(N, z, langsamer = 1) {
@@ -461,7 +460,7 @@ function zauberVonHand(N, name, ort) {
   if (N.T.echo) { z.echo = 1; z.ort = ort; }
   return true;
 }
-// Wo würde ein kluger Zauberer hinzielen? (Auto, Vorschau, Bot) – auf die größte Gruppe in Reichweite; auf einzelne Kleine wartet er lieber
+// Wo würde ein kluger Zauberer hinzielen? (Vorschau, Bot) – auf die größte Gruppe in Reichweite; auf einzelne Kleine wartet er lieber
 function autoZiel(N, name) {
   const T = N.T, r = zauberR(T, name), reich = zauberReich(T, name);
   const da = (e) => Math.hypot(e.x - N.held.x, e.y - N.held.y) <= reich;
@@ -1328,7 +1327,7 @@ function nachtSchritt(N) {
     if (z.t <= 0 && z.vorrat < Math.floor(T.ladung || 0)) { z.vorrat++; z.t = z.cd = zauberCd(T, z.name); }
     if (zauberBereit(z) && autoAn(N, z.name)) {
       const ort = autoZiel(N, z.name);
-      if (ort && zaubere(N, z.name, ZAUBER[z.name].ziel ? ort : undefined)) { zauberVerbraucht(N, z, N.live ? ZAUBER_AUTO : ZAUBER_SIM); if (T.echo) { z.echo = 1; z.ort = ort; } }
+      if (ort && zaubere(N, z.name, ZAUBER[z.name].ziel ? ort : undefined)) { zauberVerbraucht(N, z, ZAUBER_SIM); if (T.echo) { z.echo = 1; z.ort = ort; } }
     }
     // 🔁 Echo: der Zauber kommt 1 s später noch einmal an derselben Stelle, halb so stark
     if (z.echo > 0 && (z.echo -= DT) <= 0) zaubere(N, z.name, ZAUBER[z.name].ziel ? z.ort : undefined, 0.5, true);
@@ -1493,7 +1492,7 @@ function zauberFinger() {
   ], () => P.phase === 'nacht' && !!N && !N.ende);
 }
 
-// 🪄 Leiste unter dem Spielfeld: je Zauber und Turm-Fähigkeit ein Knopf mit Abklingring und 🤖 Auto-Schalter.
+// 🪄 Leiste unter dem Spielfeld: je Zauber und Turm-Fähigkeit ein Knopf mit Abklingring; Türme haben dazu einen 🤖 Auto-Schalter.
 // Antippen, wenn bereit: Zauber mit Ziel wollen dann eine Stelle im Feld (ZIELEN – die Nacht läuft so lange in Zeitlupe), die anderen wirken sofort.
 // Tasten 1–9 wie die Knöpfe. Gezeichnet wird nur neu, wenn sich die Liste ändert; sonst nur Ring und Zustand.
 let ZIELEN = null, ZIELPUNKT = null;
@@ -1513,9 +1512,9 @@ function zauberLeiste() {
   if (key !== N.leisteKey) {
     N.leisteKey = key;
     box.innerHTML = liste.map((e, i) => `<div class="zfeld"><button class="zknopf" data-z="${e.key}" title="Taste ${i + 1}"><span class="zring"></span><span class="zuhr"></span><span class="zico">${e.ico}</span><span class="zname">${esc(e.name)}</span><span class="ztaste">${i + 1}</span></button>
-      <label class="zauto"><input type="checkbox" data-auto="${e.key}" ${(e.zauber ? (P.zauberAuto || {})[e.key] === true : (P.zauberAuto || {})[e.key] !== false) ? 'checked' : ''}> 🤖 Auto</label></div>`).join('');
+      ${e.zauber ? '' : `<label class="zauto"><input type="checkbox" data-auto="${e.key}" ${(P.zauberAuto || {})[e.key] !== false ? 'checked' : ''}> 🤖 Auto</label>`}</div>`).join('');
     for (const b of box.querySelectorAll('[data-z]')) b.onclick = () => leisteKlick(b.dataset.z);
-    for (const c of box.querySelectorAll('[data-auto]')) c.onchange = () => { (P.zauberAuto ||= {})[c.dataset.auto] = c.checked; speichern(); if (c.checked && ZAUBER[c.dataset.auto]) toast(`🤖 ${ZAUBER[c.dataset.auto].name} zielt jetzt von selbst, braucht zum Laden aber 50 % länger. Selbst zielen ist stärker!`, 4000); };
+    for (const c of box.querySelectorAll('[data-auto]')) c.onchange = () => { (P.zauberAuto ||= {})[c.dataset.auto] = c.checked; speichern(); };
   }
   for (const e of liste) {
     const b = box.querySelector(`[data-z="${e.key}"]`);
