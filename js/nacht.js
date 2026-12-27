@@ -887,6 +887,7 @@ function schiesse(N, tw) {
   } else if (typ === 'blitz') {
     // 🔋 Riesenblitz (jeder 5. Schuss), ♾️ Endloskette (doppelt so weit, doppelt so viele)
     const riese = jedes(s.riesenblitz), kette = (s.kette + (riese ? 3 : 0)) * (s.endlos ? 2 : 1), mal = riese ? 3 : 1;
+    if (riese) N.fx.push({ typ: 'text', x: ziel.x, y: ziel.y - 0.6, text: '🔋 Riesenblitz!', farbe: '#ffe45a', t: 1 });
     // 🔱 Donnerzepter (Kerkerwaffe): ein zweiter Blitz startet bei einem anderen Gegner
     for (const start of s.waffe ? [ziel, inReichweite[Math.floor(inReichweite.length / 2)]] : [ziel]) {
     const getroffen = [start];
@@ -906,7 +907,6 @@ function schiesse(N, tw) {
       if (s.stun) betaeube(e, s.stun);
       if (s.magnet) bremse(e, { bremse: s.magnet, bremsFaktor: 0.5 });   // 🧲 Magnetfeld
     });
-    if (riese) N.fx.push({ typ: 'text', x: ziel.x, y: ziel.y - 0.6, text: '🔋 Riesenblitz!', farbe: '#ffe45a', t: 1 });
     N.fx.push({ typ: 'blitz', punkte: [{ x: tw.x, y: tw.y }, ...getroffen.map((e) => ({ x: e.x, y: e.y }))], t: riese ? 0.4 : 0.2, dick: riese });
     }
   } else {
