@@ -318,7 +318,8 @@ function zeichneEffekt(g, k0, f, px, jetzt, W, H, N) {
   if (f.dauer == null) f.dauer = f.t + DT;
   vonOben(f);
   let k = 1 - f.t / f.dauer;
-  if (f.warte) { const w = f.warte / f.dauer; if (k < w) return; k = (k - w) / (1 - w); }
+  // w höchstens 0,9: war die Verzögerung so lang wie der Effekt, wurde durch null geteilt (NaN → Nacht fror ein)
+  if (f.warte) { const w = Math.min(0.9, f.warte / f.dauer); if (k < w) return; k = (k - w) / (1 - w); }
   const K = k0;   // Feldgröße in Pixeln
   const einmal = !f.gespawnt && (f.gespawnt = true);   // Partikel nur beim ersten sichtbaren Bild des Effekts
   g.save();

@@ -42,7 +42,7 @@ function waffenSchuss(N, tw, s, da, art, q) {
       if (e.hp > 0 && vor > 0 && vor <= weit && Math.abs(dx * ry - dy * rx) < 0.5) treffe(N, e, s.dmg * 3, art, q, true);
     }
     const ex = tw.x + rx * weit, ey = tw.y + ry * weit;
-    N.fx.push({ typ: 'drachenpfeil', x1: tw.x, y1: tw.y - 0.4, x2: ex, y2: ey, t: 0.6 }, { typ: 'boom', x: ex, y: ey, r: 0.7, t: 0.35, warte: 0.35, farbe: '255, 130, 60' });
+    N.fx.push({ typ: 'drachenpfeil', x1: tw.x, y1: tw.y - 0.4, x2: ex, y2: ey, t: 0.6 }, { typ: 'boom', x: ex, y: ey, r: 0.7, t: 0.7, warte: 0.35, farbe: '255, 130, 60' });
   } else if (s.waffe === 'katapult' && n % 2 === 0) {
     const r = Math.max(1.8, s.flaeche * 1.5);
     for (const e of nahe(N, ziel.x, ziel.y, r)) treffe(N, e, s.dmg * 5, art, q);
@@ -66,7 +66,7 @@ function vulkanKette(N, tote, s, q) {
   for (let i = 0; i < tote.length && i < 12; i++) {
     const t = tote[i];
     for (const e of nahe(N, t.x, t.y, 1.3)) { treffe(N, e, s.dmg, 'feuer', q); if (e.hp <= 0) tote.push(e); }
-    N.fx.push({ typ: 'boom', x: t.x, y: t.y, r: 1.3, t: 0.4, warte: 0.25 + i * 0.05, farbe: '255, 110, 40' });
+    N.fx.push({ typ: 'boom', x: t.x, y: t.y, r: 1.3, t: 0.65 + i * 0.05, warte: 0.25 + i * 0.05, farbe: '255, 110, 40' });
   }
 }
 

@@ -846,7 +846,7 @@ function schiesse(N, tw) {
         }
       };
       knall(z.x, z.y, s.flaeche, s.dmg);
-      if (s.waffe) { knall(z.x, z.y, s.flaeche * 1.4, s.dmg); N.fx.push({ typ: 'boom', x: z.x, y: z.y, r: s.flaeche * 1.4, t: 0.5, warte: 0.45, farbe: '255, 110, 40' }); }   // 🌋 Kerkerwaffe: zweite Explosion
+      if (s.waffe) { knall(z.x, z.y, s.flaeche * 1.4, s.dmg); N.fx.push({ typ: 'boom', x: z.x, y: z.y, r: s.flaeche * 1.4, t: 0.9, warte: 0.45, farbe: '255, 110, 40' }); }   // 🌋 Kerkerwaffe: zweite Explosion
       if (s.feuer) N.feuer.push({ x: z.x, y: z.y, r: s.flaeche * 0.8, t: 2.5, dps: s.feuer, q });
       // 🎇 Streukugel: kleine Bomben rund um den Einschlag
       if (s.streu) for (let i = 0; i < s.streu; i++) {
@@ -1628,7 +1628,8 @@ function nachtFrame(now) {
   else nachtRest += Math.min(0.25, (now - nachtLetzt) / 1000) * (ZIELEN ? ZIEL_TEMPO : nachtTempo * (N.raffer ? 4 : 1));   // 🎯 beim Zielen Zeitlupe
   nachtLetzt = now;
   while (nachtRest >= DT && !N.ende && !N.halt) { nachtSchritt(N); nachtRest -= DT; }
-  zeichneNacht($('#nachtCanvas'), N, { sel: SEL, bauen: steht, plan: bauPlan() });
+  // Ein Zeichenfehler darf die Nacht nie anhalten (die Schleife bestellt das nächste Bild erst am Ende)
+  try { zeichneNacht($('#nachtCanvas'), N, { sel: SEL, bauen: steht, plan: bauPlan() }); } catch (e) { console.error(e); }
   if (N.ende) { setTimeout(nachtEnde, 600); return; }
   // Kombo-Karten erst in der Wellenpause (Durchlauf: 4 Karten nacheinander mitten im Kampf); der Rest steht auf der Ergebniskarte
   if (N.neueKombos?.length && N.zwischen && !karteOffen()) { const ids = N.neueKombos.splice(0); komboKarte(ids[0], ids.slice(1)); }
