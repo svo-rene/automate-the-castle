@@ -437,6 +437,17 @@ function zeichneUmgebung(g, W, H, k, m, top, breite) {
   for (let y = fy0; y <= fy0 + fh + 1; y += k) { g.fillRect(fx0 - 6, y - 2.5, 9, 5); g.fillRect(fx0 + fw - 3, y - 2.5, 9, 5); }
 }
 
+// Bausteine für den Acker in k-Einheiten (halbe Feldgröße)
+const ackerBlatt = (g, x, y, rot, l, farbe) => {
+  kugel(g, x + Math.sin(rot) * l / 2, y - Math.cos(rot) * l / 2, l * 0.2, l / 2, farbe, rot);
+  g.strokeStyle = 'rgba(20,60,20,.35)'; g.lineWidth = 0.03; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x + Math.sin(rot) * l * 0.12, y - Math.cos(rot) * l * 0.12); g.lineTo(x + Math.sin(rot) * l * 0.82, y - Math.cos(rot) * l * 0.82); g.stroke();
+};
+// Ziegel mit heller Oberseite (h) und dunkler Vorderseite (v)
+const ziegelKoerper = (g, b, h, v) => {
+  form(g, '#a03f2c', [[-b, h - v], [b, h - v], [b, h + v * 0.5], [-b, h + v * 0.5]]);
+  form(g, '#d06a50', [[-b, -h - v * 0.4], [b, -h - v * 0.4], [b, h - v * 0.6], [-b, h - v * 0.6]]);
+};
 function zeichneScholle(g, x, y, k, c, i) {
   if (c === '#') {
     // Zaun im Acker: Gras mit Holzgatter
@@ -456,38 +467,49 @@ function zeichneScholle(g, x, y, k, c, i) {
     g.save(); g.translate(bx, by); g.rotate(rot); g.fillStyle = farbe;
     g.beginPath(); g.ellipse(0, -l / 2, l * 0.22, l / 2, 0, 0, Math.PI * 2); g.fill(); g.restore();
   };
+  // Pflanzen und lose Ziegel im selben Licht wie die Figuren (js/plastik.js), mit kleinem Schatten auf der Erde
+  const plastisch = (key, mal) => {
+    const b = figurBild(g, 'acker:' + key, k, mal, { kasten: 1.1, umriss: 0.6 });
+    figurSchatten(g, b, cx, cy + k * 0.02, k, 0.26);
+    figurZeichnen(g, b, cx, cy, k);
+  };
   if (c === 'r') {
     // Rübe: Kraut oben, orange Schulter schaut aus der Erde
-    for (const [rot, f] of [[-0.55, '#3f9a3a'], [0.55, '#3f9a3a'], [0, '#52b848']]) blatt(cx, cy + k * 0.02, rot, k * 0.42, f);
-    g.fillStyle = '#f08a24';
-    g.beginPath(); g.ellipse(cx, cy + k * 0.12, k * 0.17, k * 0.11, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.35)';
-    g.beginPath(); g.ellipse(cx - k * 0.06, cy + k * 0.09, k * 0.05, k * 0.03, 0, 0, Math.PI * 2); g.fill();
+    plastisch('ruebe', (f) => {
+      for (const [rot, l, farbe] of [[-0.85, 0.66, '#3f9a3a'], [0.85, 0.66, '#3f9a3a'], [-0.4, 0.84, '#48a840'], [0.42, 0.84, '#48a840'], [0, 0.96, '#5cc250']]) ackerBlatt(f, 0, 0.1, rot, l, farbe);
+      kugel(f, 0, 0.24, 0.36, 0.25, '#f08a24');
+      f.strokeStyle = 'rgba(150,70,10,.55)'; f.lineWidth = 0.035; f.lineCap = 'round';
+      for (const [x, y, b] of [[-0.2, 0.26, 0.13], [0.06, 0.34, 0.15]]) { f.beginPath(); f.moveTo(x, y); f.lineTo(x + b, y + 0.015); f.stroke(); }
+    });
   } else if (c === 's' || c === 'g') {
     // Setzling: kleiner Stiel, zwei hellgrüne Blättchen; gegossen: nasser Boden und Tropfen
     if (c === 'g') { g.fillStyle = 'rgba(40, 60, 110, .35)'; g.beginPath(); g.ellipse(cx, cy + k * 0.15, k * 0.32, k * 0.14, 0, 0, Math.PI * 2); g.fill(); }
-    g.strokeStyle = '#4c9a3c'; g.lineWidth = Math.max(2, k * 0.05);
-    g.beginPath(); g.moveTo(cx, cy + k * 0.15); g.lineTo(cx, cy - k * 0.05); g.stroke();
-    blatt(cx, cy - k * 0.03, -1.0, k * 0.22, '#8ee06a'); blatt(cx, cy - k * 0.03, 1.0, k * 0.22, '#8ee06a');
+    plastisch('setzling', (f) => {
+      glied(f, '#4c9a3c', 0.1, [0, 0.32], [0, -0.08]);
+      ackerBlatt(f, 0, -0.04, -1, 0.5, '#7fd65c'); ackerBlatt(f, 0, -0.04, 1, 0.5, '#7fd65c'); ackerBlatt(f, 0, -0.06, 0, 0.28, '#a4ea80');
+    });
     if (c === 'g') {
       g.fillStyle = '#7cc8ff';
       for (const [dx, dy] of [[-0.25, -0.2], [0.24, -0.12], [0.18, 0.22]]) { g.beginPath(); g.arc(cx + dx * k, cy + dy * k, k * 0.045, 0, Math.PI * 2); g.fill(); }
     }
   } else if (c === 'u') {
     // Unkraut: dunkle, zackige Blätter
-    for (const [rot, l] of [[-1.1, 0.4], [-0.5, 0.46], [0.1, 0.5], [0.7, 0.44], [1.2, 0.38]]) blatt(cx, cy + k * 0.18, rot, k * l, rot % 2 ? '#2f6b2a' : '#3d7d33');
-    g.fillStyle = '#c9e04a'; g.beginPath(); g.arc(cx, cy - k * 0.18, k * 0.05, 0, Math.PI * 2); g.fill();
+    plastisch('unkraut', (f) => {
+      for (const [rot, l, farbe] of [[-1.25, 0.78, '#2f6b2a'], [1.25, 0.76, '#2f6b2a'], [-0.75, 0.9, '#3a7a30'], [0.8, 0.88, '#3a7a30'], [-0.2, 1.0, '#458a38'], [0.3, 0.94, '#458a38']]) {
+        f.save(); f.translate(0, 0.38); f.rotate(rot);
+        form(f, farbe, [[0, 0], [-0.17, -l * 0.35], [-0.08, -l * 0.42], [-0.14, -l * 0.66], [0, -l], [0.14, -l * 0.66], [0.08, -l * 0.42], [0.17, -l * 0.35]]);
+        f.restore();
+      }
+      for (const [x, y] of [[-0.02, -0.4], [0.26, -0.2], [-0.3, -0.16]]) kugel(f, x, y, 0.095, 0.095, '#d6e850');
+    });
   } else if (c === 'z' || c === 'm' || c === 'n') {
     // 🧱 Ziegel: lose (z, schräg mit Schatten), eingesetzt (m, flach im Weg mit Fugen), falsch abgelegt (n, rotes Kreuz)
     if (c === 'm' || c === 'n') { g.fillStyle = '#9a8a74'; g.fillRect(x + k * 0.08, y + k * 0.08, k * 0.84, k * 0.84); }
-    g.save(); g.translate(cx, cy); if (c === 'z') g.rotate(-0.25);
-    const bw = k * (c === 'z' ? 0.5 : 0.7), bh = k * (c === 'z' ? 0.28 : 0.36);
-    g.fillStyle = 'rgba(0,0,0,.3)'; if (c === 'z') g.fillRect(-bw / 2 + 3, -bh / 2 + 4, bw, bh);
-    g.fillStyle = '#b8503a'; g.fillRect(-bw / 2, -bh / 2, bw, bh);
-    g.fillStyle = '#d8735a'; g.fillRect(-bw / 2, -bh / 2, bw, bh * 0.25);
-    g.strokeStyle = '#7a2e20'; g.lineWidth = 1.5; g.strokeRect(-bw / 2, -bh / 2, bw, bh);
-    if (c !== 'z') { g.beginPath(); g.moveTo(0, -bh / 2); g.lineTo(0, bh / 2); g.stroke(); }
-    g.restore();
+    if (c === 'z') plastisch('ziegel', (f) => { f.rotate(-0.25); ziegelKoerper(f, 0.52, 0.2, 0.18); });
+    else plastisch('pflaster', (f) => {
+      ziegelKoerper(f, 0.7, 0.3, 0.12);
+      f.strokeStyle = 'rgba(90,30,20,.7)'; f.lineWidth = 0.045; f.beginPath(); f.moveTo(0, -0.36); f.lineTo(0, 0.36); f.stroke();
+    });
     if (c === 'n') { g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + k * 0.2, y + k * 0.2); g.lineTo(x + k * 0.8, y + k * 0.8); g.moveTo(x + k * 0.8, y + k * 0.2); g.lineTo(x + k * 0.2, y + k * 0.8); g.stroke(); }
   } else if (c === 'o') {
     // Loch im Weg: dunkle Grube mit Steinrand, gelbe Markierung „hier fehlt ein Ziegel“

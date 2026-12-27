@@ -189,7 +189,12 @@ function kkRichtig(q, ui) {
     case 'wahl': return ui.sel === 0;
     case 'mehr': { const s = new Set(ui.set || []); return s.size === q.richtig.length && q.richtig.every((j) => s.has(j)); }
     case 'eingabe': {
-      if (q.zahl) { const x = kkZahl(ui.text); return Number.isFinite(x) && q.antworten.some((a) => Math.abs(kkZahl(a) - x) <= (q.tol ?? 1e-9)); }
+      if (q.zahl) {
+        // Prüfung 2026-12-27: „10.240“ (Tausenderpunkt) wurde als 10,24 gelesen und abgelehnt → beide Lesarten gelten
+        const t = String(ui.text ?? '').replace(/\s/g, ''), lesarten = [kkZahl(t)];
+        if (/^[−–-]?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) lesarten.push(kkZahl(t.replace(/\./g, '')));
+        return lesarten.some((x) => Number.isFinite(x) && q.antworten.some((a) => Math.abs(kkZahl(a) - x) <= (q.tol ?? 1e-9)));
+      }
       return q.antworten.some((a) => kkNorm(a) === kkNorm(ui.text));
     }
     case 'luecke': return q.luecken.every((ok, n) => ok.some((a) => kkNorm(a) === kkNorm((ui.luecken || [])[n])));
@@ -627,7 +632,7 @@ function kkBossStart(q) {
     const trifft = KK.fx.find((f) => f.art === 'zauber' && t - f.t >= 0.45 && t - f.t < 0.8);
     g.save();
     if (trifft) g.filter = 'brightness(2)';
-    malGegner(g, E.boss.art, bx + ruck, fy - S * 0.1, S * 1.1, t, false);
+    malGegner(g, E.boss.art, bx + ruck, fy - S * 0.02, S * 0.98, t, false);
     g.restore();
     if (zauber && t - zauber.t < 0.45) {
       const p = (t - zauber.t) / 0.45, x = hx + (bx - hx) * p, y = fy - S * 0.4 - Math.sin(p * Math.PI) * h * 0.15;
