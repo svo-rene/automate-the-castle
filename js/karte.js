@@ -754,7 +754,7 @@ const WERT_NAME = {
 // 👑 Fähigkeiten der Meisterstufen (Stufe 5 und 6) als Zeile
 function turmFaehigZeile(tw) {
   const f = tw.wahl.slice(3).map((x, i) => TUERME[tw.art].wege[i + 3][x === 'a' ? 0 : 1]);
-  return f.length ? `<p class="hinweis">👑 ${f.map((o) => `${o.ico} ${esc(o.name)}`).join(' · ')}</p>` : '';
+  return waffenZeile(tw.art) + (f.length ? `<p class="hinweis">👑 ${f.map((o) => `${o.ico} ${esc(o.name)}`).join(' · ')}</p>` : '');
 }
 const wertText = (k, v) => v === true ? 'ja' : !v ? '–' : `${String(Math.round((k === 'giftProz' ? v * 100 : v) * 100) / 100).replace('.', ',')}${WERT_NAME[k][1]}`;
 
@@ -789,12 +789,12 @@ function turmBlattRender() {
     const t = TUERME[TB.wahl], preis = turmPreis(TB.wahl), teurer = preis > t.preis;
     BAU.art = TB.wahl;   // auf dem Spielfeld zeigt der Kreis dann diese Turmart
     box.innerHTML = `${kopf('🔨 Turm bauen')}<div class="turmkarten">${offen.map(([id, o]) => `
-      <button data-art="${id}" class="${TB.wahl === id ? 'sel' : ''}"><span class="sico">${o.ico}</span><b>${o.name}</b><span class="p">${turmPreis(id)} 🪙${fehlt(turmPreis(id))}</span></button>`).join('')}
+      <button data-art="${id}" class="${TB.wahl === id ? 'sel' : ''}"><span class="sico">${o.ico}</span><b>${o.name}${kerkerwaffe(id) ? ` ${kerkerwaffe(id).ico}` : ''}</b><span class="p">${turmPreis(id)} 🪙${fehlt(turmPreis(id))}</span></button>`).join('')}
       ${naechste ? `<button disabled><span class="sico">🔒</span><b>???</b><span class="hinweis">ab Nacht ${naechste[1].ab}</span></button>` : ''}</div>
       <div class="kaufzeile"><button class="btn gold" id="tbKauf" ${P.gold < preis ? 'disabled' : ''}>🔨 ${t.ico} ${t.name} bauen · ${preis} 🪙${fehlt(preis)}</button></div>
       ${P.gold < preis ? `<p class="hinweis">Gold verdienst du ${ENDLOS ? 'mit dem Kopfgeld in der Nacht' : 'morgen auf einem Hof'}.</p>` : ''}
       ${teurer ? `<p class="hinweis">🪙 Du hast schon ${Object.keys(P.tuerme).length} Türme – jeder weitere kostet etwas mehr. Ausbauen lohnt sich oft mehr.</p>` : ''}
-      <div class="turminfo"><h3>${t.ico} ${t.name}</h3><p>${esc(t.text)}</p>${tbFeld()}${werteTabelle(turmWerteAus(TB.wahl, []))}</div>`;
+      <div class="turminfo"><h3>${t.ico} ${t.name}</h3><p>${esc(t.text)}</p>${waffenZeile(TB.wahl)}${tbFeld()}${werteTabelle(turmWerteAus(TB.wahl, []))}</div>`;
     const w0 = turmWerteAus(TB.wahl, []);
     tbVorschau({ slot: 'neu', x: BAU.x, y: BAU.y, art: TB.wahl, reich: w0.reich, mindest: w0.mindest });
     for (const b of box.querySelectorAll('[data-art]')) b.onclick = () => { TB.wahl = b.dataset.art; turmBlattRender(); };

@@ -323,11 +323,22 @@ function zeichneEffekt(g, k0, f, px, jetzt, W, H, N) {
   const einmal = !f.gespawnt && (f.gespawnt = true);   // Partikel nur beim ersten sichtbaren Bild des Effekts
   g.save();
   switch (f.typ) {
+    case 'drachenpfeil': {
+      // 🐉 Kerkerwaffe Drachenbogen: flammender Speer mit langer Feuerspur quer durch die Reihe
+      const p = Math.min(1, k * 1.5), aus = Math.min(1, (1 - k) * 2.5), x1 = px(f.x1), y1 = px(f.y1), x = x1 + (px(f.x2) - x1) * p, y = y1 + (px(f.y2) - y1) * p, w = Math.atan2(y - y1, x - x1);
+      g.globalAlpha = aus; g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      for (const [breit, farbe] of [[0.62, '255, 70, 20'], [0.32, '255, 150, 40'], [0.12, '255, 245, 200']]) {
+        const v = g.createLinearGradient(x1, y1, x, y); v.addColorStop(0, `rgba(${farbe}, 0)`); v.addColorStop(1, `rgba(${farbe}, .85)`);
+        g.strokeStyle = v; g.lineWidth = K * breit; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x, y); g.stroke();
+      }
+      g.translate(x, y); g.rotate(w); g.fillStyle = '#fff3c0'; g.beginPath(); g.moveTo(K * 0.6, 0); g.lineTo(-K * 0.1, -K * 0.24); g.lineTo(K * 0.05, 0); g.lineTo(-K * 0.1, K * 0.24); g.closePath(); g.fill();
+      break;
+    }
     case 'magie': {
       // Zaubergeschoss des Helden: leuchtende Kugel mit Schweif (bei Wucht groß und golden)
       const p = Math.min(1, k * 1.1), x = px(f.x1 + (f.x2 - f.x1) * p), y = px(f.y1 + (f.y2 - f.y1) * p) - Math.sin(p * Math.PI) * K * 0.4;
       const R = K * (f.gross ? 0.22 : 0.12), gr = g.createRadialGradient(x, y, 0, x, y, R * 2);
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, f.gross ? '#ffd84a' : '#c9a0ff'); gr.addColorStop(1, 'rgba(160, 110, 255, 0)');
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, f.gross ? '#ffd84a' : f.farbe || '#c9a0ff'); gr.addColorStop(1, 'rgba(160, 110, 255, 0)');
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, R * 2, 0, Math.PI * 2); g.fill();
       break;
     }
@@ -926,6 +937,7 @@ function nachtLicht(g, k, px, W, H, jetzt, N, tuerme) {
     else if (f.typ === 'frostring') L.push([px(f.x), px(f.y), f.r * k * 2.0, aus * 0.9, f.farbe || '160,225,255']);
     else if (f.typ === 'blitz') for (const q of f.punkte) L.push([px(q.x), px(q.y), k * (f.dick ? 2.2 : 1.3), aus, f.eis ? '150,220,255' : '190,160,255']);
     else if (f.typ === 'ausbruch') L.push([px(f.x), px(f.y), f.r * k * 3.2, Math.min(1, aus * 1.5), '255,190,240']);
+    else if (f.typ === 'drachenpfeil') for (const p of [0.2, 0.5, 0.8]) L.push([px(f.x1 + (f.x2 - f.x1) * p), px(f.y1 + (f.y2 - f.y1) * p), k * 1.6, aus, '255,130,50']);
     else if (f.typ === 'magie' || f.typ === 'eis') {
       const p = Math.min(1, kk * 1.1); L.push([px(f.x1 + (f.x2 - f.x1) * p), px(f.y1 + (f.y2 - f.y1) * p), k * 0.9, 0.7, f.typ === 'eis' ? '170,230,255' : '200,170,255']);
     } else if (f.typ === 'wolke' && kk > 0.35 && kk < 0.6) L.push([px(f.x), px(f.y), k * 3.5, 1, '220,210,255']);
@@ -1076,6 +1088,15 @@ function zeichneNacht(cv, N, opt = {}) {
       g.restore();
       for (let j = 0; j < 7; j++) { const w = (j / 7) * Math.PI * 2; FZ.kreis(g, x + Math.cos(w) * a * (0.8 + bau), y + a * 1.0 + Math.sin(w) * a * 0.3 * (1 + bau), a * (0.25 + bau * 0.2), `rgba(210,190,150,${0.6 * (1 - bau)})`); }
     } else malTurm(g, tw.art, turmStufe(tw), x, y + a * 0.2, a, jetzt, schuss, tw.wahl);   // gezeichnet (figuren.js)
+    // ⚒️ Kerkerwaffe: glühender Ring am Fuß und ihr Zeichen am Turm
+    const waffe = kerkerwaffe(tw.art);
+    if (waffe) {
+      g.strokeStyle = `rgba(255, 120, 60, ${0.55 + 0.3 * Math.sin(jetzt * 3 + i)})`; g.lineWidth = Math.max(2, a * 0.12);
+      g.beginPath(); g.ellipse(x, y + a * 1.0, a * 1.12, a * 0.36, 0, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#2a1020'; g.strokeStyle = '#ff9a4a'; g.lineWidth = Math.max(1, a * 0.07);
+      g.beginPath(); g.arc(x - a * 0.85, y + a * 0.75, a * 0.38, 0, Math.PI * 2); g.fill(); g.stroke();
+      malSprite(g, waffe.ico, x - a * 0.85, y + a * 0.75, a * 0.5);
+    }
     // 🐉 Vom Feueratem getroffen: verkohlt, Rauch steigt auf, schießt nicht
     const nt = N?.tuerme?.find((t) => t.slot === tw.slot && !t.burg);
     if (nt?.verkohlt > 0 && !opt.mini) {

@@ -358,7 +358,7 @@ function turmWerteAus(art, wahl, vet = 0) {
   // 👑 Einzelschuss-Türme (Pfeil, Eis, Blitz): jede Meisterstufe ×EINZEL_MEISTER Schaden – sie sollen spät mitwachsen wie Katapult und Kanone
   if (EINZEL_TUERME.includes(art)) s.dmg *= EINZEL_MEISTER ** Math.max(0, wahl.length - 3);
   if (vet) { s.dmg *= 1 + VETERAN_DMG * vet; s.reich += VETERAN_REICH * vet; }
-  return s;
+  return waffenWerte(s, art);   // ⚒️ Kerkerwaffe dieser Turmart (kerkerwaffen.js)
 }
 // 🧙 Der Held schießt nicht selbst (v11), aber seine Zauber wachsen mit dem Level: +HELD_JE_LEVEL Schaden je Level (nacht.js nachtAufstellen).
 // Spieltest 2026-11-10: Talente allein wachsen nicht mit den Monstern mit.

@@ -328,7 +328,7 @@ const ERKL = [
   { key: 'flieger', titel: '🦇 Flieger', text: '🦇 Flieger fliegen quer übers Feld zum Tor. Stell einen 🏹 Pfeilturm nah ans Tor – Katapulte treffen sie nicht.' },
   { key: 'sternenring', titel: '🌌 Sternenring und 💎 Juwelen', text: '🌌 Sternenring: sehr starke Talente mit Nachteil, ganz außen im Netz. 💎 Juwelen setzt du in eine gelernte Fassung.' },
   { key: 'monster', titel: '👾 Das Monsterbuch', text: 'Alle Monster mit Tipp und Python-Klasse: ☰ → 👾 Monsterbuch.' },
-  { key: 'kerker', titel: '🗝️ Der Kerker', text: 'Neu auf der Karte: die 🗝️ Kerkertür. Jeden Morgen ein Versuch – Fragen beantworten, falsch kostet ❤️.' },
+  { key: 'kerker', titel: '🗝️ Der Kerker', text: 'Neu auf der Karte: die 🗝️ Kerkertür. Jeden Morgen ein Versuch – Fragen beantworten, falsch kostet ❤️. Jeder Boss bringt eine ⚒️ Kerkerwaffe für deine Türme.' },
   { key: 'roboter', titel: '🤖 Roboter', text: 'Tippe einen gelösten Hof an → „🤖 Roboter kaufen“. Er arbeitet jeden Morgen mit deinem Code – Gold gibt es nur, wenn der Code auf jeder Variante klappt.' },
 ];
 // Karte zeigen, wenn noch nicht gesehen (fn läuft danach bzw. sofort); extra = Satz für genau diese Lage

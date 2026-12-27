@@ -313,6 +313,7 @@ function kkEnde(sieg) {
   const K = kerkerStand(), L = kkLauf(), E = KK_EBENEN[L.ebene], e = L.ebene;
   cancelAnimationFrame(KK.anim); clearInterval(KK.tick);
   const erste = sieg && !K.besiegt[e];
+  if (sieg) K.siege = (K.siege ?? waffenPlaetze()) + 1;   // ⚒️ Schmiedestufe (kerkerwaffen.js)
   let gold = sieg ? L.gold + Math.round((erste ? 80 : 30) * (e + 1) * kkGoldFaktor()) : Math.floor(L.gold / 2);
   let xp = sieg ? L.xp + (erste ? 20 : 10) * (e + 1) : Math.floor(L.xp / 2);
   gold = Math.round(gold * lohnFaktor());
@@ -324,6 +325,9 @@ function kkEnde(sieg) {
     P.sterneExtra = (P.sterneExtra || 0) + 3;   // Kerker = Wissen → zählt für die ⭐ Programmier-Abzeichen (abzeichen.js), nicht für den Ruhm
     ruhmText = `<p class="lohn">⭐ +3 Sterne – ${esc(E.boss.name)} zum ersten Mal besiegt!</p>${KK_EBENEN[e + 1] ? `<p class="hinweis">🔓 Neu: Ebene ${e + 2} ${KK_EBENEN[e + 1].ico} ${KK_EBENEN[e + 1].name}</p>` : '<p class="hinweis">👑 Du hast alle Ebenen des Kerkers bezwungen.</p>'}`;
   }
+  if (sieg && !erste && schmiedeStufe()) ruhmText = `<p class="lohn">🔨 Schmiedestufe ${schmiedeStufe()}: Türme mit Kerkerwaffe machen +${schmiedeProzent()} % Schaden${schmiedeStufe() === WAFFE_STUFE_MAX ? ' (mehr geht nicht)' : ''}.</p>`;
+  const schmieden = erste && waffeFrei();
+  if (schmieden) ruhmText = `<p class="lohn">⚒️ Beute: eine <b>Kerkerwaffe</b> für eine Turmart deiner Wahl!</p>${ruhmText}`;
   P.xp += xp;
   goldDazu(gold);
   const weg = L.weg.map((w) => `<span class="${w.ok ? 'ok' : 'fehl'}">${KK_RAUM[w.typ].ico}</span>`).join('') + (sieg ? '<span class="ok">👑</span>' : '<span class="fehl">⛓️</span>');
@@ -331,11 +335,12 @@ function kkEnde(sieg) {
   K.lauf = null;
   WAHL = null;
   speichern(); hud();
-  // Hinter der Karte: der Tag im Kerker ist vorbei – nur noch Feierabend
-  $('#scr-karte').innerHTML = `<div class="kopf"><h1>🗝️ Der Kerker</h1><span class="sub">${sieg ? 'Sieg!' : 'Festgenommen'} · Für heute ist Schluss.</span></div>
+  // Hinter der Karte: Kerker für heute zu – weiter mit der nächsten Aufgabe oder Feierabend
+  $('#scr-karte').innerHTML = `<div class="kopf"><h1>🗝️ Der Kerker</h1><span class="sub">${sieg ? 'Sieg!' : 'Festgenommen'} · Morgen öffnet der Kerker wieder.</span></div>
     <div class="kkraumbox"><div class="kkweg">${weg}</div><p>${L.richtig} richtig, ${L.falsch} falsch · +${gold} 🪙 · +${xp} XP</p>
     <p class="hinweis">📓 Deine Fehler stehen im Heft unter „5 Mein Kerker“.</p></div>`;
   kkInline(feierabendText(), feierabend);
+  const danach = [{ label: '📓 Fehlerheft', cls: 'leise', fn: () => { heftZeigen(); } }, { label: feierabendText(), fn: feierabend }];
   karte(sieg
     ? `<h2>👑 ${esc(E.boss.name)} ist besiegt!</h2><div class="kkweg">${weg}</div>
        <p>${L.richtig} richtig, ${L.falsch} falsch · Ebene ${e + 1} ${E.ico} ${E.name}</p>
@@ -344,7 +349,7 @@ function kkEnde(sieg) {
        <p>Die Wachen bringen dich zurück zum Eingang – Raum ${L.r + 1} von ${KK_REIHEN + 1}${K.best[e] > rekordVorher && rekordVorher ? ' · so weit wie nie!' : ''}.</p>
        <p>${L.richtig} richtig, ${L.falsch} falsch. Die Hälfte der Beute bleibt dir:</p>
        <p class="lohn">+${gold} 🪙 · +${xp} XP</p>${neuLevel}`,
-  [{ label: '📓 Fehlerheft', cls: 'leise', fn: () => { heftZeigen(); } }, { label: feierabendText(), fn: feierabend }]);
+  schmieden ? [{ label: '⚒️ Waffe aussuchen', offen: true, fn: () => schmiedeKarte(danach) }] : danach);
   haupt(feierabendText(), feierabend);
   neben([]);
 }
@@ -376,14 +381,16 @@ function kkVorraum() {
   $('#scr-karte').innerHTML = `<div class="kopf"><h1>🗝️ Der Kerker</h1><span class="sub">${BURGEN[BURGNR].ico} ${BURGEN[BURGNR].name} · Räume voller Fragen, am Ende ein Boss</span></div>
     <div class="kkvorraum">
       <div class="kkintro"><p>Unter der Burg liegt der Kerker. Hier zeigst du, was du gelernt hast: <b>In jedem Raum warten Fragen.</b>
-        Eine falsche Antwort kostet ❤️. Ohne ❤️ wirst du <b>festgenommen</b> und landest wieder am Eingang. Beim 👑 Boss kämpft dein Held: Jede richtige Antwort lässt einen Zauber los – aber die Zeit läuft.</p>
+        Eine falsche Antwort kostet ❤️. Ohne ❤️ wirst du <b>festgenommen</b> und landest wieder am Eingang. Beim 👑 Boss kämpft dein Held: Jede richtige Antwort lässt einen Zauber los – aber die Zeit läuft. Die Beute: ⚒️ <b>Kerkerwaffen für deine Türme</b>.</p>
         <p class="hinweis">Deine Fehler kommen ins 📓 Fehlerheft. Ein paar Tage später fragt der Kerker sie wieder – bis sie sitzen.</p></div>
       <div class="kkebenen">${KK_EBENEN.map(ebene).join('')}</div>
       <div class="kkinfo">🃏 Joker: <b>${K.joker}</b> (tauscht eine Frage aus) · 📓 Im Fehlerheft: <b>${kkFehlerZahl()}</b>${kkFaellig() ? ` (heute fällig: ${kkFaellig()})` : ''} · ✅ gelernt: ${K.gelernt}</div>
       ${sperre ? `<div class="kkinfo sperre">🔒 ${sperre}</div>` : ''}${teil}
+      ${kerkerDa() ? schmiedeHtml() : ''}
       <div class="kklegende">${Object.entries(KK_RAUM).map(([, r]) => `<span>${r.ico} ${r.name}: ${r.text}</span>`).join('')}</div>
       <div class="kkknoepfe" id="kkKnoepfe"></div>
     </div>`;
+  schmiedeKnoepfe(kkVorraum);
   for (const b of document.querySelectorAll('[data-kke]')) b.onclick = () => { KK.ebene = +b.dataset.kke; kkVorraum(); };
   const zurueck = () => { WAHL = null; renderKarte(); }, los = offen && frei && kkEbeneOffen(KK.ebene);
   neben([{ label: '🗺️<span class="lbl"> Landkarte</span>', title: 'Zurück zur Landkarte', fn: zurueck }]);
@@ -674,6 +681,7 @@ function kerkerHeftHtml() {
   const offen = Object.entries(K.fehler).map(([id, f]) => [kkFrage(id, 1), f]).filter(([q]) => q && q.burg === BURGNR).sort((a, b) => a[1].faellig - b[1].faellig);
   return `<section class="hseite" id="h-kerker"><h2>5 🗝️ Mein Kerker</h2>
     <p>${KK_EBENEN.map((E, e) => `${E.ico} Ebene ${e + 1}: ${K.besiegt[e] ? `👑 ${esc(E.boss.name)} besiegt` : K.best[e] ? `bis Raum ${K.best[e]} von ${KK_REIHEN + 1}` : 'noch nicht betreten'}`).join(' · ')}</p>
+    ${waffenListe().length ? `<p>⚒️ Kerkerwaffen: ${waffenListe().map((a) => `${KERKERWAFFEN[a].ico} ${KERKERWAFFEN[a].name} (${TUERME[a].name})`).join(', ')} · 🔨 Schmiedestufe ${schmiedeStufe()}</p>` : ''}
     <h3>🚦 So sicher bin ich (letzte 12 Antworten je Kapitel)</h3>
     <table class="htab"><tr><th>Kapitel</th><th>Ampel</th><th></th></tr>${kaps.map((k) => { const a = kkAmpel(k), s = K.kap[k] || ''; return `<tr><td>${KAPITEL[k].ico} ${esc(KAPITEL[k].name)}</td><td>${a.ico} ${a.text}</td><td class="hinweis">${s ? `${[...s].filter((c) => c === 'r').length} von ${s.length} richtig` : ''}</td></tr>`; }).join('')}</table>
     <h3>📓 Fehlerheft (${offen.length})</h3>
@@ -687,7 +695,7 @@ function kerkerHeftHtml() {
 const KARTE_KERKER = [330, 250];
 function svgKerkerTuer(x, y) {
   const offen = kerkerOffen(), K = kerkerStand(), frei = kkHeuteFrei();
-  const schild = !offen ? '🔒 Kerker' : !frei ? '🗝️ morgen wieder' : kkFaellig() ? `🗝️ Kerker · 📓 ${kkFaellig()}` : '🗝️ Kerker';
+  const schild = waffeFrei() ? '⚒️ Waffe wartet!' : !offen ? '🔒 Kerker' : !frei ? '🗝️ morgen wieder' : kkFaellig() ? `🗝️ Kerker · 📓 ${kkFaellig()}` : '🗝️ Kerker';
   return `<g class="kturm kkerker ${offen && frei ? 'offen' : ''} ${WAHL === 'kerker' ? 'gewaehlt' : ''}" data-kerker="1" transform="translate(${x},${y})">
     <ellipse class="ring" cx="0" cy="4" rx="46" ry="40"/>
     <ellipse cx="0" cy="26" rx="40" ry="9" fill="rgba(0,0,0,.3)"/>

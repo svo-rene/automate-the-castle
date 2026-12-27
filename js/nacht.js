@@ -834,16 +834,19 @@ function schiesse(N, tw) {
   } else if (typ === 'kanone') {
     // 💣 Doppellauf: zwei Kugeln auf verschiedene Ziele
     const ziele = s.doppellauf ? [ziel, inReichweite.find((e) => Math.hypot(e.x - ziel.x, e.y - ziel.y) > s.flaeche) || inReichweite[1]].filter(Boolean) : [ziel];
+    const tote = [];
     for (const z of ziele) {
       const knall = (x, y, r, dmg) => {
         for (const e of nahe(N, x, y, r)) {
           treffe(N, e, dmg, art, q);
+          if (e.hp <= 0) tote.push(e);
           if (s.stun) betaeube(e, s.stun);
           // 🌬️ Rückstoß
           if (s.rueckstoss && !istBoss(e)) { stosse(e, s.rueckstoss); e.unten = FLIEGER_UNTEN; }
         }
       };
       knall(z.x, z.y, s.flaeche, s.dmg);
+      if (s.waffe) { knall(z.x, z.y, s.flaeche * 1.4, s.dmg); N.fx.push({ typ: 'boom', x: z.x, y: z.y, r: s.flaeche * 1.4, t: 0.5, warte: 0.45, farbe: '255, 110, 40' }); }   // 🌋 Kerkerwaffe: zweite Explosion
       if (s.feuer) N.feuer.push({ x: z.x, y: z.y, r: s.flaeche * 0.8, t: 2.5, dps: s.feuer, q });
       // 🎇 Streukugel: kleine Bomben rund um den Einschlag
       if (s.streu) for (let i = 0; i < s.streu; i++) {
@@ -854,6 +857,7 @@ function schiesse(N, tw) {
       N.fx.push({ typ: 'kugel', x1: tw.x, y1: tw.y, x2: z.x, y2: z.y, t: 0.25 }, { typ: 'boom', x: z.x, y: z.y, r: s.flaeche, t: 0.45, warte: 0.2 },
         { typ: 'text', x: z.x, y: z.y - 0.4, text: `-${Math.round(s.dmg)}`, farbe: '#ffb37a', t: 1, warte: 0.2 });
     }
+    if (s.waffe && tote.length) vulkanKette(N, tote, s, q);   // 🌋 Kerkerwaffe
   } else if (typ === 'pfeil') {
     const wucht = s.wucht && jedes(s.wucht);   // 🎯 Scharfschützen: jeder 5. Schuss dreifach
     const voll = s.volltreffer && jedes(s.volltreffer);   // 🎯 Volltreffer: jeder 4. Schuss vierfach
@@ -883,8 +887,10 @@ function schiesse(N, tw) {
   } else if (typ === 'blitz') {
     // 🔋 Riesenblitz (jeder 5. Schuss), ♾️ Endloskette (doppelt so weit, doppelt so viele)
     const riese = jedes(s.riesenblitz), kette = (s.kette + (riese ? 3 : 0)) * (s.endlos ? 2 : 1), mal = riese ? 3 : 1;
-    const getroffen = [ziel];
-    let letzt = ziel;
+    // 🔱 Donnerzepter (Kerkerwaffe): ein zweiter Blitz startet bei einem anderen Gegner
+    for (const start of s.waffe ? [ziel, inReichweite[Math.floor(inReichweite.length / 2)]] : [ziel]) {
+    const getroffen = [start];
+    let letzt = start;
     while (getroffen.length < kette) {
       let nah = null, nd = (N.T.supra ? 2.7 : 1.8) * (s.endlos ? 2 : 1);
       for (const e of N.feinde) {
@@ -902,6 +908,7 @@ function schiesse(N, tw) {
     });
     if (riese) N.fx.push({ typ: 'text', x: ziel.x, y: ziel.y - 0.6, text: '🔋 Riesenblitz!', farbe: '#ffe45a', t: 1 });
     N.fx.push({ typ: 'blitz', punkte: [{ x: tw.x, y: tw.y }, ...getroffen.map((e) => ({ x: e.x, y: e.y }))], t: riese ? 0.4 : 0.2, dick: riese });
+    }
   } else {
     // Eis (🌨️ Schneesturm: mehrere Ziele)
     for (const z of inReichweite.slice(0, s.eisziele || 1)) {
@@ -924,6 +931,7 @@ function schiesse(N, tw) {
       N.fx.push({ typ: 'frostring', x: ziel.x, y: ziel.y, r: 1.4, t: 0.7 });
     }
   }
+  if (s.waffe) waffenSchuss(N, tw, s, inReichweite, art, q);   // ⚒️ Zusatzschuss der Kerkerwaffe
   return true;
 }
 

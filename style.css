@@ -1040,6 +1040,13 @@ select.richtig, input.richtig { border-color: var(--gruen) !important; } select.
 .kkrelikt { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: inherit; color: var(--text); background: #262033; border: 2px solid #4a4058; border-radius: 14px; padding: 12px; cursor: pointer; }
 .kkrelikt small { color: var(--leise); }
 .kkrelikt.sel { border-color: var(--gold); background: #3a3420; }
+.kkschmiede h3 { margin: 0 0 4px; }
+@media (max-width: 560px) {   /* Schmiede am Handy: flache Karten, Zeichen links */
+  .kkschmiede .kkrelikte { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .kkschmiede .kkrelikt { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 1px 8px; text-align: left; padding: 8px 10px; }
+  .kkschmiede .kkrelikt .kkico { grid-row: span 3; }
+}
+.waffenzeile { margin: 6px 0; padding: 6px 10px; border-left: 4px solid #ff9a4a; background: rgba(255, 140, 60, .1); border-radius: 8px; }
 .kkboss { max-width: 860px; margin: 10px auto 0; position: relative; }
 .kkboss canvas { width: 100%; height: 230px; display: block; border-radius: 14px; border: 2px solid #4a4058; }
 .kkbosshp { position: absolute; top: 8px; right: 12px; width: min(45%, 280px); color: #fff; font-size: 14px; text-shadow: 0 1px 2px #000; }
